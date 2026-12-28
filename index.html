@@ -184,6 +184,17 @@ canvas#c{position:fixed;inset:0;display:block;touch-action:none}
     </div>
   </div>
 
+<div id="gift" class="modal hidden">
+  <div class="card small">
+    <div class="crowhead">
+      <div><div class="eyebrow" id="giftSub">Share a meal</div><h2 id="giftTitle">Give to Hua</h2></div>
+      <button id="giftClose" class="xbtn">Close</button>
+    </div>
+    <div id="giftList"></div>
+    <div class="foot">Pick what to hand over — one item leaves your pack. <button id="giftTalk" class="btn" style="margin-left:8px">Just talk</button></div>
+  </div>
+</div>
+
 <div id="death" class="modal hidden">
   <div class="card small">
     <div class="eyebrow">The cycle turns</div>
@@ -401,7 +412,7 @@ function phaseName(){ const t=gameT; if(t<0.22) return 'Night'; if(t<0.29) retur
 const $=id=>document.getElementById(id);
 const datelineEl=$('dateline'), toolsEl=$('tools'), bandlistEl=$('bandlist'), bandcountEl=$('bandcount');
 const packEl=$('packchips'), logEl=$('log'), promptEl=$('prompt'), flashEl=$('flash'), tagsEl=$('tags');
-const craftEl=$('craft'), recipeEl=$('recipelist'), deathEl=$('death'), storeEl=$('store'), storePackEl=$('storepacklist'), storeShelfEl=$('storeshelflist'), storeHeadEl=$('storeHead'), deathTitle=$('deathTitle'), deathSub=$('deathSub'), deathNote=$('deathNote');
+const craftEl=$('craft'), recipeEl=$('recipelist'), deathEl=$('death'), storeEl=$('store'), storePackEl=$('storepacklist'), storeShelfEl=$('storeshelflist'), storeHeadEl=$('storeHead'), giftEl=$('gift'), giftListEl=$('giftList'), giftTitleEl=$('giftTitle'), giftSubEl=$('giftSub'), giftTalkEl=$('giftTalk'), deathTitle=$('deathTitle'), deathSub=$('deathSub'), deathNote=$('deathNote');
 const invEl=$('inv'), invListEl=$('invlist');
 const overlayEl=$('overlay'), beginBtn=$('beginBtn'), respawnBtn=$('respawnBtn');
 const mapcv=$('mapcv'), mctx=mapcv.getContext('2d');
@@ -1727,10 +1738,10 @@ function updateStrangers(dt){
     }
   }
 }
-function inviteStranger(w){
+function inviteStranger(w,k){
   if(band.length>=12){ flash('Your band is already twelve strong.'); return; }
-  const k=bestGift();
-  if(!k){ flash(w.name+' is hungry — bring cooked food or berries to share before inviting them.'); return; }
+  if(!k) k=bestGift();
+  if(!k||!(pack[k]>0)){ flash(w.name+' is hungry — bring cooked food or berries to share before inviting them.'); return; }
   pack[k]--; updatePack(); SFX.gift();
   const i=strangers.indexOf(w); if(i>=0) strangers.splice(i,1);
   if(w.tagEl&&w.tagEl.parentNode) w.tagEl.parentNode.removeChild(w.tagEl);
@@ -2265,11 +2276,11 @@ function computePrompt(){
   const add=(x,z,r,pr,label,fn)=>{ const d=Math.hypot(P.x-x,P.z-z); if(d<=r) C.push({score:d-pr*0.6,label,fn}); };
   for(const m of band){
     if(m.down>0) continue;
-    const g=bestGift();
+    const g=hasGift();
     if(m.role==='Child'){
-      if(g) add(m.x,m.z,2.7,3,'Give Hua a '+ITEM_NAME[g]+' · Your child',()=>giveGift(m));
+      if(g) add(m.x,m.z,2.7,3,'Give Hua something · Your child',()=>openGift(m));
       else add(m.x,m.z,2.7,3,(m.stay?'Hua · stay here — follow me':'Hua · follow me — stay here')+' · Your child',()=>{ m.stay=!m.stay; m.task=null; m.h.sit=false; flash(m.stay?'Hua sits down to play by the huts.':'Hua follows you again.'); });
-    } else if(g) add(m.x,m.z,2.7,3,'Give '+m.name+' a '+ITEM_NAME[g]+' · '+m.role,()=>giveGift(m));
+    } else if(g) add(m.x,m.z,2.7,3,'Give '+m.name+' something · '+m.role,()=>openGift(m));
     else add(m.x,m.z,2.7,3,'Talk to '+m.name+' · '+m.role,()=>talkMember(m));
   }
   for(const t of tribes){ if(t.mine) continue;
@@ -2277,8 +2288,8 @@ function computePrompt(){
   }
   for(const w of strangers){
     if(Math.hypot(P.x-w.x,P.z-w.z)>2.9) continue;
-    const kg=bestGift();
-    add(w.x,w.z,2.9,3.6,kg?('Invite '+w.name+' the '+w.role.toLowerCase()+' into your band (share '+ITEM_NAME[kg]+')'):('Invite '+w.name+' the '+w.role.toLowerCase()+' — bring food to share'),()=>inviteStranger(w));
+    const kg=hasGift();
+    add(w.x,w.z,2.9,3.6,kg?('Invite '+w.name+' the '+w.role.toLowerCase()+' into your band — choose a gift'):('Invite '+w.name+' the '+w.role.toLowerCase()+' — bring food to share'),()=>openGift(w,true));
   }
   for(const f of fires){
     if(Math.hypot(P.x-f.x,P.z-f.z)>3.3) continue;
@@ -2320,7 +2331,7 @@ function computePrompt(){
 }
 let curPrompt=null;
 function updatePrompt(){
-  const c=(dead||storeOpen||invOpen)?null:computePrompt();
+  const c=(dead||storeOpen||invOpen||giftOpen)?null:computePrompt();
   const label=c?c.label:null;
   if(label!==curPrompt){
     curPrompt=label;
@@ -2328,7 +2339,7 @@ function updatePrompt(){
     else promptEl.style.display='none';
   }
 }
-function interact(){ if(storeOpen){ closeStore(); return; } if(invOpen){ closeInv(); return; } if(dead||!started) return; const c=computePrompt(); if(!c){ flash('Nothing to interact with here.'); return; } c.fn(); }
+function interact(){ if(storeOpen){ closeStore(); return; } if(invOpen){ closeInv(); return; } if(giftOpen){ closeGift(); return; } if(dead||!started) return; const c=computePrompt(); if(!c){ flash('Nothing to interact with here.'); return; } c.fn(); }
 
 function talkMember(m){
   let line='';
@@ -2341,11 +2352,11 @@ function talkMember(m){
   }
   flash(m.name+' · '+m.role+' — "'+line+'"',4200);
 }
-const GIFT_ORDER=['cooked','millet','wheat','rice','beans','gourd','morel','chanterelle','shiitake','puffball','berries','fish'];
+const GIFT_ORDER=['cooked','morel','chanterelle','shiitake','fish','lotus','shrooms','rice','wheat','beans','gourd','millet','puffball','berries','glowcap','herb','raw'];
 function bestGift(){ for(const k of GIFT_ORDER){ if((pack[k]||0)>0) return k; } return null; }
-function giveGift(m){
-  const k=bestGift();
-  if(!k){ flash('You have nothing to give — gather some food first.'); return; }
+function giveGift(m,k){
+  if(!k) k=bestGift();
+  if(!k||!(pack[k]>0)){ flash('You have nothing to give — gather some food first.'); return; }
   pack[k]--; m.bond=(m.bond||0)+1; updatePack(); SFX.gift();
   const thanks={Gatherer:'Thank you — the camp store owes you one.',Hunter:'Good food. The band eats well tonight.',Firekeeper:'Warm hands, full belly. Well given.',Child:'For me?! Thank you!'};
   flash('🎁 You give '+m.name+' '+ITEM_ICON[k]+' '+ITEM_NAME[k]+' — '+(thanks[m.role]||'Thanks.'));
@@ -2357,6 +2368,28 @@ function giveGift(m){
     chronicle(m.name+' thanked you with '+ITEM_NAME[back]+'.');
   } else chronicle('You gifted '+m.name+' '+ITEM_NAME[k]+'.');
 }
+/* ---------- choose what you give: a gift picker for your band and for travellers you invite ---------- */
+let giftOpen=false, giftTarget=null, giftStranger=false;
+function hasGift(){ for(const k of GIFT_ORDER){ if((pack[k]||0)>0) return true; } return false; }
+function openGift(m,isStranger){
+  if(dead) return;
+  giftTarget=m; giftStranger=!!isStranger; giftOpen=true;
+  giftTitleEl.textContent=giftStranger?('Invite '+m.name+' the '+m.role.toLowerCase()):('Give to '+m.name);
+  giftSubEl.textContent=giftStranger?'Choose what to share with them':(m.role==='Child'?'Your child':'Share a meal');
+  giftTalkEl.style.display=giftStranger?'none':'inline-block';
+  giftEl.classList.remove('hidden'); renderGift();
+}
+function closeGift(){ if(!giftOpen) return; giftOpen=false; giftTarget=null; giftEl.classList.add('hidden'); }
+function renderGift(){
+  let h='';
+  for(const k of GIFT_ORDER){ const n=pack[k]||0; if(n<=0) continue;
+    h+='<div class="rrow"><div class="rmain"><div class="rname">'+ITEM_NAME[k]+' <span class="muted">×'+n+'</span></div></div><button class="btn craftbtn" data-k="'+k+'">Give</button></div>';
+  }
+  giftListEl.innerHTML=h||'<div class="muted" style="padding:8px 0">You have nothing to give — gather some food first.</div>';
+}
+$('giftClose').addEventListener('click',closeGift);
+giftTalkEl.addEventListener('click',()=>{ const m=giftTarget; closeGift(); if(m) talkMember(m); });
+giftListEl.addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(!b) return; const k=b.dataset.k, m=giftTarget, st=giftStranger; if(!m||!(pack[k]>0)) return; closeGift(); if(st) inviteStranger(m,k); else giveGift(m,k); updatePrompt(); });
 function toggleSit(){
   if(dead||!started) return;
   sitting=!sitting;
@@ -3277,7 +3310,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyH') toggleFullscreen();
   else if(e.code==='KeyY') cycleCrop();
   else if(e.code==='KeyM') toggleMute();
-  else if(e.code==='Escape'){ closeCraft(); closeStore(); closeInv(); }
+  else if(e.code==='Escape'){ closeCraft(); closeStore(); closeInv(); closeGift(); }
   else if(e.code==='Enter'&&dead) respawn();
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.code)>=0) e.preventDefault();
 });
