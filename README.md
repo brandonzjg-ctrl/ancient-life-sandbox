@@ -13,6 +13,11 @@ lives beside it). To serve it locally:
 
 then open http://127.0.0.1:57701/index.html in a browser.
 
+## Single-file build
+
+`ancient-life-sandbox.html` is the whole game in one standalone file — Three.js is inlined,
+so you can copy that single file anywhere and double-click it (no server, no other files).
+
 ## Controls
 
 | Key | Action |
