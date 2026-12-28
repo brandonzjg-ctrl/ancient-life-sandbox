@@ -28,6 +28,7 @@ then open http://127.0.0.1:57701/index.html in a browser.
 | V / B | pee / poop |
 | X | sit / stand |
 | Y | cycle crop for new farm patches |
+| P | pause / resume (Esc or Enter also resumes) |
 | H | toggle fullscreen |
 | Esc | close menus |
 
@@ -41,6 +42,9 @@ then open http://127.0.0.1:57701/index.html in a browser.
 - **Farming, foraging and fishing** — berries, reeds, bamboo, lotus, herbs, mushrooms of many kinds, fish, deer, boar, rabbits, foxes, wolves.
 - **Mushrooms** — red fly-agaric clumps, toadstools, chanterelles, shiitake, puffballs, honeycomb morels, glowcaps (they glow at night and grant night eyes), pale death caps, and fairy rings. Each grows where it does in life: under trees, on the riverbank, or in open grass.
 - **Weather & seasons of the day** — rain, storms, night frost, campfire warmth, and a save that keeps your camp across restarts.
+- **Your goal** — a chain of guiding objectives on the HUD (first axe, waterskin, farm patches, camp store, a bigger band, a second tribe, Day 3, and thriving with three tribes); progress is saved.
+- **Strong warnings** — low vitals turn their HUD bars red and pulsing, stack persistent alert banners at the top of the screen, glow the screen edges red when you are in real danger, and trigger urgent spoken-style flashes when you start losing health.
+- **Pause** — P freezes the whole world (band, animals, weather, fires, vitals) and saves; resume with P, Esc, Enter or the Resume button.
 
 ## Notes
 
