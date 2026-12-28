@@ -2353,10 +2353,11 @@ function talkMember(m){
   flash(m.name+' · '+m.role+' — "'+line+'"',4200);
 }
 const GIFT_ORDER=['cooked','morel','chanterelle','shiitake','fish','lotus','shrooms','rice','wheat','beans','gourd','millet','puffball','berries','glowcap','herb','raw'];
-function bestGift(){ for(const k of GIFT_ORDER){ if((pack[k]||0)>0) return k; } return null; }
+const GIFT_GROUPS=[['Materials',['wood','stone','flint','fiber','hide']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
+function bestGift(){ for(const k of GIFT_ORDER){ if((pack[k]||0)>0) return k; } for(const g of GIFT_GROUPS) for(const k of g[1]){ if((pack[k]||0)>0) return k; } return null; }
 function giveGift(m,k){
   if(!k) k=bestGift();
-  if(!k||!(pack[k]>0)){ flash('You have nothing to give — gather some food first.'); return; }
+  if(!k||!(pack[k]>0)){ flash('You have nothing to give.'); return; }
   pack[k]--; m.bond=(m.bond||0)+1; updatePack(); SFX.gift();
   const thanks={Gatherer:'Thank you — the camp store owes you one.',Hunter:'Good food. The band eats well tonight.',Firekeeper:'Warm hands, full belly. Well given.',Child:'For me?! Thank you!'};
   flash('🎁 You give '+m.name+' '+ITEM_ICON[k]+' '+ITEM_NAME[k]+' — '+(thanks[m.role]||'Thanks.'));
@@ -2370,22 +2371,26 @@ function giveGift(m,k){
 }
 /* ---------- choose what you give: a gift picker for your band and for travellers you invite ---------- */
 let giftOpen=false, giftTarget=null, giftStranger=false;
-function hasGift(){ for(const k of GIFT_ORDER){ if((pack[k]||0)>0) return true; } return false; }
+function hasGift(){ for(const g of GIFT_GROUPS) for(const k of g[1]){ if((pack[k]||0)>0) return true; } return false; }
 function openGift(m,isStranger){
   if(dead) return;
   giftTarget=m; giftStranger=!!isStranger; giftOpen=true;
   giftTitleEl.textContent=giftStranger?('Invite '+m.name+' the '+m.role.toLowerCase()):('Give to '+m.name);
-  giftSubEl.textContent=giftStranger?'Choose what to share with them':(m.role==='Child'?'Your child':'Share a meal');
+  giftSubEl.textContent=giftStranger?'Choose what to share with them':(m.role==='Child'?'Your child':'Pick anything from your pack');
   giftTalkEl.style.display=giftStranger?'none':'inline-block';
   giftEl.classList.remove('hidden'); renderGift();
 }
 function closeGift(){ if(!giftOpen) return; giftOpen=false; giftTarget=null; giftEl.classList.add('hidden'); }
 function renderGift(){
   let h='';
-  for(const k of GIFT_ORDER){ const n=pack[k]||0; if(n<=0) continue;
-    h+='<div class="rrow"><div class="rmain"><div class="rname">'+ITEM_NAME[k]+' <span class="muted">×'+n+'</span></div></div><button class="btn craftbtn" data-k="'+k+'">Give</button></div>';
+  for(const g of GIFT_GROUPS){
+    let rows='';
+    for(const k of g[1]){ const n=pack[k]||0; if(n<=0) continue;
+      rows+='<div class="rrow"><div class="rmain"><div class="rname">'+(ITEM_NAME[k]||k)+' <span class="muted">×'+n+'</span></div></div><button class="btn craftbtn" data-k="'+k+'">Give</button></div>';
+    }
+    if(rows) h+='<div class="eyebrow" style="margin-top:8px">'+g[0]+'</div>'+rows;
   }
-  giftListEl.innerHTML=h||'<div class="muted" style="padding:8px 0">You have nothing to give — gather some food first.</div>';
+  giftListEl.innerHTML=h||'<div class="muted" style="padding:8px 0">Your pack is empty — there is nothing to give.</div>';
 }
 $('giftClose').addEventListener('click',closeGift);
 giftTalkEl.addEventListener('click',()=>{ const m=giftTarget; closeGift(); if(m) talkMember(m); });
