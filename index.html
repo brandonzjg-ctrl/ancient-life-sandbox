@@ -464,6 +464,7 @@ const V={hp:100,hunger:100,thirst:100,warmth:100,bladder:0,bowel:0,rest:100,gree
 let holdBladder=0, holdBowel=0, reliefT=0, reliefCd=0, sitting=false;
 let pantsWet=0, pantsSoil=0;   /* accident state: wet patch / pile of poop, in seconds left on the pants */
 let pantsMold=0, moldDropT=0;  /* mold (rot) growing on the mess in the pants: 0..1, and timer between rot drops into the pack */
+let peeMold=0, peeDropT=0;     /* mildew growing on the wet patch of the pants: 0..1, and its own drop timer */
 const reliefMarks=[];
 const pack={wood:1,stone:0,flint:0,fiber:1,berries:2,raw:0,fish:0,cooked:0,hide:0,millet:0,wheat:0,rice:0,gourd:0,beans:0,lotus:0,shrooms:0,toadstool:0,herb:0,seeds:3,wheatSeed:2,riceSeed:2,gourdSeed:1,beanSeed:2};
 const tools={axe:0,spear:0,torch:0,skin:null};
@@ -2568,7 +2569,13 @@ const pantsFx=(function(){
   fuzz(0.06,0.07,0.13,0.05,0xc9d2b8,pile); fuzz(0.05,-0.08,0.12,-0.02,0x9fae8c,pile);
   fuzz(0.045,0.04,0.22,0.02,0xcfd6c2,pile); fuzz(0.04,-0.05,0.3,-0.04,0xb4c2a2,pile);
   fuzz(0.055,0.15,0.63,-0.17,0xbfc9ac,playerH.g);
-  return {wet,soil,pile,mold,stage:0};
+  /* mildew on the wet patch — pale yellow-green crusts on the thighs */
+  const pmold=[];
+  for(const leg of [playerH.legL,playerH.legR]){
+    const f1=new THREE.Mesh(new THREE.SphereGeometry(0.055,6,5), matc(0xd6d6ae)); f1.position.set(leg===playerH.legL?-0.05:0.05,-0.16,0.1); f1.visible=false; leg.add(f1); pmold.push(f1);
+    const f2=new THREE.Mesh(new THREE.SphereGeometry(0.045,6,5), matc(0xc2c79a)); f2.position.set(leg===playerH.legL?0.06:-0.06,-0.33,-0.1); f2.visible=false; leg.add(f2); pmold.push(f2);
+  }
+  return {wet,soil,pile,mold,pmold,stage:0,pstage:0};
 })();
 function updatePantsFx(){
   const w=pantsWet>0, so=pantsSoil>0;
@@ -2579,6 +2586,11 @@ function updatePantsFx(){
   if(st!==pantsFx.stage){ pantsFx.stage=st;
     const n=st===0?0:st===1?2:st===2?4:5;
     pantsFx.mold.forEach((m,i)=>{ m.visible=i<n; });
+  }
+  const pst=(w&&peeMold>0)?(peeMold<0.34?1:peeMold<0.67?2:3):0;
+  if(pst!==pantsFx.pstage){ pantsFx.pstage=pst;
+    const n=pst===0?0:pst===1?2:pst===2?3:4;
+    pantsFx.pmold.forEach((m,i)=>{ m.visible=i<n; });
   }
 }
 let spearMesh=null, axeMesh=null, torchMesh=null;
@@ -3644,6 +3656,11 @@ function spawnReliefMark(kind){
     const m=new THREE.Mesh(new THREE.CircleGeometry(0.5,14), new THREE.MeshBasicMaterial({color:0xd8c84a,transparent:true,opacity:0.55,depthWrite:false}));
     m.rotation.x=-Math.PI/2; m.position.set(fx,gy+0.04,fz); m.scale.setScalar(0.7+Math.random()*0.5);
     scene.add(m); meshes=[m];
+    /* pale scum that creeps over the puddle as it sits there */
+    for(const q of [[0.18,0.1,0.1],[-0.15,-0.12,0.08]]){
+      const f=new THREE.Mesh(new THREE.CircleGeometry(q[2],8), new THREE.MeshBasicMaterial({color:0xc9c98a,transparent:true,opacity:0.85,depthWrite:false}));
+      f.rotation.x=-Math.PI/2; f.position.set(fx+q[0],gy+0.05,fz+q[1]); f.visible=false; scene.add(f); meshes.push(f); fuzz.push(f);
+    }
   } else {
     /* a coiled pile of poop */
     const g=new THREE.Group(); g.position.set(fx,gy,fz);
@@ -3664,7 +3681,7 @@ function accident(kind){
   const isU=kind==='bladder';
   V.hp-=6;
   /* the mess stays in the pants: a dark wet patch, or a pile of poop — nothing is dropped on the ground */
-  if(isU){ V.bladder=0; holdBladder=0; pantsWet=240; flash('🚽 You could not hold it — you wet your pants! (−6 health)',3600); chronicle('You wet your pants.'); }
+  if(isU){ V.bladder=0; holdBladder=0; pantsWet=240; peeMold=0; peeDropT=0; updatePantsFx(); flash('🚽 You could not hold it — you wet your pants! (−6 health)',3600); chronicle('You wet your pants.'); }
   else { V.bowel=0; holdBowel=0; pantsSoil=300; pantsMold=0; moldDropT=0; updatePantsFx(); flash('💩 You could not hold it — a pile of poop, right in your pants! (−6 health)',3800); chronicle('You pooped your pants.'); }
   updatePantsFx();
   if(V.hp<=0) die('accident');
@@ -3688,7 +3705,7 @@ function poop(){
 function updateReliefMarks(dt){
   for(let i=reliefMarks.length-1;i>=0;i--){
     const r=reliefMarks[i]; r.life-=dt;
-    if(r.life<=0){ for(const m of r.meshes){ if(m.parent) m.parent.remove(m); } reliefMarks.splice(i,1); continue; }
+    if(r.life<=0){ for(const m of r.meshes){ if(m.parent) m.parent.remove(m); } if(r.fuzz) for(const f of r.fuzz){ if(f.parent) f.parent.remove(f); } reliefMarks.splice(i,1); continue; }
     const s=0.85+0.15*(r.life/r.max);
     for(let k=0;k<r.meshes.length;k++){ const m=r.meshes[k]; m.scale.x=r.base[k]*s; m.scale.y=s; m.scale.z=r.base[k]*s; }
     if(r.fuzz&&r.fuzz.length){ const showM=r.life<r.max*0.6; for(const f of r.fuzz) f.visible=showM; }
@@ -3975,7 +3992,7 @@ function newWorld(){
   resetSkills(); resetBlueprints(); fungiFound={}; if(fungiOpen) closeFungi(); resetAilments(); freshReset(); wet=0; fishStock=1; eventT=55+Math.random()*40; lastSeason=seasonIdx(1);
   clearRacks(); clearSnares(); clearComposts(); poiFound={}; for(const p of POIS) p.found=false;
   clearOtherTribes();
-  V.hp=100; V.hunger=100; V.thirst=100; V.warmth=100; V.bladder=0; V.bowel=0; holdBladder=0; holdBowel=0; V.rest=100; V.greens=70; pantsWet=0; pantsSoil=0; pantsMold=0; moldDropT=0; updatePantsFx();
+  V.hp=100; V.hunger=100; V.thirst=100; V.warmth=100; V.bladder=0; V.bowel=0; holdBladder=0; holdBowel=0; V.rest=100; V.greens=70; pantsWet=0; pantsSoil=0; pantsMold=0; moldDropT=0; peeMold=0; peeDropT=0; updatePantsFx();
   for(const k in pack) pack[k]=0;
   Object.assign(pack,{wood:1,fiber:1,berries:2,seeds:3,wheatSeed:2,riceSeed:2,gourdSeed:1,beanSeed:2});
   for(const k in store) store[k]=0;
@@ -4002,7 +4019,7 @@ function respawn(){
   if(!dead){ flash('You are alive — no need to respawn.'); return; }
   respawns++;
   SFX.respawn();
-  dead=false; sitting=false; V.hp=100; V.hunger=Math.max(V.hunger,75); V.thirst=Math.max(V.thirst,75); V.warmth=100; V.rest=Math.max(V.rest,70); V.greens=Math.max(V.greens,45); cureAilments(); wet=Math.min(wet,30); pantsWet=0; pantsSoil=0; pantsMold=0; moldDropT=0; updatePantsFx();
+  dead=false; sitting=false; V.hp=100; V.hunger=Math.max(V.hunger,75); V.thirst=Math.max(V.thirst,75); V.warmth=100; V.rest=Math.max(V.rest,70); V.greens=Math.max(V.greens,45); cureAilments(); wet=Math.min(wet,30); pantsWet=0; pantsSoil=0; pantsMold=0; moldDropT=0; peeMold=0; peeDropT=0; updatePantsFx();
   warnHunger=warnThirst=warnWarmth=false; critHunger=critThirst=critWarmth=critHp=false; warnRest=warnGreens=false;
   const target=0.27; let delta=((target-gameT)%1+1)%1; if(delta<0.02) delta+=1; worldT+=delta*DAY_LEN;
   gameT=(START_T+worldT/DAY_LEN)%1; day=dayOf(worldT); prevNight=isNight();
@@ -4051,7 +4068,25 @@ function updateVitals(dt){
   else V.rest=Math.max(0,V.rest-dt*(runningAny?0.27:0.115));
   V.greens=Math.max(0,V.greens-dt*100/1500);
   reliefCd=Math.max(0,reliefCd-dt);
-  if(pantsWet>0){ pantsWet=Math.max(0,pantsWet-dt); if(pantsWet===0){ updatePantsFx(); if(pantsSoil<=0) flash('👖 Your pants have dried out.'); } }
+  if(pantsWet>0){
+    pantsWet=Math.max(0,pantsWet-dt);
+    if(pantsWet===0){ peeMold=0; peeDropT=0; updatePantsFx(); if(pantsSoil<=0) flash('👖 Your pants have dried out.'); }
+    else {
+      /* mildew (rot) grows on the wet patch too — slower than on a pile, faster in rain */
+      if(peeMold<1) peeMold=Math.min(1, peeMold + dt*(1/150)*(isRaining()?1.3:1));
+      if(peeMold>=1){
+        peeDropT-=dt;
+        if(peeDropT<=0){
+          peeDropT=20;
+          const k=ROT_KINDS[Math.floor(Math.random()*ROT_KINDS.length)];
+          pack[k]=(pack[k]||0)+1; updatePack();
+          flash('☁️ Mold has grown on your wet pants — '+ITEM_ICON[k]+' '+ITEM_NAME[k]+' fell into your pack (toss it in a compost heap).',4200);
+          chronicle('Mold grew on your wet pants: '+ITEM_NAME[k]+'.');
+        }
+      }
+      updatePantsFx();
+    }
+  }
   if(pantsSoil>0){
     pantsSoil=Math.max(0,pantsSoil-dt);
     if(pantsSoil===0){ pantsMold=0; moldDropT=0; updatePantsFx(); flash('🧼 You scrape the mess out of your pants — clean again.'); }
@@ -4560,7 +4595,7 @@ function saveGame(){
   try{
     const d={v:1,worldT:+worldT.toFixed(2),gameT:+gameT.toFixed(4),day,
       px:+P.x.toFixed(2),pz:+P.z.toFixed(2),pyaw:+P.yaw.toFixed(3),camYaw:+camYaw.toFixed(3),camPitch:+camPitch.toFixed(3),camDist,
-      vitals:{hp:+V.hp.toFixed(1),hunger:+V.hunger.toFixed(1),thirst:+V.thirst.toFixed(1),warmth:+V.warmth.toFixed(1),bladder:+V.bladder.toFixed(1),bowel:+V.bowel.toFixed(1),rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},pants:[Math.round(pantsWet),Math.round(pantsSoil),+pantsMold.toFixed(2)],
+      vitals:{hp:+V.hp.toFixed(1),hunger:+V.hunger.toFixed(1),thirst:+V.thirst.toFixed(1),warmth:+V.warmth.toFixed(1),bladder:+V.bladder.toFixed(1),bowel:+V.bowel.toFixed(1),rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},pants:[Math.round(pantsWet),Math.round(pantsSoil),+pantsMold.toFixed(2),+peeMold.toFixed(2)],
       pack:Object.assign({},pack),store:Object.assign({},store),
       tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?{water:tools.skin.water,max:tools.skin.max}:null},
       respawns,goals:goalsDone.slice(),weather,muted:audioMuted,
@@ -4584,7 +4619,7 @@ function loadGame(){
   P.x=d.px!=null?d.px:START.x; P.z=d.pz!=null?d.pz:START.z; P.yaw=d.pyaw||0; P.y=groundH(P.x,P.z);
   camYaw=d.camYaw||camYaw; camPitch=d.camPitch||0.26; camDist=d.camDist||11.2;
   if(d.vitals) Object.assign(V,d.vitals);
-  pantsWet=(d.pants&&d.pants[0])||0; pantsSoil=(d.pants&&d.pants[1])||0; pantsMold=(d.pants&&d.pants[2])||0; moldDropT=0; updatePantsFx();
+  pantsWet=(d.pants&&d.pants[0])||0; pantsSoil=(d.pants&&d.pants[1])||0; pantsMold=(d.pants&&d.pants[2])||0; peeMold=(d.pants&&d.pants[3])||0; moldDropT=0; peeDropT=0; updatePantsFx();
   if(d.pack) Object.assign(pack,d.pack);
   if(d.store) Object.assign(store,d.store);
   /* drop junk keys left by old saves (a store entry literally named "null", etc.) */
@@ -4733,7 +4768,7 @@ window.__ancient={
   paused:()=>paused,
   goals:()=>({active:activeGoal(), done:goalsDone.slice(), list:GOALS.map(g=>g.t), progress:activeGoal()>=0?GOALS[activeGoal()].lbl():'all done'}),
   togglePause:(v)=>togglePause(v),
-  systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(2)},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),packRot:+packRot.toFixed(2),pants:{wet:+pantsWet.toFixed(0),soil:+pantsSoil.toFixed(0),mold:+pantsMold.toFixed(2)},fungi:{found:Object.keys(fungiFound),total:fungiTotal()},pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null}}),
+  systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(2)},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),packRot:+packRot.toFixed(2),pants:{wet:+pantsWet.toFixed(0),soil:+pantsSoil.toFixed(0),mold:+pantsMold.toFixed(2),peeMold:+peeMold.toFixed(2)},fungi:{found:Object.keys(fungiFound),total:fungiTotal()},pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null}}),
   setNeeds:(rest,greens)=>{ if(rest!=null)V.rest=rest; if(greens!=null)V.greens=greens; return true; },
   setAil:(p,f)=>{ ailments.poison=p||0; ailments.fever=f||0; return true; },
   learn:(id)=>discoverBP(id),

@@ -6,6 +6,14 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### Mold on the wet patch too (pee)
+- Wet pants now grow **mildew (rot)** as well: pale yellow-green crusts creep onto the thighs in three stages (~50 s, ~100 s,
+  ~150 s of staying wet; rain speeds it up 1.3×). Once full, it drops a rot fungus into your pack every 20 s while the pants
+  are still wet — same rot items (white/brown/fuzzy rot, slime mould) with its own flash ("☁️ Mold has grown on your wet pants").
+  Drying out clears it (and the flash when the pants dry).
+- Urine **puddles** on the ground also grow two pale scum patches once they have sat for 40% of their life (and vanish with the puddle).
+- Pee mildew is saved with the pants (`pants:[wet,soil,mold,peeMold]`).
+
 ### Mold grows on the mess — pants pile and ground piles
 - A pile of poop left in your **pants** starts growing **mold (rot)** if you stay in it: pale grey-green patches appear in three
   stages (after ~40 s, ~75 s, ~110 s; faster if your pants are also wet or it is raining). Once the mold is full, a rot fungus
