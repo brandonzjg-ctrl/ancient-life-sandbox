@@ -500,6 +500,7 @@ const BLUEPRINTS=[
   {id:'drying',name:'Drying food',hint:'cook a meal at a fire',desc:'unlocks the Drying Rack.',check:()=>(pack.cooked||0)>=1},
   {id:'herbalism',name:'Herbalism',hint:'gather an herb',desc:'unlocks the Healing Salve.',check:()=>(pack.herb||0)>=1},
   {id:'snaring',name:'Snaring',hint:'reach Hunting level 2, or study the old pictographs',desc:'unlocks the Rabbit Snare.',check:()=>skillLvl('hunting')>=2},
+  {id:'compost',name:'Composting',hint:'let food spoil in your pack or store',desc:'unlocks the Compost Heap — spoiled food rots into fertilizer for your plots.',check:()=>(pack.spoiled||0)+(store.spoiled||0)>0},
 ];
 let blueprints={};
 function resetBlueprints(){ blueprints={}; }
@@ -614,8 +615,8 @@ function updateBurningTrees(){
 }
 
 /* ---------- base automation: drying racks, snares ---------- */
-const RACKS=[], SNARES=[];
-let rackSeq=0, snareSeq=0, cookAutoT=30;
+const RACKS=[], SNARES=[], COMPOSTS=[];
+let rackSeq=0, snareSeq=0, compostSeq=0, cookAutoT=30;
 function makeRackGroup(){
   const g=new THREE.Group(), mat=matc(0x6f5033), mat2=matc(0x8a6a42);
   for(const sx of [-1,1]){ const post=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,1.9,6),mat); post.position.set(sx*0.95,0.95,0); g.add(post); }
@@ -666,8 +667,47 @@ function updateSnares(dt){
       updatePack(); }
   }
 }
+/* ---------- compost heap: spoiled food rots into compost ---------- */
+function makeCompostGroup(){
+  const g=new THREE.Group(), mat=matc(0x757066), matD=matc(0x2f2a22), matS=matc(0x7a5c3a), matG=matc(0x6f8a3c);
+  for(let k=0;k<7;k++){ const a=k/7*TAU; const st=new THREE.Mesh(dodeGeo,mat); st.scale.setScalar(1.2+((k%2)*0.25)); st.position.set(Math.cos(a)*0.86,0.16,Math.sin(a)*0.86); g.add(st); }
+  const heap=new THREE.Mesh(new THREE.SphereGeometry(0.74,10,6),matD); heap.position.y=0.14; heap.scale.set(1,0.5,1); g.add(heap);
+  for(const [px,pz,ry] of [[-0.3,0.2,0.5],[0.32,-0.16,-0.7],[0.08,0.34,1.3]]){ const peel=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.03,0.16),matG); peel.position.set(px,0.5,pz); peel.rotation.set(0.2,ry,0.15); g.add(peel); }
+  const fork=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.045,1.25,5),matS); fork.position.set(0.72,0.62,0.35); fork.rotation.z=-0.35; fork.rotation.x=0.25; g.add(fork);
+  return g;
+}
+function placeCompost(x,z,queue,ready){
+  const gy=heightAt(x,z); const g=makeCompostGroup(); g.position.set(x,gy,z); g.rotation.y=Math.random()*6.28; scene.add(g);
+  const obs={x,z,r:0.95}; obstacles.push(obs);
+  const c={id:++compostSeq,x,z,gy,g,queue:queue||0,ready:ready||0,rotT:8,obs}; COMPOSTS.push(c); return c;
+}
+function clearComposts(){ for(const c of COMPOSTS){ scene.remove(c.g); const i=obstacles.indexOf(c.obs); if(i>=0) obstacles.splice(i,1); } COMPOSTS.length=0; }
+function feedCompost(c){
+  const n=pack.spoiled||0;
+  if(!n){ flash(c.queue>0?'The heap is still rotting — '+c.queue+' left.':'The heap is empty. Spoiled food (🤢) goes in here.'); return; }
+  c.queue+=n; pack.spoiled=0; addSkill('farming',1); updatePack();
+  flash('♻️ You fork '+n+' spoiled food into the compost heap — it rots into compost in a few minutes.',3200);
+}
+function takeCompost(c){
+  const n=c.ready; if(!n) return;
+  c.ready=0; pack.compost=(pack.compost||0)+n; updatePack();
+  flash('♻️ You dig out '+n+' compost — spread it on a farm plot for faster growth and +2 at harvest.',3200);
+}
+function updateComposts(dt){
+  for(const c of COMPOSTS){
+    if(c.queue<=0) continue;
+    c.rotT-=dt; if(c.rotT>0) continue; c.rotT=22; c.queue--; c.ready++;
+    if(c.ready===1&&Math.hypot(P.x-c.x,P.z-c.z)<34) flash('♻️ '+(c.queue>0?'The compost heap starts to rot down.':(c.ready>1?'More compost is ready.':'The compost is ready to dig out.'))+'',2600);
+  }
+}
+function fertilisePlot(pl){
+  if((pack.compost||0)<=0){ flash('No compost — let spoiled food rot in a compost heap (C).'); return; }
+  if(pl.fert){ flash('This plot is already fertilised.'); return; }
+  pack.compost--; pl.fert=true; addSkill('farming',2); updatePack(); SFX.pick();
+  flash('♻️ You work compost into the soil — this plot grows 35% faster and its next harvest gives +2.',3000);
+}
 function updateAutomation(dt){
-  updateRacks(dt); updateSnares(dt);
+  updateRacks(dt); updateSnares(dt); updateComposts(dt);
   cookAutoT-=dt; if(cookAutoT<=0){ cookAutoT=34;
     for(const f of fires){
       if(f.fuel<=0) continue;
@@ -788,8 +828,8 @@ function explorePoi(p){
 }
 
 const store={berries:4,wood:3,stone:2,flint:1,fiber:2,raw:0,fish:0,hide:0,millet:0};
-const ITEM_ICON={wood:'🪵',stone:'🪨',flint:'⚫',fiber:'🌿',berries:'🍒',raw:'🥩',fish:'🐟',cooked:'🍖',dried:'🥓',driedFish:'🍥',spoiled:'🤢',hide:'🟤',millet:'🌾',seeds:'🌱',bamboo:'🎋',lotus:'🪷',shrooms:'🍄',toadstool:'🍄‍🟫',herb:'🌿',wheat:'🌾',rice:'🌾',gourd:'🎃',beans:'🫘',wheatSeed:'🌱',riceSeed:'🌱',gourdSeed:'🌱',beanSeed:'🌱',chanterelle:'🍄',shiitake:'🍄',puffball:'⚪',glowcap:'💠',morel:'🍄',deathcap:'☠️'};
-const ITEM_NAME={wood:'wood',stone:'stone',flint:'flint',fiber:'fiber',berries:'berries',raw:'raw meat',fish:'fish',cooked:'cooked food',dried:'dried meat',driedFish:'dried fish',spoiled:'spoiled food',hide:'hide',millet:'millet',seeds:'millet seeds',bamboo:'bamboo',lotus:'lotus root',shrooms:'mushrooms',toadstool:'toadstool',herb:'herbs',wheat:'wheat',rice:'rice',gourd:'gourd',beans:'beans',wheatSeed:'wheat seeds',riceSeed:'rice seeds',gourdSeed:'gourd seeds',beanSeed:'bean seeds',chanterelle:'chanterelle',shiitake:'shiitake',puffball:'puffball',glowcap:'glowcap',morel:'morel',deathcap:'death cap'};
+const ITEM_ICON={wood:'🪵',stone:'🪨',flint:'⚫',fiber:'🌿',berries:'🍒',raw:'🥩',fish:'🐟',cooked:'🍖',dried:'🥓',driedFish:'🍥',spoiled:'🤢',hide:'🟤',millet:'🌾',seeds:'🌱',bamboo:'🎋',lotus:'🪷',shrooms:'🍄',toadstool:'🍄‍🟫',herb:'🌿',wheat:'🌾',rice:'🌾',gourd:'🎃',beans:'🫘',wheatSeed:'🌱',riceSeed:'🌱',gourdSeed:'🌱',beanSeed:'🌱',chanterelle:'🍄',shiitake:'🍄',puffball:'⚪',glowcap:'💠',morel:'🍄',deathcap:'☠️',compost:'♻️'};
+const ITEM_NAME={wood:'wood',stone:'stone',flint:'flint',fiber:'fiber',berries:'berries',raw:'raw meat',fish:'fish',cooked:'cooked food',dried:'dried meat',driedFish:'dried fish',spoiled:'spoiled food',hide:'hide',millet:'millet',seeds:'millet seeds',bamboo:'bamboo',lotus:'lotus root',shrooms:'mushrooms',toadstool:'toadstool',herb:'herbs',wheat:'wheat',rice:'rice',gourd:'gourd',beans:'beans',wheatSeed:'wheat seeds',riceSeed:'rice seeds',gourdSeed:'gourd seeds',beanSeed:'bean seeds',chanterelle:'chanterelle',shiitake:'shiitake',puffball:'puffball',glowcap:'glowcap',morel:'morel',deathcap:'death cap',compost:'compost'};
 const isNight=()=>gameT<0.25||gameT>0.75;
 function dayOf(wt){ return Math.floor((START_T*DAY_LEN+wt-0.25*DAY_LEN)/DAY_LEN)+1; }
 function phaseName(){ const t=gameT; if(t<0.22) return 'Night'; if(t<0.29) return 'Dawn'; if(t<0.45) return 'Morning'; if(t<0.58) return 'Midday'; if(t<0.72) return 'Afternoon'; if(t<0.79) return 'Dusk'; return 'Night'; }
@@ -1689,7 +1729,7 @@ function makePlot(x,z,crop){
   const soilH=Math.max(0.18,topY-(gy-0.06));
   const soil=B(2.3,soilH,1.6,crop==='rice'?0x4d3c2c:0x5a4632); soil.position.set(x,topY-soilH/2,z); scene.add(soil);
   if(crop!=='rice'){ const furrow=B(2.3,0.06,0.14,0x473726); furrow.position.set(x,topY+0.01,z); scene.add(furrow); }
-  const p={x,z,gy:topY-0.06,crop,plantedAt:-1,grow:0,growAt:0,ripe:false,moist:1,waterCd:0,left:0,re:0,slots:[]};
+  const p={x,z,gy:topY-0.06,crop,plantedAt:-1,grow:0,growAt:0,ripe:false,moist:1,waterCd:0,left:0,re:0,fert:false,slots:[]};
   const cnt=CROP_PARTS[crop];
   for(let r=0;r<3;r++) for(let c=0;c<5;c++){
     const sl={x:x-0.88+c*0.44, z:z-0.5+r*0.5, k:plotSeedK++, idx:{}};
@@ -2530,6 +2570,7 @@ const RECIPES=[
   {id:'flintaxe',ic:'🪓',name:'Flint Axe',tier:2,upgrade:true,need:{flint:3,wood:1,fiber:1},bp:'knapping',req:()=>tools.axe>=1,reqTxt:'a Stone Axe first',desc:'A keener edge (tier II): each chop has a 40% chance of a second wood.',owned:()=>tools.axe>=2,make(){tools.axe=2;}},
   {id:'flintspear',ic:'🔱',name:'Flint Spear',tier:2,upgrade:true,need:{flint:2,wood:2,fiber:1},bp:'knapping',req:()=>tools.spear>=1,reqTxt:'a Spear first',desc:'A sleeker point (tier II): +1 damage on every thrust.',owned:()=>tools.spear>=2,make(){tools.spear=2;}},
   {id:'bigskin',ic:'🫗',name:'Big Waterskin',tier:2,upgrade:true,need:{hide:3,fiber:2},bp:'tanning',req:()=>!!tools.skin,reqTxt:'a Waterskin first',desc:'Holds 5 sips of water instead of 3.',owned:()=>!!tools.skin&&tools.skin.max>=5,make(){tools.skin={water:5,max:5};}},
+  {id:'compost',ic:'♻️',name:'Compost Heap',tier:2,need:{spoiled:4,wood:1},bp:'compost',desc:'A stone-ringed heap of spoiled food: it rots into compost — work 1 compost into a farm plot for 35% faster growth and +2 at harvest.',make(){ placeCompost(P.x+Math.sin(P.yaw)*2.6,P.z+Math.cos(P.yaw)*2.6,0,0); }},
   {id:'rack',ic:'🪜',name:'Drying Rack',tier:2,need:{wood:4,fiber:3},bp:'drying',desc:'Hang raw meat and fish to dry — dried food keeps for days.',make(){ placeRack(P.x+Math.sin(P.yaw)*2.6,P.z+Math.cos(P.yaw)*2.6,0,P.yaw); }},
   {id:'snare',ic:'🪤',name:'Rabbit Snare',tier:2,need:{wood:1,fiber:3},bp:'snaring',desc:'A snare before you — catches a rabbit into your pack every minute or so.',make(){ placeSnare(P.x+Math.sin(P.yaw)*2.2,P.z+Math.cos(P.yaw)*2.2); }},
   {id:'salve',ic:'🌿',name:'Healing Salve',tier:2,need:{herb:2,fiber:1},bp:'herbalism',desc:'Crush herbs into a salve: cures food poisoning and fever, +15 health.',make(){ const had=cureAilments(); V.hp=Math.min(100,V.hp+15); flash('🌿 You crush herbs into a salve'+(had?' — ailments cured':'')+' (+15 health).'); }},
@@ -2545,7 +2586,7 @@ function chronicle(s){ logArr.push({s,t:worldT}); if(logArr.length>16) logArr.sh
 /* ---------- pack / store / hud ---------- */
 function updatePack(){
   let h='';
-  for(const k of ['wood','stone','flint','fiber','berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','hide','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']) if(pack[k]>0) h+='<span class="chip">'+ITEM_ICON[k]+' '+pack[k]+'</span>';
+  for(const k of ['wood','stone','flint','fiber','berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','hide','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','compost','seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']) if(pack[k]>0) h+='<span class="chip">'+ITEM_ICON[k]+' '+pack[k]+'</span>';
   packEl.innerHTML=h||'<span class="muted">empty</span>';
   if(craftOpen) renderCraft();
   if(invOpen) renderInv();
@@ -2812,6 +2853,12 @@ function computePrompt(){
     if(n>0) add(r.x,r.z,2.7,2.4,'Hang raw meat & fish on the drying rack ('+n+')',()=>loadRack(r));
     else add(r.x,r.z,2.7,2,'Drying rack — '+(r.queue>0?('drying '+r.queue+' more'):'bring raw meat or fish'),()=>flash('The drying rack turns raw meat and fish into dried food that keeps for days.'));
   }
+  for(const c of COMPOSTS){ if(Math.hypot(P.x-c.x,P.z-c.z)>2.8) continue;
+    if(c.ready>0) add(c.x,c.z,2.8,3.3,'Take compost ('+c.ready+')',()=>takeCompost(c));
+    else if((pack.spoiled||0)>0) add(c.x,c.z,2.8,3.3,'Add spoiled food to the compost (+'+(pack.spoiled||0)+')',()=>feedCompost(c));
+    else if((store.spoiled||0)>0) add(c.x,c.z,2.8,2.4,'Compost heap — take spoiled food from the camp store first',()=>flash('The camp store holds '+store.spoiled+' spoiled food — carry it here and never mind the smell.'));
+    else add(c.x,c.z,2.8,1.4,'Compost heap'+(c.queue>0?' — rotting '+c.queue:' — empty'),()=>flash(c.queue>0?'The heap is still rotting down — '+c.queue+' left.':'The heap is empty. Spoiled food (🤢) goes in here — let food sit too long and it turns.'));
+  }
   for(const b of bushes){ if(b.berries>0) add(b.x,b.z,2.5,2,'Pick berries (+'+Math.min(2,b.berries)+')',()=>pickBerries(b)); }
   for(const set of NODE_SETS){ for(const nd of set.arr){ if(nd.avail) add(nd.x,nd.z,nd.kind==='lotus'?3.6:2.3,nd.kind==='lotus'?5:2,nd.label,()=>pickupNode(nd)); } }
   for(const pl of plots){
@@ -2819,11 +2866,12 @@ function computePrompt(){
     const col=CROPS[pl.crop];
     if(pl.plantedAt>=0){
       if(pl.waterCd<=0&&pl.moist<0.55) add(pl.x,pl.z,2.6,2.1,'Water the '+col.name.toLowerCase()+' (dry soil)',()=>waterPlot(pl));
-      else if(pl.ripe) add(pl.x,pl.z,2.6,2.2,'Harvest '+col.name.toLowerCase()+' (+'+col.yield+', +'+col.seedBack+' seeds'+(pl.left>1?' · '+pl.left+' harvests on the vine':'')+')',()=>harvestPlot(pl));
-      else add(pl.x,pl.z,2.6,1.2,col.name+' growing — '+Math.round(pl.grow*100)+'% · '+(pl.moist<0.55?'thirsty':'watered')+(pl.left>1?' · '+pl.left+' harvests on the vine':''),()=>flash('The '+col.name.toLowerCase()+' grows. Soil moisture '+Math.round(pl.moist*100)+'%.'+(pl.left>1?' Harvests left on the vine: '+pl.left+'.':'')));
+      else if(pl.ripe) add(pl.x,pl.z,2.6,2.2,'Harvest '+col.name.toLowerCase()+' (+'+(col.yield+(pl.fert?2:0))+', +'+col.seedBack+' seeds'+(pl.left>1?' · '+pl.left+' harvests on the vine':'')+(pl.fert?' · fertilised':'')+')',()=>harvestPlot(pl));
+      else add(pl.x,pl.z,2.6,1.2,col.name+' growing — '+Math.round(pl.grow*100)+'% · '+(pl.moist<0.55?'thirsty':'watered')+(pl.fert?' · fertilised':'')+(pl.left>1?' · '+pl.left+' harvests on the vine':''),()=>flash('The '+col.name.toLowerCase()+' grows. Soil moisture '+Math.round(pl.moist*100)+'%.'+(pl.fert?' Fertilised: +35% growth, +2 at harvest.':'')+(pl.left>1?' Harvests left on the vine: '+pl.left+'.':'')));
     } else if((pack[col.seed]||0)>0){
       add(pl.x,pl.z,2.6,2,'Plant '+col.name.toLowerCase()+' ('+pack[col.seed]+' seeds · Y changes crop)',()=>plantPlot(pl));
     } else add(pl.x,pl.z,2.6,1.1,'Empty plot — needs '+col.name.toLowerCase()+' seeds',()=>flash('You have no '+col.name.toLowerCase()+' seeds. Harvest ripe crops to get more.'));
+    if((pack.compost||0)>0&&!pl.fert) add(pl.x,pl.z,2.6,1.9,'Fertilise the '+(pl.plantedAt>=0?col.name.toLowerCase():'plot')+' with compost (1) — +2 at harvest, +35% growth',()=>fertilisePlot(pl));
   }
   if(waterNear()) add(P.x+Math.sin(P.yaw)*1.6,P.z+Math.cos(P.yaw)*1.6,2.2,2,tools.skin?'Drink from the river & fill waterskin':'Drink from the river',drinkRiver);
   if(isNight()) for(const h of huts) add(h.x,h.z,4.7,1.5,'Sleep until dawn',()=>sleepHut());
@@ -2855,7 +2903,7 @@ function talkMember(m){
   flash(m.name+' · '+m.role+' — "'+line+'"',4200);
 }
 const GIFT_ORDER=['dried','driedFish','cooked','morel','chanterelle','shiitake','fish','lotus','shrooms','rice','wheat','beans','gourd','millet','puffball','berries','glowcap','herb','raw'];
-const GIFT_GROUPS=[['Materials',['wood','stone','flint','fiber','hide']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
+const GIFT_GROUPS=[['Materials',['wood','stone','flint','fiber','hide','compost']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
 function bestGift(){ for(const k of GIFT_ORDER){ if((pack[k]||0)>0) return k; } for(const g of GIFT_GROUPS) for(const k of g[1]){ if((pack[k]||0)>0) return k; } return null; }
 function giveGift(m,k){
   if(!k) k=bestGift();
@@ -2927,15 +2975,16 @@ function harvestPlot(pl){
   if(last){ pl.plantedAt=-1; pl.ripe=false; pl.grow=0; pl.left=0; pl.re=0; }
   else { pl.left=left-1; pl.grow=0.34; pl.growAt=worldT; pl.ripe=false; pl.re=1; }  /* the vine stays alive and sets new pods */
   refreshPlot(pl);
-  const yld=col.yield+seasonFx().yieldB+(skillLvl('farming')>=3?1:0);
+  const fert=!!pl.fert; if(fert) pl.fert=false;
+  const yld=col.yield+seasonFx().yieldB+(skillLvl('farming')>=3?1:0)+(fert?2:0);
   pack[col.food]=(pack[col.food]||0)+yld; pack[col.seed]=(pack[col.seed]||0)+col.seedBack;
   addSkill('farming',2);
-  SFX.harvest(); flash(col.ic+' Harvested '+col.name.toLowerCase()+': +'+yld+' '+col.food+', +'+col.seedBack+' seed'+(col.seedBack>1?'s':'')+(last?'':' — '+pl.left+' harvest'+(pl.left>1?'s':'')+' left on the vine')); updatePack();
+  SFX.harvest(); flash(col.ic+' Harvested '+col.name.toLowerCase()+': +'+yld+' '+col.food+', +'+col.seedBack+' seed'+(col.seedBack>1?'s':'')+(fert?' (+2 from compost)':'')+(last?'':' — '+pl.left+' harvest'+(pl.left>1?'s':'')+' left on the vine')); updatePack();
 }
 function relightFire(f){ if(pack.wood<1) return; pack.wood--; f.fuel=60; addSkill('firekeeping',1); flash('🔥 The fire catches again.'); updatePack(); }
 function addWood(f){ if(pack.wood<1) return; pack.wood--; f.fuel=Math.min(130,f.fuel+30); addSkill('firekeeping',1); flash('🪵 The fire crackles up (+30 fuel).'); updatePack(); }
 function cookAtFire(f){ const n=pack.raw+pack.fish; if(!n) return; pack.cooked+=n; pack.raw=0; pack.fish=0; addSkill('firekeeping',0.5); flash('🍖 You cook '+n+' food over the fire. (+'+n+' cooked)'); chronicle('You cooked '+n+' food.'); updatePack(); }
-const DEPOSIT_KEYS=['wood','stone','flint','fiber','raw','fish','cooked','dried','driedFish','spoiled','hide','berries','millet','wheat','rice','gourd','beans','lotus','shrooms','herb','bamboo','chanterelle','shiitake','puffball','glowcap','morel'];
+const DEPOSIT_KEYS=['wood','stone','flint','fiber','raw','fish','cooked','dried','driedFish','spoiled','hide','berries','millet','wheat','rice','gourd','beans','lotus','shrooms','herb','bamboo','chanterelle','shiitake','puffball','glowcap','morel','compost'];
 function giveToStore(){
   const parts=[]; let n=0;
   for(const k of DEPOSIT_KEYS){ if((pack[k]||0)>0){ store[k]=(store[k]||0)+pack[k]; parts.push(ITEM_NAME[k]+' x'+pack[k]); n+=pack[k]; pack[k]=0; } }
@@ -2956,7 +3005,7 @@ function toggleStore(){ storeOpen?closeStore():openStore(); }
 let invOpen=false;
 function renderInv(){
   let h='', any=0;
-  const groups=[['Materials',['wood','stone','flint','fiber','hide']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
+  const groups=[['Materials',['wood','stone','flint','fiber','hide','compost']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
   for(const g of groups){
     let rows='';
     for(const k of g[1]){ const n=pack[k]||0; if(n<=0) continue; any++;
@@ -3391,7 +3440,7 @@ function newWorld(){
   worldT=0; gameT=START_T; day=1; prevNight=false; dead=false; deathCause=''; respawns=0;
   goalsDone=[]; paused=false; pauseEl.classList.add('hidden');
   resetSkills(); resetBlueprints(); resetAilments(); freshReset(); wet=0; fishStock=1; eventT=55+Math.random()*40; lastSeason=seasonIdx(1);
-  clearRacks(); clearSnares(); poiFound={}; for(const p of POIS) p.found=false;
+  clearRacks(); clearSnares(); clearComposts(); poiFound={}; for(const p of POIS) p.found=false;
   clearOtherTribes();
   V.hp=100; V.hunger=100; V.thirst=100; V.warmth=100; V.bladder=0; V.bowel=0; holdBladder=0; holdBowel=0; V.rest=100; V.greens=70;
   for(const k in pack) pack[k]=0;
@@ -3399,7 +3448,7 @@ function newWorld(){
   for(const k in store) store[k]=0;
   Object.assign(store,{berries:4,wood:3,stone:2,flint:1,fiber:2});
   tools.axe=0; tools.spear=0; tools.torch=0; tools.skin=null;
-  for(const pl of plots){ pl.plantedAt=-1; pl.grow=0; pl.ripe=false; pl.moist=1; pl.left=0; pl.re=0; refreshPlot(pl); }
+  for(const pl of plots){ pl.plantedAt=-1; pl.grow=0; pl.ripe=false; pl.moist=1; pl.left=0; pl.re=0; pl.fert=false; refreshPlot(pl); }
   weather='clear'; weatherTimer=40+Math.random()*40;
   ensureSpawnHut();
   P.x=START.x; P.z=START.z; P.yaw=Math.atan2(CAMP.x-P.x,CAMP.z-P.z); P.y=groundH(P.x,P.z);
@@ -3837,6 +3886,7 @@ function updateWorldPulse(dt){
       if(isRaining()) rate*=1.3;
       if(col.paddy&&pl.moist>0.7) rate*=1.15;
       if(pl.re) rate*=1.6;                        /* a cut-back bean vine sets new pods quickly */
+      if(pl.fert) rate*=1.35;                     /* composted soil */
       pl.grow=clamp(pl.grow+rate*dT,0,1); pl.ripe=pl.grow>=1;
       if(plotT<=0) refreshPlot(pl);
     }
@@ -3950,8 +4000,8 @@ function saveGame(){
       pack:Object.assign({},pack),store:Object.assign({},store),
       tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?{water:tools.skin.water,max:tools.skin.max}:null},
       respawns,goals:goalsDone.slice(),weather,muted:audioMuted,
-      fresh:{p:packFresh,s:storeFresh},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),pois:Object.keys(poiFound),
-      plots:plots.map(pl=>({x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),crop:pl.crop,plantedAt:pl.plantedAt,grow:+pl.grow.toFixed(3),growAt:+(pl.growAt||0).toFixed(2),ripe:pl.ripe,moist:+pl.moist.toFixed(2),left:pl.left||0,re:pl.re||0})),
+      fresh:{p:packFresh,s:storeFresh},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
+      plots:plots.map(pl=>({x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),crop:pl.crop,plantedAt:pl.plantedAt,grow:+pl.grow.toFixed(3),growAt:+(pl.growAt||0).toFixed(2),ripe:pl.ripe,moist:+pl.moist.toFixed(2),left:pl.left||0,re:pl.re||0,fert:!!pl.fert})),
       fires:fires.map(f=>({x:+f.x.toFixed(2),z:+f.z.toFixed(2),fuel:+f.fuel.toFixed(1),home:!!f.home})),
       huts:huts.map(h=>({x:+h.x.toFixed(2),z:+h.z.toFixed(2),ry:+h.g.rotation.y.toFixed(3)})),
       stores:STORES.slice(1).map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),
@@ -3989,7 +4039,7 @@ function loadGame(){
   for(const sp of (d.plots||[])){
     let pl=plots.find(q=>Math.abs(q.x-sp.x)<0.1&&Math.abs(q.z-sp.z)<0.1);
     if(!pl) pl=makePlot(sp.x,sp.z,sp.crop);
-    pl.crop=sp.crop; pl.plantedAt=sp.plantedAt; pl.grow=sp.grow; pl.growAt=sp.growAt; pl.ripe=sp.ripe; pl.moist=sp.moist; pl.left=sp.left||0; pl.re=sp.re||0; if(pl.crop==='beans'&&pl.plantedAt>=0&&!pl.left) pl.left=rollLives(CROPS.beans); refreshPlot(pl); }
+    pl.crop=sp.crop; pl.plantedAt=sp.plantedAt; pl.grow=sp.grow; pl.growAt=sp.growAt; pl.ripe=sp.ripe; pl.moist=sp.moist; pl.left=sp.left||0; pl.re=sp.re||0; pl.fert=!!sp.fert; if(pl.crop==='beans'&&pl.plantedAt>=0&&!pl.left) pl.left=rollLives(CROPS.beans); refreshPlot(pl); }
   for(let i=fires.length-1;i>=0;i--){ const f=fires[i];
     if(f.home){ const sf=(d.fires||[]).find(q=>q.home); if(sf) f.fuel=sf.fuel; }
     else { scene.remove(f.group); const oi=obstacles.findIndex(o=>Math.abs(o.x-f.x)<0.01&&Math.abs(o.z-f.z)<0.01&&o.r===0.85); if(oi>=0) obstacles.splice(oi,1); fires.splice(i,1); } }
@@ -4001,6 +4051,7 @@ function loadGame(){
   for(const ss of (d.stores||[])){ if(Math.hypot(ss.x-STORE.x,ss.z-STORE.z)>0.6) addStore(ss.x,ss.z); }
   clearRacks(); for(const rk of (d.racks||[])) placeRack(rk.x,rk.z,rk.q||0);
   clearSnares(); for(const sn2 of (d.snares||[])) placeSnare(sn2.x,sn2.z);
+  clearComposts(); for(const cp2 of (d.composts||[])) placeCompost(cp2.x,cp2.z,cp2.q||0,cp2.r||0);
   clearOtherTribes();
   for(const st of (d.tribes||[])){
     const f=fires.find(q=>Math.abs(q.x-st.fx)<0.8&&Math.abs(q.z-st.fz)<0.8);
@@ -4116,7 +4167,7 @@ window.__ancient={
   paused:()=>paused,
   goals:()=>({active:activeGoal(), done:goalsDone.slice(), list:GOALS.map(g=>g.t), progress:activeGoal()>=0?GOALS[activeGoal()].lbl():'all done'}),
   togglePause:(v)=>togglePause(v),
-  systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null}}),
+  systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null}}),
   setNeeds:(rest,greens)=>{ if(rest!=null)V.rest=rest; if(greens!=null)V.greens=greens; return true; },
   setAil:(p,f)=>{ ailments.poison=p||0; ailments.fever=f||0; return true; },
   learn:(id)=>discoverBP(id),

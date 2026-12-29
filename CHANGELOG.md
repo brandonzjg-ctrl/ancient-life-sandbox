@@ -6,6 +6,16 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### Compost heap — spoiled food becomes fertilizer
+- New blueprint **Composting** (hint: let food spoil in your pack or store) unlocks the **Compost Heap** recipe
+  (4 spoiled food + 1 wood).
+- The heap (a stone ring with a dark mound, green scraps and a fork) takes spoiled food with E; every item rots
+  in ~22 s into 1 **compost** (♻️), which you dig out with E and carry in your pack (also deposit-able in the camp store).
+- New key **compost** item; used on any farm plot: "Fertilise … with compost (1)" — the plot grows 35% faster and
+  its next harvest yields +2 (the compost is consumed at harvest; the prompt shows the bonus).
+- Saved with the world (heap queue + ready count, plot fertilised flag), reset on a new world.
+- Hooks: `__ancient.systems()` now reports `composts` and `compost`.
+
 ### Fix: keyboard looked dead while a menu was open
 - Opening Craft (C) / Inventory (I) / Store / Gift blocks movement, and Esc was supposed to close the menu.
   The launcher opened the page with `?fs=1`, which asked Chrome for page-level fullscreen — and Chrome swallows
