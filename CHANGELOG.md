@@ -6,6 +6,21 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### Fruit trees, part 2 — 17 more orchard species (32 in all)
+- **Trees**: 🥭 **mango** (riverbank, rare), 🍒 **lychee** (riverbank, 8 fruits), 🍐 **fig** (riverbank), 🟣 **plum**, 🍎 **pomegranate**,
+  🍊 **persimmon**, 🌰 **jujube** (the Chinese date), 🫒 **olive** (grey-green leaves, 8 olives), 🥜 **almond**.
+- **Vines & ground plants** (new bush/pineapple shapes): 🍇 **grape vine** (8 purple clusters), 🍓 **strawberry plant** (8 berries),
+  🍈 **honeydew vine** (one pale melon), 🍉 **watermelon vine** (one big green melon), 🍍 **pineapple plant** (spiky rosette,
+  one fruit), 🥬 **lettuce plant** (a leafy head, the best greens in the game +20), 🍅 **tomato plant** (6 tomatoes),
+  🌰 **hazelnut bush** (6 hazelnuts).
+- All 17 pick with E like the rest (e.g. "Pick mangoes (+5)", "Pick watermelons (+1)"), regrow over time, can be chopped,
+  and drop real food items: hunger 10–24, with thirst on the watery fruit (watermelon +9, honeydew +8, mango +6, pineapple +6),
+  health on nuts (+3), and greens (lettuce 22, tomato & persimmon 8). All spoil on their own timers (strawberry 60 s, lychee 70 s
+  … almond 1200 s), gift, store and count toward greens.
+- Apricot's icon changed from 🥭 to 🍑 so mango could take the 🥭 emoji.
+- Every new species is guaranteed somewhere in the home valley (findFruitSpot fills in any the camp ring and chunk picks miss);
+  far chunks now spawn them too. 32 fruit/plant species total.
+
 ### Fruit trees — 15 species (apple, pear, orange, lemon, peach, apricot, cherry, kiwi, mulberry, avocado, banana, coconut palm, walnut, chestnut, peanut)
 - **An orchard ring around camp** (apple, pear, peach, cherry, apricot, orange) plus wild fruit trees scattered through every
   generated chunk, picked to suit the ground: riverbank species (banana, coconut, mulberry, orange, lemon, avocado) hug
