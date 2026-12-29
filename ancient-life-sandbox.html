@@ -90,6 +90,16 @@ canvas#c{position:fixed;inset:0;display:block;touch-action:none}
 @media (max-height:640px){ #hintline{display:none} .lead{margin-bottom:8px} .card{padding:18px 20px} }
 @media (max-width:620px){ #leftcol{width:196px} #mappanel{width:150px;padding:6px} #mapcv{width:136px;height:91px} #mapcap{font-size:9px;letter-spacing:.04em} #mapsub{display:none} #log{display:none} .tag{display:none!important} #actions{gap:4px} .btn{padding:6px 8px;font-size:11px} }
 #overlay{z-index:40}
+.titlecard{max-width:580px;text-align:center;padding:34px 34px 24px}
+.titlecard h1{font-size:54px;letter-spacing:.2em;margin:2px 0 14px;text-shadow:0 0 30px rgba(232,179,106,.28)}
+.titlecard .lead{margin:0 auto 20px;max-width:460px}
+.titlebtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 16px}
+.titlebtns .bigbtn{flex:0 0 auto}
+.bigbtn.alt{background:linear-gradient(180deg,#9ec56d,#6b9a4b)}
+.titlefoot{display:flex;flex-direction:column;gap:6px;align-items:center;margin:2px 0 8px}
+.notelink{display:inline-block;text-decoration:none;font-size:12.5px;padding:8px 16px}
+.titlecard .foot{margin:10px 0 0}
+@media (max-width:520px){ .titlecard h1{font-size:38px} .titlecard{padding:24px 18px 18px} }
 /* --- strong vital warnings --- */
 .vrow.low{background:rgba(190,50,26,.18);border-radius:7px;animation:vlow 1.1s ease-in-out infinite}
 .vrow.low .vic{color:#ffd7a6}
@@ -277,42 +287,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     <p class="lead">Time is frozen — your band, the fire, the animals, the weather and your own vitals all wait for you.</p>
     <button id="resumeBtn" class="bigbtn">Resume (P)</button>
     <p class="foot">Press <b>P</b> or <b>Esc</b> to resume. Your progress is saved when you pause.</p>
+    <p class="foot"><a class="btn notelink" href="notes.html">Notes &amp; controls →</a></p>
   </div>
 </div>
 
 <div id="overlay" class="modal">
-  <div class="card">
+  <div class="card titlecard">
     <div class="eyebrow">A sandbox of daily life · Neolithic China</div>
     <h1>ANCIENT LIFE</h1>
     <p class="lead">You wake among your band in the <b>Yellow River valley, China</b> — 8,000 years ago. Gather, hunt, craft, keep the fire alive. And when you fall, you will always return to the same land, reborn in the arms of your band.</p>
-    <div class="grid2">
-      <div>
-        <h3>The rhythm of the day</h3>
-        <ul>
-          <li><b>W</b> forward · <b>S</b> back · <b>A</b> left · <b>D</b> right (strafe relative to your view) · <b>Shift</b> hurry · drag to look</li>
-          <li><b>E</b> interact — pick, drink, talk, cook, sleep</li>
-          <li><b>F</b> strike — chop with an axe, hunt with a spear</li>
-          <li><b>C</b> craft · <b>R</b> eat · <b>T</b> sip waterskin</li>
-          <li>Night is cold: stay by a fire, or sleep in a hut until dawn</li>
-          <li><b>V</b> pee · <b>B</b> poop — nature calls; holding it too long has consequences</li>
-          <li><b>X</b> sit · <b>P</b> pause · <b>H</b> fullscreen · <b>E</b> at the store basket gives your goods to the camp store</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Your band of six</h3>
-        <ul>
-          <li><b>He &amp; Cao</b> gather berries, reeds, wood and stone for the camp store</li>
-          <li><b>Yan &amp; Shi</b> hunt deer and hunt down boars</li>
-          <li><b>Lao</b> keeps the home fire burning</li>
-          <li><b>Hua</b> — your little child. He follows you until you tell him to stay (E)</li>
-        </ul>
-      </div>
+    <div class="titlebtns">
+      <button id="continueBtn" class="bigbtn" style="display:none;background:linear-gradient(180deg,#7fb06a,#4a8a4a)">▶ Continue</button>
+      <button id="beginBtn" class="bigbtn">Enter the valley</button>
+      <button id="newWorldBtn" class="bigbtn alt">New World</button>
+    </div>
+    <div class="titlefoot">
+      <a id="notesLink" class="btn notelink" href="notes.html">Notes &amp; controls →</a>
+      <span class="muted">The notes live on their own page.</span>
     </div>
     <div class="foot">When you respawn, you always wake in <b>China</b> — with your band around you.</div>
-    <button id="continueBtn" class="bigbtn" style="display:none;background:linear-gradient(180deg,#7fb06a,#4a8a4a)">▶ Continue</button>
-    <button id="beginBtn" class="bigbtn">Enter the valley</button>
-    <button id="newWorldBtn" class="bigbtn" style="margin-left:10px;background:linear-gradient(180deg,#9ec46a,#6a9a4a)">New World</button>
-    <button class="btn" style="margin-left:10px" onclick="toggleFullscreen()">Fullscreen version</button>
   </div>
 </div>
 

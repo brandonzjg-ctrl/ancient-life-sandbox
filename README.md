@@ -6,6 +6,10 @@ A single-file Three.js sandbox of Neolithic life in the Yellow River valley, Chi
 You wake with a band of six around a campfire and live off the land: gather, hunt,
 farm, craft, keep a fire alive, found tribes, and explore an endless streaming world.
 
+## Title screen & notes
+
+The game opens on a title screen: **Continue** (when a save exists), **Enter the valley** and **New World**, plus a **Notes & controls →** link. The full how-to-play notes live on their own page, `notes.html` (controls, your band, your body, food/rot/compost, the 58-species fungus guide, fruit trees and the open world), with a back button to the game.
+
 ## Run it
 
 Just open `index.html` in a browser (everything is self-contained; `three.min.js`

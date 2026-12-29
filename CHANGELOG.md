@@ -6,6 +6,17 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### Title screen and a separate notes page
+- The start overlay is now a proper **title screen**: big ANCIENT LIFE heading, a one-line premise, three buttons
+  (▶ Continue — Day N when a save exists, Enter the valley, New World) and a single **Notes & controls →** link.
+- All the how-to-play notes moved off the title card to their own page, `notes.html`: the rhythm of the day (every key),
+  your band of six, your body (vitals, accidents, mold/mildew on the mess), food & the pack & rot/compost, the fungus family
+  (58 species / 16 families), fruit trees & the green valley, and the wide world. Styled like the game, with a
+  "← Back to the valley" button top and bottom.
+- The pause dialog also links to the notes. The stale "Fullscreen version" button is gone (use H in game).
+- The standalone single file (`ancient-life-sandbox.html`) and a copy of `notes.html` sit side by side on the Desktop so
+  the notes link works from the file too.
+
 ### Every other mushroom — 36 new species (field guide now 58)
 - The mushroom family grows from 15 to **51 species** (58 guide entries in 16 families):
   - **Boletaceae**: porcini (+26 hunger, +3 health), bay bolete (+20), slippery jack (+16, +2 health) — fat bun caps with a spongy pore layer instead of gills.

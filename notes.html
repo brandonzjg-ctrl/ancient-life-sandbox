@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ancient Life — Notes &amp; Controls</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#0b0906;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e6d8c0;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(1200px 600px at 50% -160px,rgba(120,80,32,.35),transparent 70%),#0b0906;padding:28px 18px 60px}
+.wrap{max-width:880px;margin:0 auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+.backbtn{display:inline-block;background:linear-gradient(180deg,#e8b36a,#c68d43);color:#25180a;text-decoration:none;border:none;border-radius:11px;padding:10px 18px;font-size:13.5px;font-weight:700;letter-spacing:.06em;box-shadow:0 8px 22px rgba(232,179,106,.22)}
+.backbtn:hover{filter:brightness(1.08)}
+.backbtn.ghost{background:none;border:1px solid rgba(232,179,106,.38);color:#f1e6d4;box-shadow:none;font-weight:500}
+.eyebrow{font-size:10.5px;letter-spacing:.26em;color:#c69b5c;text-transform:uppercase;margin-bottom:6px}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;letter-spacing:.16em;margin:0 0 6px;color:#f4cf92;font-weight:700;text-shadow:0 0 30px rgba(232,179,106,.22)}
+.sub{font-size:14px;color:#bda983;margin:0 0 26px;line-height:1.55}
+.card{background:linear-gradient(180deg,rgba(32,24,15,.97),rgba(20,15,10,.97));border:1px solid rgba(232,179,106,.3);border-radius:18px;padding:22px 26px;margin:0 0 18px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+h2{font-family:Georgia,"Times New Roman",serif;font-size:22px;margin:0 0 10px;color:#f4cf92;letter-spacing:.04em}
+h3{font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:#d8b074;margin:16px 0 6px}
+p,li{font-size:13.5px;line-height:1.65;color:#d5c6ad}
+p{margin:0 0 10px}
+ul{margin:0 0 8px;padding-left:18px}
+li{margin:2px 0}
+li b,p b{color:#f1e1c3}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 26px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:13px;line-height:1.5;align-items:baseline}
+kbd{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 6px;border-radius:6px;background:#e8b36a;color:#2a1c0c;font-weight:700;font-size:11.5px;font-family:inherit;letter-spacing:.02em}
+.foot{font-size:12px;color:#9c8d76;text-align:center;margin-top:26px}
+.dot{color:#c69b5c}
+@media (max-width:680px){ .grid2{grid-template-columns:1fr} h1{font-size:32px} .card{padding:18px 16px} .wrap h1{letter-spacing:.1em} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">Ancient Life · field notes</div>
+      <h1>NOTES &amp; CONTROLS</h1>
+    </div>
+    <a class="backbtn" href="index.html" onclick="if(history.length>1){history.back();return false;}">← Back to the valley</a>
+  </div>
+  <p class="sub">A sandbox of daily life in Neolithic China — the Yellow River valley, 8,000 years ago. You live in a band of six, the days follow the seasons, and the land keeps generating as far as you walk. When you die you respawn with your band, always back in China.</p>
+
+  <div class="card">
+    <h2>The rhythm of the day</h2>
+    <div class="keys">
+      <span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>walk and strafe · hold <b>Shift</b> to hurry · drag with the mouse to look around</span>
+      <span><kbd>E</kbd></span><span>interact — pick things up, drink at the river, talk to your band, cook at the fire, sleep in a hut, give your goods to the camp store, tell Hua to follow or stay</span>
+      <span><kbd>F</kbd></span><span>strike — chop trees with an axe, hunt with a spear, fish at the water</span>
+      <span><kbd>C</kbd></span><span>craft — tools, fires, huts, the compost heap and more</span>
+      <span><kbd>I</kbd></span><span>your pack, your store and your skills</span>
+      <span><kbd>R</kbd></span><span>eat · <kbd>T</kbd> sip from the waterskin</span>
+      <span><kbd>Y</kbd></span><span>choose which crop a farm plot will plant</span>
+      <span><kbd>V</kbd></span><span>pee · <kbd>B</kbd> poop · <kbd>X</kbd> sit and rest by the fire</span>
+      <span><kbd>G</kbd></span><span>the field guide — every fungus you have found, with habitat and effect</span>
+      <span><kbd>P</kbd></span><span>pause (time stops, progress saves) · <kbd>M</kbd> mute · <kbd>H</kbd> fullscreen</span>
+      <span><kbd>Esc</kbd></span><span>closes any menu (craft, pack, store, gift, field guide)</span>
+    </div>
+    <p style="margin-top:12px">You can also click the on-screen action buttons in the bottom-right corner instead of the keys.</p>
+  </div>
+
+  <div class="card">
+    <h2>Your band of six</h2>
+    <div class="grid2">
+      <ul>
+        <li><b>He &amp; Cao</b> gather berries, reeds, wood and stone for the camp store</li>
+        <li><b>Yan &amp; Shi</b> hunt deer and stalk boars</li>
+        <li><b>Lao</b> keeps the home fire burning</li>
+        <li><b>Hua</b> — your little child. He follows you until you tell him to stay (E)</li>
+      </ul>
+      <ul>
+        <li>Your band works through the day, fills the camp store, eats from it and sleeps at night</li>
+        <li>Talk to them (E), give them gifts, and watch their bond with you grow</li>
+        <li>When you die, you wake again in China with your band around you</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Your body</h2>
+    <div class="grid2">
+      <ul>
+        <li><b>Health</b> — falls from hunger, thirst, cold, poison, accidents. Heals slowly when fed, watered, warm and rested</li>
+        <li><b>Food</b>, <b>Water</b>, <b>Warmth</b> and <b>Rest</b> — keep them up; night is cold, so stay by a fire or sleep in a hut</li>
+        <li><b>Greens</b> — a varied diet of berries, vegetables, herbs, fruit and mushrooms. Without greens you cannot heal</li>
+        <li><b>Bladder</b> and <b>Bowel</b> — nature calls. Hold them too long and you will not hold it: you wet your pants (a wet patch, 4 minutes) or soil them (a pile of poop and leg stains, 5 minutes) — <b>−6 health</b></li>
+      </ul>
+      <ul>
+        <li>Raw meat and raw fish can give you <b>food poisoning</b>; spoiled food almost always does. Herbs (R) cure ailments; lion's mane, beard lichen and reishi cool a fever</li>
+        <li>Cook raw food at a fire or dry it into dried meat that keeps for days</li>
+        <li>Your pack shows everything you carry. Food in the pack or the store slowly spoils: the little bar under the item is its freshness</li>
+      </ul>
+    </div>
+    <h3>What grows on a mess</h3>
+    <ul>
+      <li>A pile of poop left in your pants starts growing <b>mold (rot)</b> — pale patches in three stages, faster in rain or when your pants are also wet. Once full, a rot fungus drops into your pack every 25 s while the mess is still there</li>
+      <li>Wet pants grow <b>mildew (rot)</b> too, slower — after about 150 s it drops a rot fungus into your pack every 20 s</li>
+      <li>Cleaning up (the five-minute scrape-out, drying out, respawning) clears the mold with the mess</li>
+      <li>Puddles and poop piles on the ground also grow pale scum and mold as they age</li>
+      <li>Rot is not food — fork it into the <b>compost heap</b> (worth +2 compost each)</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Food, the pack and the rot</h2>
+    <ul>
+      <li>Everything in the pack and the store spoils on its own clock. Spoiled food in your pack builds up <b>pack rot</b>: when it brims over, 2 spoiled food turn into a rot fungus, spoilage runs about twice as fast, and a warning banner appears. Dump spoiled food in a compost heap or eat it before it gets that far</li>
+      <li><b>Compost heap</b> — build it from the blueprints (4 spoiled food + 1 wood). Fork spoiled food and rot in; every item breaks down into compost. Spread compost on a farm plot for faster growth and bigger harvests</li>
+      <li><b>Farming</b> — plant seeds on the farm plots, choose the crop with Y, watch the seasons. Millet, wheat, rice, gourds, beans and lotus all grow in the valley</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>The fungus family — press G for the field guide</h2>
+    <p>There are <b>58 species in 16 families</b> to find and record: <b>51 mushrooms</b>, plus lichens and wood-rot fungi. The guide starts as a page of question marks — every species you pick gets recorded with where it grows and what it does to you.</p>
+    <ul>
+      <li><b>Mushroom families</b> — Amanitaceae (toadstools, death cap, fly agaric, panther cap) · Agaricaceae &amp; allies (field mushrooms, fairy rings, puffballs, glowcaps) · Cantharellaceae &amp; Tuberaceae (chanterelles, morels, truffles) · Wood-decay (shiitake, oyster mushrooms, chicken of the woods, wood ear, lion's mane, turkey tail, reishi, dryad's saddle, beefsteak fungus) · Boletaceae (porcini, bay bolete, slippery jack) · Russulaceae (russula, saffron milk cap) · Tricholomataceae &amp; allies (matsutake, blewit, amethyst deceiver, hedgehog mushroom, horn of plenty) · Honey fungi &amp; clusters (honey fungus, enoki, tea-tree mushroom, maitake) · Puffballs, earthstars &amp; earthballs · Stinkhorns (stinkhorn, bamboo fungus) · Coral &amp; cauliflower fungi · Jelly fungi &amp; cups (snow ear, witches' butter, orange peel) · Inkcaps (shaggy mane, common inkcap) · Lookalikes &amp; tricksters (jack-o'-lantern, false morel, brown roll-rim, sulfur tuft, webcap, magic mushroom)</li>
+      <li><b>Lichens</b> — crust, leaf and beard lichen (beard lichen cools a fever)</li>
+      <li><b>Wood-rot fungi</b> — white rot, brown rot, fuzzy rot, slime mould: not food, but +2 compost each in the compost heap</li>
+      <li>Good mushrooms feed you well — matsutake +30 hunger, porcini +26, lion's mane and reishi heal and cool fevers. Poison kinds (death cap, fly agaric, toadstool, panther cap, false morel, webcap, roll-rim, sulfur tuft, jack-o'-lantern, earthball) risk food poisoning — or worse. Some look like the good ones</li>
+      <li>Picking a mushroom scatters spores and can flush the next one nearby; a damp spell brings a <b>mushroom bloom</b> across the valley</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Fruit trees and the green valley</h2>
+    <ul>
+      <li><b>32 fruit species</b> grow around the home valley and across the world: apple, pear, orange, lemon, peach, apricot, cherry, kiwi, mulberry, banana, coconut, walnut, chestnut, peanut, mango, grapes, strawberry, honeydew, watermelon, pineapple, plum, lettuce, tomato, almond, lychee, fig, olive, jujube, pomegranate, persimmon and hazelnut</li>
+      <li>Pick fruit (E) and it regrows on the tree in its own time; chop a fruit tree down and it falls like any other tree</li>
+      <li>Berries, reeds, bamboo, lotus, herbs, deadwood, stone and flint all regrow too — the valley keeps producing</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>The wide world</h2>
+    <ul>
+      <li><b>The world keeps generating</b> — walk in any direction and new land, trees, animals, fruit and mushrooms appear ahead of you and fade behind</li>
+      <li><b>Seasons and weather</b> — days pass, crops grow faster in their season, cold snaps and rain change how fast things spoil</li>
+      <li><b>Tracks, alerts and goals</b> — the goal panel shows your next ambition; vital warnings flash at the top when something is dangerously low or crit</li>
+      <li><b>Death and respawn</b> — when you die the cycle turns, and you wake again in the same valley in China, with your band around you</li>
+      <li><b>Saving</b> — the game saves as you play and when you pause; the title screen offers <b>Continue</b> when a save exists</li>
+    </ul>
+  </div>
+
+  <div class="topbar" style="justify-content:center;margin-top:6px">
+    <a class="backbtn ghost" href="index.html" onclick="if(history.length>1){history.back();return false;}">← Back to the valley</a>
+  </div>
+  <div class="foot">Ancient Life Sandbox · Neolithic China · a single-file game in three.js</div>
+</div>
+</body>
+</html>
