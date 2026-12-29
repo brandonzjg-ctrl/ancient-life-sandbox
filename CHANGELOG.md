@@ -6,6 +6,21 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### Fruit trees — 15 species (apple, pear, orange, lemon, peach, apricot, cherry, kiwi, mulberry, avocado, banana, coconut palm, walnut, chestnut, peanut)
+- **An orchard ring around camp** (apple, pear, peach, cherry, apricot, orange) plus wild fruit trees scattered through every
+  generated chunk, picked to suit the ground: riverbank species (banana, coconut, mulberry, orange, lemon, avocado) hug
+  the river; peach, apricot, apple, pear, cherry, kiwi, walnut, peanut like the open valley; chestnut prefers the hills.
+- Each tree has its own model: round fruit canopies (cherry with 8 small fruit, walnut/chestnut broad), **banana** with a
+  thick green pseudostem and big drooping paddle leaves and a purple bud, **coconut palm** with a curved ringed trunk, 8 fronds
+  and coconuts tucked under the crown, **peanut** as a low leafy bush with tan pods at the soil.
+- **Pick with E**: e.g. "Pick apples (+6)" — takes all ripe fruit at once; the tree refruits after 110–210 s (season-scaled,
+  listed in the field notes) and each species is recorded the first time you pick it (flash + chronicle line).
+- **Every fruit is food** (R to eat, hunger 10–25, health/thirst bonuses: coconut and orange are watery, avocado and banana
+  filling, walnut and peanut give +3 health). All 15 spoil on their own shelf-life timers (mulberry 70 s … walnut 900 s),
+  count toward greens, can be gifted, and can be stored in the camp store.
+- Fruit trees are real trees: chop them with the axe (2–5 wood) and they respawn like any tree, fruit included; their
+  canopies are solid obstacles and mushrooms will grow near them like any other tree.
+
 ### Rot grows in your pack if spoiled food lingers
 - Leaving **spoiled food** (🤢) in your pack now builds a hidden rot pressure (fills in roughly a minute with a
   couple of spoiled items; faster by a fire or in warm weather). When it brims over, rot blooms: 2 spoiled food
