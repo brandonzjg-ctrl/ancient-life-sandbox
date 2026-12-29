@@ -6,6 +6,17 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### Rot grows in your pack if spoiled food lingers
+- Leaving **spoiled food** (🤢) in your pack now builds a hidden rot pressure (fills in roughly a minute with a
+  couple of spoiled items; faster by a fire or in warm weather). When it brims over, rot blooms: 2 spoiled food
+  become a **rot fungus in your pack** — usually ☁️ fuzzy rot, sometimes 🕸️ white rot, 🧱 brown rot or 🟡 slime mould —
+  with a warning flash and a chronicle line. If spoiled food stays, it blooms again and again.
+- While rot is growing, **everything else in your pack spoils about twice as fast**; clearing the spoiled food
+  (dump it in the compost heap, or eat it) lets the rot pressure fade in about half a minute and stops the spread.
+  The rot fungus you harvest from your own pack can go straight into the compost heap for +2 compost each.
+- New persistent alert banner: "ROT GROWING IN YOUR PACK — dump the spoiled food in a compost heap" (turns red at the brim).
+- Rot pressure is saved with the game (`fresh.rot`) and reset with a new world.
+
 ### Lichens and wood-rot fungi (field guide now 22 species)
 - **Lichens** (not fungi — a fungus + alga partnership), each a new node:
   - 🧫 **crust lichen** — flat yellow-green crusts on bare stony hillsides; scrape with E; famine food +6 hunger.

@@ -519,20 +519,20 @@ function updateDiscovery(){ for(const b of BLUEPRINTS){ if(!blueprints[b.id]&&b.
 
 /* ---------- food spoilage ---------- */
 const SHELF={berries:140,raw:100,fish:110,cooked:230,lotus:240,shrooms:170,toadstool:150,chanterelle:140,shiitake:170,puffball:120,morel:140,glowcap:380,herb:900,millet:1200,wheat:1200,rice:1200,gourd:700,beans:900,bamboo:600,seeds:3000,wheatSeed:3000,riceSeed:3000,gourdSeed:3000,beanSeed:3000,oyster:150,chicken:160,woodear:140,lionsmane:130,truffle:600,flyagaric:190,crustlichen:420,leaflichen:340,beardlichen:380};
-let packFresh={}, storeFresh={}, _lastPack={}, _lastStore={}, spoilWarned=false, spoilT=0;
+let packFresh={}, storeFresh={}, _lastPack={}, _lastStore={}, spoilWarned=false, spoilT=0, packRot=0;
 function freshOf(map,k){ return map[k]===undefined?1:map[k]; }
-function freshReset(){ packFresh={}; storeFresh={}; _lastPack={}; _lastStore={}; spoilWarned=false; }
+function freshReset(){ packFresh={}; storeFresh={}; _lastPack={}; _lastStore={}; spoilWarned=false; packRot=0; }
 function freshTxt(f){ return Math.round(f*100)+'% fresh'; }
 function playerNearFire(r){ for(const f of fires){ if(f.fuel>0&&Math.hypot(P.x-f.x,P.z-f.z)<(r||6)) return true; } return false; }
 function spoilHeat(){ let h=seasonFx().spoil; if(isRaining()) h*=0.8; if(playerNearFire(6)) h*=1.4; return h; }
 function updateSpoilage(dt){
   if(!started||dead) return;
-  const heat=spoilHeat();
+  const heat=spoilHeat(), ph=heat*(1+packRot*0.9);
   for(const k in SHELF){
     const n=pack[k]||0, l=_lastPack[k]||0;
     if(n>l){ const f=freshOf(packFresh,k); packFresh[k]=((l>0?l:0)*f+(n-l))/n; } else if(n===0) packFresh[k]=1;
     _lastPack[k]=n;
-    if(n>0) packFresh[k]=Math.max(0,freshOf(packFresh,k)-dt/(SHELF[k]*heat));
+    if(n>0) packFresh[k]=Math.max(0,freshOf(packFresh,k)-dt/(SHELF[k]*ph));
     const sn=store[k]||0, sl=_lastStore[k]||0;
     if(sn>sl){ const f=freshOf(storeFresh,k); storeFresh[k]=((sl>0?sl:0)*f+(sn-sl))/sn; } else if(sn===0) storeFresh[k]=1;
     _lastStore[k]=sn;
@@ -553,6 +553,22 @@ function updateSpoilage(dt){
     let worst=1,wk=null; for(const k in SHELF){ if((pack[k]||0)>0&&freshOf(packFresh,k)<worst){ worst=freshOf(packFresh,k); wk=k; } }
     if(wk&&worst<0.3&&!spoilWarned){ spoilWarned=true; flash('🍂 Your '+ITEM_NAME[wk]+' is spoiling ('+freshTxt(worst)+') — eat it or dry it on a rack.',4400); }
     if(worst>0.55) spoilWarned=false;
+  }
+  /* rot grows inside the pack while spoiled food lingers there */
+  const sp=pack.spoiled||0;
+  if(sp>0){
+    packRot=Math.min(1, packRot + dt*(0.55+Math.min(1.2,sp*0.09))*heat/60);
+    if(packRot>=1){
+      const take=Math.min(sp,2); pack.spoiled-=take;
+      const roll=Math.random();
+      const kind=roll<0.55?'fuzzyrot':roll<0.72?'whiterot':roll<0.88?'brownrot':'slimemold';
+      pack[kind]=(pack[kind]||0)+1; packRot=0.35;
+      flash('☁️ Rot is growing in your pack! '+take+' spoiled food turned into '+ITEM_NAME[kind]+' — clear the spoiled food out (compost heap) or it keeps spreading.',4800);
+      chronicle('Rot grew in the pack: '+ITEM_NAME[kind]+'.');
+      updatePack();
+    }
+  } else {
+    packRot=Math.max(0, packRot - dt/25);
   }
 }
 
@@ -2814,6 +2830,7 @@ const ALERTS=[
   {low:()=>V.rest<18, crit:()=>V.rest<8, txt:()=>'EXHAUSTED '+Math.round(V.rest)+'% — sit (X) or sleep in a hut'},
   {low:()=>ailments.poison>0, crit:()=>ailments.poison>10, txt:()=>'FOOD POISONING — chew an herb (R) or make a healing salve'},
   {low:()=>ailments.fever>0, crit:()=>false, txt:()=>'FEVER — sleep in a hut or chew an herb (R)'},
+  {low:()=>packRot>0.6, crit:()=>packRot>=0.99, txt:()=>'ROT GROWING IN YOUR PACK — dump the spoiled food in a compost heap'},
   {low:()=>wet>60, crit:()=>false, txt:()=>'SOAKED '+Math.round(wet)+'% — dry off by a fire'},
 ];
 let alertHTML='', vigOn=false;
@@ -4238,7 +4255,7 @@ function saveGame(){
       pack:Object.assign({},pack),store:Object.assign({},store),
       tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?{water:tools.skin.water,max:tools.skin.max}:null},
       respawns,goals:goalsDone.slice(),weather,muted:audioMuted,
-      fresh:{p:packFresh,s:storeFresh},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),fungi:Object.keys(fungiFound),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
+      fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(3)},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),fungi:Object.keys(fungiFound),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
       plots:plots.map(pl=>({x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),crop:pl.crop,plantedAt:pl.plantedAt,grow:+pl.grow.toFixed(3),growAt:+(pl.growAt||0).toFixed(2),ripe:pl.ripe,moist:+pl.moist.toFixed(2),left:pl.left||0,re:pl.re||0,fert:!!pl.fert})),
       fires:fires.map(f=>({x:+f.x.toFixed(2),z:+f.z.toFixed(2),fuel:+f.fuel.toFixed(1),home:!!f.home})),
       huts:huts.map(h=>({x:+h.x.toFixed(2),z:+h.z.toFixed(2),ry:+h.g.rotation.y.toFixed(3)})),
@@ -4267,7 +4284,7 @@ function loadGame(){
   tools.axe=numT(d.tools&&d.tools.axe); tools.spear=numT(d.tools&&d.tools.spear); tools.torch=numT(d.tools&&d.tools.torch);
   tools.skin=d.tools&&d.tools.skin?{water:d.tools.skin.water,max:d.tools.skin.max}:null;
   respawns=d.respawns||0; if(d.weather&&WXC[d.weather]) weather=d.weather;
-  packFresh=(d.fresh&&d.fresh.p)?d.fresh.p:{}; storeFresh=(d.fresh&&d.fresh.s)?d.fresh.s:{}; _lastPack=Object.assign({},pack); _lastStore=Object.assign({},store); spoilWarned=false;
+  packFresh=(d.fresh&&d.fresh.p)?d.fresh.p:{}; storeFresh=(d.fresh&&d.fresh.s)?d.fresh.s:{}; _lastPack=Object.assign({},pack); _lastStore=Object.assign({},store); spoilWarned=false; packRot=(d.fresh&&d.fresh.rot)||0;
   ailments={poison:(d.ail&&d.ail.poison)||0,fever:(d.ail&&d.ail.fever)||0};
   resetSkills(); if(d.skills) for(const id in skills){ if(d.skills[id]){ skills[id].xp=d.skills[id].xp||0; skills[id].lvl=d.skills[id].lvl||0; } }
   blueprints={}; for(const b of (d.bp||[])) blueprints[b]=true;
@@ -4406,7 +4423,7 @@ window.__ancient={
   paused:()=>paused,
   goals:()=>({active:activeGoal(), done:goalsDone.slice(), list:GOALS.map(g=>g.t), progress:activeGoal()>=0?GOALS[activeGoal()].lbl():'all done'}),
   togglePause:(v)=>togglePause(v),
-  systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),fungi:{found:Object.keys(fungiFound),total:fungiTotal()},pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null}}),
+  systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(2)},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),packRot:+packRot.toFixed(2),fungi:{found:Object.keys(fungiFound),total:fungiTotal()},pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null}}),
   setNeeds:(rest,greens)=>{ if(rest!=null)V.rest=rest; if(greens!=null)V.greens=greens; return true; },
   setAil:(p,f)=>{ ailments.poison=p||0; ailments.fever=f||0; return true; },
   learn:(id)=>discoverBP(id),
