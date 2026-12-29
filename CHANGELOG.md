@@ -6,6 +6,22 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### Every other mushroom — 36 new species (field guide now 58)
+- The mushroom family grows from 15 to **51 species** (58 guide entries in 16 families):
+  - **Boletaceae**: porcini (+26 hunger, +3 health), bay bolete (+20), slippery jack (+16, +2 health) — fat bun caps with a spongy pore layer instead of gills.
+  - **Russulaceae**: russula (+14), saffron milk cap (+16, +2 health).
+  - **Tricholomataceae & allies**: matsutake (+30, +4 health — rare, deep woods), blewit (+18, +2), amethyst deceiver (+10), hedgehog mushroom (+20, +2), horn of plenty (+18, dark funnels near the river).
+  - **Honey fungi & clusters**: honey fungus (+16), enoki (+14, +2 — a bunch of thin stems), tea-tree mushroom (+18), maitake (+24, +3 — a spreading rosette).
+  - **Puffballs, earthstars & earthballs**: earthstar (+4, famine food), earthball (poison — 80% −10 health, looks like a puffball).
+  - **Stinkhorns**: stinkhorn (+4 hunger, −3 health — it reeks), bamboo fungus (+16, +3 — a lacy skirt under an olive cap, damp ground by the river).
+  - **Coral & cauliflower fungi**: coral fungus (+14, +2 — a bushy pale-yellow branch), cauliflower fungus (+20, +2 — creamy ruffled lobes).
+  - **Jelly fungi & cups**: snow ear (+12, +4), witches' butter (+8, +2), orange peel fungus (+6).
+  - **Inkcaps**: shaggy mane (+14), common inkcap (+12) — bell caps that spoil fast (shelf life 45 s / 40 s).
+  - **Lookalikes & tricksters**: jack-o'-lantern (70% −8 hp, looks like a chanterelle), false morel (85% −16 hp), brown roll-rim (80% −12 hp), sulfur tuft (80% −10 hp), webcap (90% −18 hp + fever), magic mushroom (+6 hunger, night eyes for 90 s).
+  - **Wood-decay family** gains **turkey tail** (+6, +8 health — banded fans), **reishi** (+4, +12 health, fever cured — rare, shelf 1200), **dryad's saddle** (+18), **beefsteak fungus** (+16, +3 — red brackets); **Amanitaceae** gains the **panther cap** (85% −16 hp + fever).
+- New procedural models for every kind (bolete pores, cone caps, brackets with concentric bands, rosettes, stinkhorn skirts, earthstar rays, coral branches, jelly blobs, cups).
+- All new species: own node set with habitat rules (nearTree / open grass / riverbank), respawn, shelf life, greens value, gift & deposit lists, pack chips, field-guide entries (with "New fungus family entry" on first pick), mushroom bloom + spore scatter, and poison handling (safe/poison roll, food poisoning, fever).
+
 ### Mold on the wet patch too (pee)
 - Wet pants now grow **mildew (rot)** as well: pale yellow-green crusts creep onto the thighs in three stages (~50 s, ~100 s,
   ~150 s of staying wet; rain speeds it up 1.3×). Once full, it drops a rot fungus into your pack every 20 s while the pants
