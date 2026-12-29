@@ -6,6 +6,15 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### Accidents show on your pants — and a poo accident leaves a pile of poop, not a mound
+- Bladder accident: you wet your pants — a dark wet patch appears on both thighs for 4 minutes ("you wet your pants"), nothing is dropped on the ground.
+- Bowel accident: a **pile of poop** right in your pants — stacked brown coils at the seat plus brown stains running down both legs,
+  lasting 5 minutes ("a pile of poop, right in your pants!"). No mound spawns at your feet any more for either accident.
+- The wet patch / pile stay on the character while they last (walk, run, sit — they move with the legs), are saved with the game
+  (`pants:[wet,soil]`), and are cleared on respawn or a new world. When they wear off you get a small flash ("your pants have
+  dried out" / "you scrape the mess out of your pants — clean again").
+- Normal poop (B) now drops a stacked coiled **pile** on the ground too, instead of the old low three-sphere mound.
+
 ### Fruit trees, part 2 — 17 more orchard species (32 in all)
 - **Trees**: 🥭 **mango** (riverbank, rare), 🍒 **lychee** (riverbank, 8 fruits), 🍐 **fig** (riverbank), 🟣 **plum**, 🍎 **pomegranate**,
   🍊 **persimmon**, 🌰 **jujube** (the Chinese date), 🫒 **olive** (grey-green leaves, 8 olives), 🥜 **almond**.
