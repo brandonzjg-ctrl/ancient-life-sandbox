@@ -6,6 +6,38 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-27
 
+### Deep systems (crafting progression, needs, seasons, events, POIs)
+- **Crafting progression & tiers** — Stone Axe → Flint Axe, Spear → Flint Spear, Waterskin → Big Waterskin (5 sips);
+  Flint Axe has a 40% chance of a second wood per chop, Flint Spear +1 damage.
+- **Blueprints & discovery** — Flint knapping, Tanning, Drying food, Herbalism, Snaring unlock recipes and are learned by
+  carrying flint, holding 2 hides, cooking at a fire, picking herbs, Hunting level 2 or studying pictographs; locked
+  recipes show as "??? — an undiscovered blueprint" with a hint. Workshop header shows blueprints known.
+- **New recipes** — Drying Rack, Rabbit Snare, Healing Salve (cures ailments, +15 health).
+- **Layered needs** — Greens (variety; no healing without it) and Rest (sitting/sleeping; exhaustion slows movement and
+  stops sprinting), each with HUD bars and warnings.
+- **Food spoilage** — per-food shelf lives, freshness % in inventory/store, seasonal/rain/fire modifiers; spoiled stacks
+  become "spoiled food" (edible but 62% chance of food poisoning).
+- **Risk-reward ailments** — food poisoning (raw meat, raw fish, spoiled food, bad mushrooms) and fever; herbs, Healing
+  Salve and sleeping cure them; poison drains health until cured.
+- **Night pressure** — night wolves aggro from 13.5 m (band 8 m) instead of 7.5 m, firelight within 7.5 m keeps the
+  player safe, and a night event can bring a wolf pack.
+- **Elements & physics** — wind strength/direction (clouds, rain drift, wind-chill, fire burn, leaning flames), wetness
+  from rain dried by fire, rain speeds fuel burn, storms can strike a tree with lightning which burns and falls.
+- **Living ecosystem** — deer/rabbit/fox breeding with caps, wolves leaving when prey is scarce, fish stock depletion
+  and recovery, mushroom bloom events.
+- **Dynamic events** — herd, bumper berries, night wolf pack, storm front, travellers, mushroom bloom, fish run, fog.
+- **Seasons** — Spring/Summer/Autumn/Winter in 4-day blocks with cold, thirst/hunger drain, spoilage, growth, regrowth,
+  harvest bonus, weather probabilities and fire burn modifiers; season name in the dateline and a notice at each change.
+- **Points of interest** — procedural cairns, old hearths, bone middens and painted rocks per chunk (searchable for
+  loot, skill xp and blueprints; saved in the save file).
+- **Base automation** — drying racks (raw → dried meat/fish, queue + 20 s per item), snares (rabbit meat over time),
+  the band's fire auto-cooks raw store food into cooked food.
+- **Skill mastery** — Foraging / Hunting / Crafting / Farming / Fire-keeping, xp from actions, levels 0–5 with
+  concrete effects (extra yields, damage + meat, material refund chance, faster crops + harvest bonus, slower fire burn
+  + longer warmth); shown with progress bars under Skills in the Inventory.
+- Save now carries freshness, ailments, skills, blueprints, racks, snares, POI discoveries; new worlds reset them.
+  Hooks: `__ancient.systems()`, `setNeeds`, `setAil`, `learn`, `fireEvent`, `exploreAll`, `spoilPack`.
+
 ### Stronger warnings, goals, pause
 - **Vital warnings** — low Health / Food / Water / Warmth rows now tint and pulse; a harsher red
   "critical" state kicks in under 10% (Warmth 12%, Health 16%, bladder/bowel 97%).

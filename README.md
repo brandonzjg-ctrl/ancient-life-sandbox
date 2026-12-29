@@ -49,6 +49,18 @@ so you can copy that single file anywhere and double-click it (no server, no oth
 - **Weather & seasons of the day** — rain, storms, night frost, campfire warmth, and a save that keeps your camp across restarts.
 - **Your goal** — a chain of guiding objectives on the HUD (first axe, waterskin, farm patches, camp store, a bigger band, a second tribe, Day 3, and thriving with three tribes); progress is saved.
 - **Strong warnings** — low vitals turn their HUD bars red and pulsing, stack persistent alert banners at the top of the screen, glow the screen edges red when you are in real danger, and trigger urgent spoken-style flashes when you start losing health.
+- **Crafting progression, tiers & blueprints** — tools upgrade in tiers (Stone Axe → Flint Axe, Spear → Flint Spear, Waterskin → Big Waterskin with 5 sips); blueprints unlock new recipes (Flint knapping, Tanning, Drying food, Herbalism, Snaring) and are discovered by playing — carrying flint, holding hides, cooking, picking herbs, reaching Hunting 2, or reading the old pictographs.
+- **Layered needs** — beyond Food/Water/Warmth you now have **Greens** (a varied diet of berries, vegetables, herbs and mushrooms; without it you cannot heal) and **Rest** (sitting by a fire or sleeping in a hut; exhausted legs slow you and stop you sprinting).
+- **Food spoils** — every food has its own shelf life and a freshness % shown in the inventory and store (fast in Summer and beside a fire, slow in Winter and in rain). Spoiled food turns into `spoiled food`, still edible at a price.
+- **Risk-reward ailments** — raw meat/fish, spoiled food and poisonous mushrooms can give you **food poisoning** (drains health until cured) and fevers come from the cold; herbs, the Healing Salve recipe and sleeping it off cure them.
+- **Active nights** — wolves see you from much further at night and pack events bring them close; the firelight keeps them off you (stay within ~7 m of a lit fire) and burning torches help.
+- **Elements & physics** — wind strength and direction shift (driving clouds, rain and wind-chill, feeding fires and leaning flames), rain soaks you until a fire dries you out, wet fuel burns faster, storms throw lightning that splits a tree into flame, and rivers can be fished out for a while.
+- **Living ecosystem** — deer, rabbits and foxes breed over time, wolves move on when prey runs out, fish stocks deplete and recover, and mushrooms bloom after rain.
+- **Dynamic events** — herds, bumper berries, mushroom blooms, fish runs, storm fronts, fog banks, travellers and night wolf packs arrive every couple of minutes.
+- **Seasons** — 4-day seasons: Spring (mild, wet, fast regrowth), Summer (warm nights, fast thirst and spoilage, storms), Autumn (heavy harvests, good keeping), Winter (hard cold, scarce wild food, hungry fires).
+- **Points of interest** — standing stones, old hearths, bone middens and painted rocks are generated with the world: search them for loot, skill experience and blueprints.
+- **Base automation** — drying racks turn raw meat and fish into long-keeping dried food, rabbit snares catch meat while you are away, the band cooks raw food at the camp fire into the store, and the firekeeper keeps the hearth alive.
+- **Skill mastery** — Foraging, Hunting, Crafting, Farming and Fire-keeping gain xp from what you do and level up to 5, changing yields, damage, material refunds, growth and fire burn (see Skills in the Inventory).
 - **Pause** — P freezes the whole world (band, animals, weather, fires, vitals) and saves; resume with P, Esc, Enter or the Resume button.
 
 ## Notes
