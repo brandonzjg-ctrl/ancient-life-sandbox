@@ -6,6 +6,16 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### Mold grows on the mess — pants pile and ground piles
+- A pile of poop left in your **pants** starts growing **mold (rot)** if you stay in it: pale grey-green patches appear in three
+  stages (after ~40 s, ~75 s, ~110 s; faster if your pants are also wet or it is raining). Once the mold is full, a rot fungus
+  drops into your pack every 25 s while the mess is still there — 🕸️ white rot, 🧱 brown rot, ☁️ fuzzy rot or 🟡 slime mould
+  (exactly the rot items a compost heap takes) — with a flash and a chronicle line. Clean pants = mold gone (the 5-minute
+  scrape-out clears it, as do respawn/new world).
+- **Ground poop piles** also grow pale fuzzy mold on their surface once they have sat there for about 40% of their life
+  (three pale patches fade in as the pile ages; normal B-key piles and no longer the accidents).
+- Mold level is saved with the game (`pants:[wet,soil,mold]`).
+
 ### Accidents show on your pants — and a poo accident leaves a pile of poop, not a mound
 - Bladder accident: you wet your pants — a dark wet patch appears on both thighs for 4 minutes ("you wet your pants"), nothing is dropped on the ground.
 - Bowel accident: a **pile of poop** right in your pants — stacked brown coils at the seat plus brown stains running down both legs,
