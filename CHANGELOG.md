@@ -6,6 +6,20 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### Lichens and wood-rot fungi (field guide now 22 species)
+- **Lichens** (not fungi — a fungus + alga partnership), each a new node:
+  - 🧫 **crust lichen** — flat yellow-green crusts on bare stony hillsides; scrape with E; famine food +6 hunger.
+  - 🍃 **leaf lichen** — pale rosettes on a mossy stone at the foot of trees; +8 hunger, +2 health.
+  - 🪶 **beard lichen** — grey-green strands hanging off a fallen branch; +5 hunger, +6 health, **cools a fever**.
+- **Wood-rot fungi** — tiny fallen logs with their own rot on top, all near trees:
+  - 🕸️ **white rot** (bleached shelves), 🧱 **brown rot** (cubical brown chunks), ☁️ **fuzzy rot** (grey-white fuzz),
+    🟡 **slime mould** (yellow blobs, damp ground near the river).
+  - Not food: toss them in the **compost heap** — each rot fungus adds **+2 compost** at once (E at the heap when
+    carrying them; the prompt shows the conversion).
+- Field guide (G) has two new families: *Lichens* and *Wood-rot fungi* (22 species total, 7 new entries to record).
+- Mushroom bloom and spore scatter stay mushroom-only; lichens/rots are recorded on pick but don't spread that way.
+- All new items work in the pack, inventory, camp store (deposit keys) and gifting lists; lichens spoil on their own timers.
+
 ### The fungus family — 6 new species, field guide, spores
 - New fungi, each with its own 3D model, habitat and effect:
   - 🦪 **oyster mushrooms** (dead wood) +20 hunger, +2 health
