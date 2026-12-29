@@ -6,6 +6,12 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### Esc no longer leaves fullscreen
+- Entering fullscreen (H or the Fullscreen button) now takes a Keyboard Lock (`navigator.keyboard.lock()`), so a tap of
+  Esc goes to the game (closing Craft/Inventory/Store menus) instead of Chrome dropping out of fullscreen.
+  Hold Esc for ~2 s to leave fullscreen (Chrome's built-in safety), or use H / the Exit fullscreen button.
+  Re-locks whenever the page enters fullscreen.
+
 ### Compost heap — spoiled food becomes fertilizer
 - New blueprint **Composting** (hint: let food spoil in your pack or store) unlocks the **Compost Heap** recipe
   (4 spoiled food + 1 wood).

@@ -3975,14 +3975,22 @@ $('btnCraft').addEventListener('click',()=>toggleCraft());
 $('btnPee').addEventListener('click',()=>pee());
 $('btnPoop').addEventListener('click',()=>poop());
 $('btnSit').addEventListener('click',()=>toggleSit());
+function lockKbd(){
+  /* Keyboard Lock: while the page is fullscreen this hands Esc (and the other keys) to the game
+     instead of letting Chrome leave fullscreen on a tap of Esc. Hold Esc ~2 s to leave fullscreen. */
+  try{ if(navigator.keyboard&&navigator.keyboard.lock){ const p=navigator.keyboard.lock(); if(p&&p.catch) p.catch(()=>{}); } }catch(e){}
+}
 function toggleFullscreen(){
   if(!document.fullscreenElement){
-    try{ const r=document.documentElement.requestFullscreen(); if(r&&r.catch) r.catch(()=>flash('Fullscreen is blocked inside this pane — open the game in a browser window to go fullscreen.')); }
+    try{ const r=document.documentElement.requestFullscreen();
+      if(r&&r.then) r.then(lockKbd).catch(()=>flash('Fullscreen is blocked inside this pane — open the game in a browser window to go fullscreen.'));
+      else lockKbd();
+    }
     catch(err){ flash('Fullscreen is blocked inside this pane — open the game in a browser window to go fullscreen.'); }
   } else if(document.exitFullscreen) document.exitFullscreen();
 }
 $('btnFs').addEventListener('click',toggleFullscreen);
-document.addEventListener('fullscreenchange',()=>{ const b=$('btnFs'); if(b) b.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen'; });
+document.addEventListener('fullscreenchange',()=>{ const b=$('btnFs'); if(b) b.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen'; if(document.fullscreenElement) lockKbd(); });
 $('craftClose').addEventListener('click',()=>closeCraft());
 promptEl.addEventListener('click',()=>interact());
 craftEl.addEventListener('pointerdown',e=>{ if(e.target===craftEl) closeCraft(); });
