@@ -3868,6 +3868,15 @@ addEventListener('keydown',e=>{
   if(!started){ if(e.code==='Enter'||e.code==='Space'){ begin(); } else if(e.code==='KeyE'||e.key==='e'||e.key==='E'){ try{ if(__ancient&&__ancient.hasSave()) loadGame(); else begin(); }catch(err){ begin(); } } return; }
   if(e.code==='KeyP'){ togglePause(); return; }
   if(paused){ if(e.code==='Escape'||e.code==='Enter'||e.code==='Space') togglePause(false); return; }
+  if(dead){ if(e.code==='Enter') respawn(); return; }
+  /* Menus: Esc closes every menu, and the key that opened a menu closes it again.
+     Chrome swallows Esc while the page is fullscreen and an open menu blocks movement,
+     so without these a menu would trap the keyboard. */
+  if(e.code==='Escape'){ closeCraft(); closeStore(); closeInv(); closeGift(); return; }
+  if(craftOpen){ if(e.code==='KeyC'||e.code==='KeyE'||e.code==='KeyI') closeCraft(); return; }
+  if(invOpen){ if(e.code==='KeyI'||e.code==='KeyE') closeInv(); return; }
+  if(storeOpen){ if(e.code==='KeyE') closeStore(); return; }
+  if(giftOpen){ if(e.code==='KeyE') closeGift(); return; }
   if(e.code==='KeyE'||e.key==='e'||e.key==='E') interact();
   else if(e.code==='KeyF') strike();
   else if(e.code==='KeyC') toggleCraft();
@@ -3880,8 +3889,6 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyH') toggleFullscreen();
   else if(e.code==='KeyY') cycleCrop();
   else if(e.code==='KeyM') toggleMute();
-  else if(e.code==='Escape'){ closeCraft(); closeStore(); closeInv(); closeGift(); }
-  else if(e.code==='Enter'&&dead) respawn();
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.code)>=0) e.preventDefault();
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; });
@@ -3958,7 +3965,6 @@ function loadGame(){
   let d=null; try{ d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); }catch(e){}
   if(!d||d.v!==1) return false;
   started=true; overlayEl.classList.add('hidden');
-  if(new URLSearchParams(location.search).get('fs')==='1'&&!document.fullscreenElement){ try{ const r=document.documentElement.requestFullscreen(); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
   initAudio(); if(d.muted){ audioMuted=true; if(masterG) masterG.gain.value=0; const b=$('btnMute'); if(b) b.textContent='Muted'; }
   worldT=d.worldT||0; gameT=d.gameT!=null?d.gameT:START_T; day=d.day||1;
   P.x=d.px!=null?d.px:START.x; P.z=d.pz!=null?d.pz:START.z; P.yaw=d.pyaw||0; P.y=groundH(P.x,P.z);
@@ -3966,6 +3972,9 @@ function loadGame(){
   if(d.vitals) Object.assign(V,d.vitals);
   if(d.pack) Object.assign(pack,d.pack);
   if(d.store) Object.assign(store,d.store);
+  /* drop junk keys left by old saves (a store entry literally named "null", etc.) */
+  for(const k of Object.keys(pack)) if(!ITEM_NAME[k]) delete pack[k];
+  for(const k of Object.keys(store)) if(!ITEM_NAME[k]) delete store[k];
   const numT=v=>typeof v==='number'?v:(v?1:0);
   tools.axe=numT(d.tools&&d.tools.axe); tools.spear=numT(d.tools&&d.tools.spear); tools.torch=numT(d.tools&&d.tools.torch);
   tools.skin=d.tools&&d.tools.skin?{water:d.tools.skin.water,max:d.tools.skin.max}:null;
@@ -4028,7 +4037,6 @@ function begin(){
   try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
   initAudio();
   started=true; overlayEl.classList.add('hidden');
-  if(new URLSearchParams(location.search).get('fs')==='1'&&!document.fullscreenElement){ try{ const r=document.documentElement.requestFullscreen(); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
   worldT=0; gameT=START_T; day=1; prevNight=false;
   goalsDone=[]; paused=false; pauseEl.classList.add('hidden');
   clearOtherTribes();

@@ -61,6 +61,7 @@ so you can copy that single file anywhere and double-click it (no server, no oth
 - **Points of interest** — standing stones, old hearths, bone middens and painted rocks are generated with the world: search them for loot, skill experience and blueprints.
 - **Base automation** — drying racks turn raw meat and fish into long-keeping dried food, rabbit snares catch meat while you are away, the band cooks raw food at the camp fire into the store, and the firekeeper keeps the hearth alive.
 - **Skill mastery** — Foraging, Hunting, Crafting, Farming and Fire-keeping gain xp from what you do and level up to 5, changing yields, damage, material refunds, growth and fire burn (see Skills in the Inventory).
+- **Menus & the keyboard** — Esc closes any menu, and C / I / E close the menu they opened, so menus never trap the keyboard (movement pauses while a menu is open).
 - **Pause** — P freezes the whole world (band, animals, weather, fires, vitals) and saves; resume with P, Esc, Enter or the Resume button.
 
 ## Notes

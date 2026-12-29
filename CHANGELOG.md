@@ -4,6 +4,18 @@ A record of what changed in the game (`index.html`). Newest first.
 Controls: W A S D walk · Shift run · drag to look · E interact · F strike · C craft ·
 I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause · H fullscreen · Esc close.
 
+## 2026-12-28
+
+### Fix: keyboard looked dead while a menu was open
+- Opening Craft (C) / Inventory (I) / Store / Gift blocks movement, and Esc was supposed to close the menu.
+  The launcher opened the page with `?fs=1`, which asked Chrome for page-level fullscreen — and Chrome swallows
+  the first Esc press to leave fullscreen, so Esc never reached the game. The menu stayed open, WASD did nothing
+  and the keyboard appeared broken.
+- Removed the page-level fullscreen request (the app window is already a fullscreen window) and from the launcher URL.
+- Menus no longer trap the keyboard: Esc closes any menu, and the key that opened a menu closes it again
+  (C craft, I inventory, E store/gift); action keys are ignored while a menu is open.
+- Loading a save drops junk keys left in the pack/store by older builds (e.g. a store entry literally named "null").
+
 ## 2026-12-27
 
 ### Deep systems (crafting progression, needs, seasons, events, POIs)
