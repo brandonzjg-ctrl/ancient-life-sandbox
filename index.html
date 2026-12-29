@@ -90,6 +90,9 @@ canvas#c{position:fixed;inset:0;display:block;touch-action:none}
 @media (max-height:640px){ #hintline{display:none} .lead{margin-bottom:8px} .card{padding:18px 20px} }
 @media (max-width:620px){ #leftcol{width:196px} #mappanel{width:150px;padding:6px} #mapcv{width:136px;height:91px} #mapcap{font-size:9px;letter-spacing:.04em} #mapsub{display:none} #log{display:none} .tag{display:none!important} #actions{gap:4px} .btn{padding:6px 8px;font-size:11px} }
 #overlay{z-index:40}
+.tabs{display:flex;gap:8px;margin:4px 0 10px}
+.tab{background:rgba(24,17,10,.6);border:1px solid rgba(232,179,106,.3);color:#bfae93;border-radius:9px;padding:6px 14px;cursor:pointer;font-size:12px;letter-spacing:.05em;font-family:inherit}
+.tab.on{background:rgba(232,179,106,.22);color:#f4cf92;border-color:rgba(232,179,106,.7)}
 .titlecard{max-width:580px;text-align:center;padding:34px 34px 24px}
 .titlecard h1{font-size:54px;letter-spacing:.2em;margin:2px 0 14px;text-shadow:0 0 30px rgba(232,179,106,.28)}
 .titlecard .lead{margin:0 auto 20px;max-width:460px}
@@ -151,7 +154,7 @@ canvas#c{position:fixed;inset:0;display:block;touch-action:none}
     <div class="vrow" id="vr-bladder"><span class="vic">Bladder</span><div class="vbar"><i id="b-bladder"></i></div></div>
     <div class="vrow" id="vr-bowel"><span class="vic">Bowel</span><div class="vbar"><i id="b-bowel"></i></div></div>
     <div id="tools"></div>
-    <div id="hintline">W forward · S back · A/D sideways · drag to look · E interact · F strike · C craft · I inventory · R eat · T sip · V pee · B poop · X sit · G fungus guide · P pause</div>
+    <div id="hintline">W forward · S back · A/D sideways · drag to look · E interact · F strike · C craft · I inventory · R eat · T sip · V pee · B poop · X sit · G field guide · P pause</div>
   </div>
   <div class="panel" id="goalpanel">
     <div class="ptitle">Your goal <span id="goalprog"></span></div>
@@ -252,11 +255,12 @@ canvas#c{position:fixed;inset:0;display:block;touch-action:none}
 <div id="fungi" class="modal hidden">
   <div class="card craftcard">
     <div class="crowhead">
-      <div><div class="eyebrow">Field guide</div><h2>The fungus family</h2></div>
+      <div><div class="eyebrow">Field guide</div><h2 id="guideTitle">The fungus family</h2></div>
       <button id="fungiClose" class="xbtn">Close</button>
     </div>
+    <div class="tabs"><button id="tabFungi" class="tab on">Fungi</button><button id="tabBugs" class="tab">Bugs</button></div>
     <div id="fungilist"></div>
-    <div class="foot">Press <b>G</b> or <b>Esc</b> to close · pick a fungus to record it in the guide.</div>
+    <div class="foot" id="guideFoot">Press <b>G</b> or <b>Esc</b> to close · pick a mushroom to record it in the guide.</div>
   </div>
 </div>
 
@@ -514,7 +518,7 @@ function discoverBP(id){
 function updateDiscovery(){ for(const b of BLUEPRINTS){ if(!blueprints[b.id]&&b.check()) discoverBP(b.id); } }
 
 /* ---------- food spoilage ---------- */
-const SHELF={berries:140,raw:100,fish:110,cooked:230,lotus:240,shrooms:170,toadstool:150,chanterelle:140,shiitake:170,puffball:120,morel:140,glowcap:380,herb:900,millet:1200,wheat:1200,rice:1200,gourd:700,beans:900,bamboo:600,seeds:3000,wheatSeed:3000,riceSeed:3000,gourdSeed:3000,beanSeed:3000,oyster:150,chicken:160,woodear:140,lionsmane:130,truffle:600,flyagaric:190,crustlichen:420,leaflichen:340,beardlichen:380,apple:220,pear:170,orange:200,lemon:280,peach:120,apricot:120,cherry:90,kiwi:140,mulberry:70,banana:110,avocado:90,coconut:420,walnut:900,chestnut:620,peanut:720,mango:120,grapes:80,strawberry:60,honeydew:130,melon:130,pineapple:200,plum:110,lettuce:90,tomato:90,almond:1200,lychee:70,fig:70,olive:400,jujube:300,pomegranate:220,persimmon:120,hazelnut:1000,porcini:110,baybolete:100,slipperyjack:90,russula:100,milkcap:100,matsutake:140,blewit:90,amethyst:80,hedgehog:110,hornofplenty:130,honeyfungus:110,enoki:70,teatree:110,maitake:100,earthstar:500,earthball:200,stinkhorn:90,bamboofungus:90,coral:90,cauliflower:110,snowear:90,witchesbutter:100,orangepile:90,shaggymane:45,inkcap:40,jackolantern:130,falsemorel:110,rollrim:120,sulfurtuft:130,webcap:140,magic:120,turkeytail:600,reishi:1200,dryadsaddle:100,beefsteak:80,panthercap:150};
+const SHELF={berries:140,raw:100,fish:110,cooked:230,lotus:240,shrooms:170,toadstool:150,chanterelle:140,shiitake:170,puffball:120,morel:140,glowcap:380,herb:900,millet:1200,wheat:1200,rice:1200,gourd:700,beans:900,bamboo:600,seeds:3000,wheatSeed:3000,riceSeed:3000,gourdSeed:3000,beanSeed:3000,oyster:150,chicken:160,woodear:140,lionsmane:130,truffle:600,flyagaric:190,crustlichen:420,leaflichen:340,beardlichen:380,apple:220,pear:170,orange:200,lemon:280,peach:120,apricot:120,cherry:90,kiwi:140,mulberry:70,banana:110,avocado:90,coconut:420,walnut:900,chestnut:620,peanut:720,mango:120,grapes:80,strawberry:60,honeydew:130,melon:130,pineapple:200,plum:110,lettuce:90,tomato:90,almond:1200,lychee:70,fig:70,olive:400,jujube:300,pomegranate:220,persimmon:120,hazelnut:1000,porcini:110,baybolete:100,slipperyjack:90,russula:100,milkcap:100,matsutake:140,blewit:90,amethyst:80,hedgehog:110,hornofplenty:130,honeyfungus:110,enoki:70,teatree:110,maitake:100,earthstar:500,earthball:200,stinkhorn:90,bamboofungus:90,coral:90,cauliflower:110,snowear:90,witchesbutter:100,orangepile:90,shaggymane:45,inkcap:40,jackolantern:130,falsemorel:110,rollrim:120,sulfurtuft:130,webcap:140,magic:120,turkeytail:600,reishi:1200,dryadsaddle:100,beefsteak:80,panthercap:150,butterfly:40,moth:40,honeybee:60,bumblebee:60,dragonfly:50,grasshopper:70,cricket:70,cicada:60,ant:40,termite:50,ladybird:45,beetle:70,stagbeetle:70,caterpillar:50,earthworm:35,snail:60,mantis:50,stickinsect:45,dungbeetle:55,fly:35,mosquito:30,spider:45};
 let packFresh={}, storeFresh={}, _lastPack={}, _lastStore={}, spoilWarned=false, spoilT=0, packRot=0;
 function freshOf(map,k){ return map[k]===undefined?1:map[k]; }
 function freshReset(){ packFresh={}; storeFresh={}; _lastPack={}; _lastStore={}; spoilWarned=false; packRot=0; }
@@ -845,8 +849,8 @@ function explorePoi(p){
 }
 
 const store={berries:4,wood:3,stone:2,flint:1,fiber:2,raw:0,fish:0,hide:0,millet:0};
-const ITEM_ICON={wood:'🪵',stone:'🪨',flint:'⚫',fiber:'🌿',berries:'🍒',raw:'🥩',fish:'🐟',cooked:'🍖',dried:'🥓',driedFish:'🍥',spoiled:'🤢',hide:'🟤',millet:'🌾',seeds:'🌱',bamboo:'🎋',lotus:'🪷',shrooms:'🍄',toadstool:'🍄‍🟫',herb:'🌿',wheat:'🌾',rice:'🌾',gourd:'🎃',beans:'🫘',wheatSeed:'🌱',riceSeed:'🌱',gourdSeed:'🌱',beanSeed:'🌱',chanterelle:'🍄',shiitake:'🍄',puffball:'⚪',glowcap:'💠',morel:'🍄',deathcap:'☠️',compost:'♻️',oyster:'🦪',chicken:'🍗',flyagaric:'🔴',lionsmane:'🦁',woodear:'👂',truffle:'🌰',crustlichen:'🧫',leaflichen:'🍃',beardlichen:'🪶',whiterot:'🕸️',brownrot:'🧱',fuzzyrot:'☁️',slimemold:'🟡',apple:'🍎',pear:'🍐',orange:'🍊',lemon:'🍋',peach:'🍑',apricot:'🍑',cherry:'🍒',kiwi:'🥝',mulberry:'🫐',banana:'🍌',avocado:'🥑',coconut:'🥥',walnut:'🥜',chestnut:'🌰',peanut:'🥜',mango:'🥭',grapes:'🍇',strawberry:'🍓',honeydew:'🍈',melon:'🍉',pineapple:'🍍',plum:'🟣',lettuce:'🥬',tomato:'🍅',almond:'🥜',lychee:'🍒',fig:'🍐',olive:'🫒',jujube:'🌰',pomegranate:'🍎',persimmon:'🍊',hazelnut:'🌰',porcini:'🍄',baybolete:'🍄',slipperyjack:'🍄',russula:'🍄',milkcap:'🍄',matsutake:'🍄',blewit:'🟣',amethyst:'🟪',hedgehog:'🦔',hornofplenty:'🎺',honeyfungus:'🍯',enoki:'🍄',teatree:'🍄',maitake:'🍂',earthstar:'⭐',earthball:'🥔',stinkhorn:'🦨',bamboofungus:'👗',coral:'🪸',cauliflower:'🥦',snowear:'❄️',witchesbutter:'🧈',orangepile:'🟠',shaggymane:'🖋️',inkcap:'🖊️',jackolantern:'🎃',falsemorel:'🧠',rollrim:'🌀',sulfurtuft:'💛',webcap:'🧶',magic:'🌈',turkeytail:'🦃',reishi:'🟥',dryadsaddle:'🐎',beefsteak:'🥩',panthercap:'🐆'};
-const ITEM_NAME={wood:'wood',stone:'stone',flint:'flint',fiber:'fiber',berries:'berries',raw:'raw meat',fish:'fish',cooked:'cooked food',dried:'dried meat',driedFish:'dried fish',spoiled:'spoiled food',hide:'hide',millet:'millet',seeds:'millet seeds',bamboo:'bamboo',lotus:'lotus root',shrooms:'mushrooms',toadstool:'toadstool',herb:'herbs',wheat:'wheat',rice:'rice',gourd:'gourd',beans:'beans',wheatSeed:'wheat seeds',riceSeed:'rice seeds',gourdSeed:'gourd seeds',beanSeed:'bean seeds',chanterelle:'chanterelle',shiitake:'shiitake',puffball:'puffball',glowcap:'glowcap',morel:'morel',deathcap:'death cap',compost:'compost',oyster:'oyster mushrooms',chicken:'chicken of the woods',flyagaric:'fly agaric',lionsmane:"lion's mane",woodear:'wood ear',truffle:'truffle',crustlichen:'crust lichen',leaflichen:'leaf lichen',beardlichen:'beard lichen',whiterot:'white rot',brownrot:'brown rot',fuzzyrot:'fuzzy rot',slimemold:'slime mould',apple:'apple',pear:'pear',orange:'orange',lemon:'lemon',peach:'peach',apricot:'apricot',cherry:'cherry',kiwi:'kiwi',mulberry:'mulberry',banana:'banana',avocado:'avocado',coconut:'coconut',walnut:'walnut',chestnut:'chestnut',peanut:'peanut',mango:'mango',grapes:'grapes',strawberry:'strawberry',honeydew:'honeydew melon',melon:'watermelon',pineapple:'pineapple',plum:'plum',lettuce:'lettuce',tomato:'tomato',almond:'almond',lychee:'lychee',fig:'fig',olive:'olive',jujube:'jujube',pomegranate:'pomegranate',persimmon:'persimmon',hazelnut:'hazelnut',porcini:'porcini',baybolete:'bay bolete',slipperyjack:'slippery jack',russula:'russula',milkcap:'saffron milk cap',matsutake:'matsutake',blewit:'blewit',amethyst:'amethyst deceiver',hedgehog:'hedgehog mushroom',hornofplenty:'horn of plenty',honeyfungus:'honey fungus',enoki:'enoki',teatree:'tea-tree mushroom',maitake:'maitake',earthstar:'earthstar',earthball:'earthball',stinkhorn:'stinkhorn',bamboofungus:'bamboo fungus',coral:'coral fungus',cauliflower:'cauliflower fungus',snowear:'snow ear',witchesbutter:"witches' butter",orangepile:'orange peel fungus',shaggymane:'shaggy mane',inkcap:'common inkcap',jackolantern:"jack-o'-lantern",falsemorel:'false morel',rollrim:'brown roll-rim',sulfurtuft:'sulfur tuft',webcap:'webcap',magic:'magic mushroom',turkeytail:'turkey tail',reishi:'reishi',dryadsaddle:"dryad's saddle",beefsteak:'beefsteak fungus',panthercap:'panther cap'};
+const ITEM_ICON={wood:'🪵',stone:'🪨',flint:'⚫',fiber:'🌿',berries:'🍒',raw:'🥩',fish:'🐟',cooked:'🍖',dried:'🥓',driedFish:'🍥',spoiled:'🤢',hide:'🟤',millet:'🌾',seeds:'🌱',bamboo:'🎋',lotus:'🪷',shrooms:'🍄',toadstool:'🍄‍🟫',herb:'🌿',wheat:'🌾',rice:'🌾',gourd:'🎃',beans:'🫘',wheatSeed:'🌱',riceSeed:'🌱',gourdSeed:'🌱',beanSeed:'🌱',chanterelle:'🍄',shiitake:'🍄',puffball:'⚪',glowcap:'💠',morel:'🍄',deathcap:'☠️',compost:'♻️',oyster:'🦪',chicken:'🍗',flyagaric:'🔴',lionsmane:'🦁',woodear:'👂',truffle:'🌰',crustlichen:'🧫',leaflichen:'🍃',beardlichen:'🪶',whiterot:'🕸️',brownrot:'🧱',fuzzyrot:'☁️',slimemold:'🟡',apple:'🍎',pear:'🍐',orange:'🍊',lemon:'🍋',peach:'🍑',apricot:'🍑',cherry:'🍒',kiwi:'🥝',mulberry:'🫐',banana:'🍌',avocado:'🥑',coconut:'🥥',walnut:'🥜',chestnut:'🌰',peanut:'🥜',mango:'🥭',grapes:'🍇',strawberry:'🍓',honeydew:'🍈',melon:'🍉',pineapple:'🍍',plum:'🟣',lettuce:'🥬',tomato:'🍅',almond:'🥜',lychee:'🍒',fig:'🍐',olive:'🫒',jujube:'🌰',pomegranate:'🍎',persimmon:'🍊',hazelnut:'🌰',porcini:'🍄',baybolete:'🍄',slipperyjack:'🍄',russula:'🍄',milkcap:'🍄',matsutake:'🍄',blewit:'🟣',amethyst:'🟪',hedgehog:'🦔',hornofplenty:'🎺',honeyfungus:'🍯',enoki:'🍄',teatree:'🍄',maitake:'🍂',earthstar:'⭐',earthball:'🥔',stinkhorn:'🦨',bamboofungus:'👗',coral:'🪸',cauliflower:'🥦',snowear:'❄️',witchesbutter:'🧈',orangepile:'🟠',shaggymane:'🖋️',inkcap:'🖊️',jackolantern:'🎃',falsemorel:'🧠',rollrim:'🌀',sulfurtuft:'💛',webcap:'🧶',magic:'🌈',turkeytail:'🦃',reishi:'🟥',dryadsaddle:'🐎',beefsteak:'🥩',panthercap:'🐆',butterfly:'🦋',moth:'🦋',honeybee:'🐝',bumblebee:'🐝',dragonfly:'🪰',grasshopper:'🦗',cricket:'🦗',cicada:'🦗',ant:'🐜',termite:'🐜',ladybird:'🐞',beetle:'🪲',stagbeetle:'🪲',caterpillar:'🐛',earthworm:'🪱',snail:'🐌',mantis:'🦗',stickinsect:'🐛',dungbeetle:'🪲',fly:'🪰',mosquito:'🦟',spider:'🕷️'};
+const ITEM_NAME={wood:'wood',stone:'stone',flint:'flint',fiber:'fiber',berries:'berries',raw:'raw meat',fish:'fish',cooked:'cooked food',dried:'dried meat',driedFish:'dried fish',spoiled:'spoiled food',hide:'hide',millet:'millet',seeds:'millet seeds',bamboo:'bamboo',lotus:'lotus root',shrooms:'mushrooms',toadstool:'toadstool',herb:'herbs',wheat:'wheat',rice:'rice',gourd:'gourd',beans:'beans',wheatSeed:'wheat seeds',riceSeed:'rice seeds',gourdSeed:'gourd seeds',beanSeed:'bean seeds',chanterelle:'chanterelle',shiitake:'shiitake',puffball:'puffball',glowcap:'glowcap',morel:'morel',deathcap:'death cap',compost:'compost',oyster:'oyster mushrooms',chicken:'chicken of the woods',flyagaric:'fly agaric',lionsmane:"lion's mane",woodear:'wood ear',truffle:'truffle',crustlichen:'crust lichen',leaflichen:'leaf lichen',beardlichen:'beard lichen',whiterot:'white rot',brownrot:'brown rot',fuzzyrot:'fuzzy rot',slimemold:'slime mould',apple:'apple',pear:'pear',orange:'orange',lemon:'lemon',peach:'peach',apricot:'apricot',cherry:'cherry',kiwi:'kiwi',mulberry:'mulberry',banana:'banana',avocado:'avocado',coconut:'coconut',walnut:'walnut',chestnut:'chestnut',peanut:'peanut',mango:'mango',grapes:'grapes',strawberry:'strawberry',honeydew:'honeydew melon',melon:'watermelon',pineapple:'pineapple',plum:'plum',lettuce:'lettuce',tomato:'tomato',almond:'almond',lychee:'lychee',fig:'fig',olive:'olive',jujube:'jujube',pomegranate:'pomegranate',persimmon:'persimmon',hazelnut:'hazelnut',porcini:'porcini',baybolete:'bay bolete',slipperyjack:'slippery jack',russula:'russula',milkcap:'saffron milk cap',matsutake:'matsutake',blewit:'blewit',amethyst:'amethyst deceiver',hedgehog:'hedgehog mushroom',hornofplenty:'horn of plenty',honeyfungus:'honey fungus',enoki:'enoki',teatree:'tea-tree mushroom',maitake:'maitake',earthstar:'earthstar',earthball:'earthball',stinkhorn:'stinkhorn',bamboofungus:'bamboo fungus',coral:'coral fungus',cauliflower:'cauliflower fungus',snowear:'snow ear',witchesbutter:"witches' butter",orangepile:'orange peel fungus',shaggymane:'shaggy mane',inkcap:'common inkcap',jackolantern:"jack-o'-lantern",falsemorel:'false morel',rollrim:'brown roll-rim',sulfurtuft:'sulfur tuft',webcap:'webcap',magic:'magic mushroom',turkeytail:'turkey tail',reishi:'reishi',dryadsaddle:"dryad's saddle",beefsteak:'beefsteak fungus',panthercap:'panther cap',butterfly:'butterfly',moth:'moth',honeybee:'honeybee',bumblebee:'bumblebee',dragonfly:'dragonfly',grasshopper:'grasshopper',cricket:'cricket',cicada:'cicada',ant:'ant',termite:'termite',ladybird:'ladybird',beetle:'beetle',stagbeetle:'stag beetle',caterpillar:'caterpillar',earthworm:'earthworm',snail:'snail',mantis:'praying mantis',stickinsect:'stick insect',dungbeetle:'dung beetle',fly:'fly',mosquito:'mosquito',spider:'spider'};
 const isNight=()=>gameT<0.25||gameT>0.75;
 function dayOf(wt){ return Math.floor((START_T*DAY_LEN+wt-0.25*DAY_LEN)/DAY_LEN)+1; }
 function phaseName(){ const t=gameT; if(t<0.22) return 'Night'; if(t<0.29) return 'Dawn'; if(t<0.45) return 'Morning'; if(t<0.58) return 'Midday'; if(t<0.72) return 'Afternoon'; if(t<0.79) return 'Dusk'; return 'Night'; }
@@ -1994,7 +1998,7 @@ function findFruitSpot(sp,x0,z0,r,seed){
 }
 
 /* ---------- the fungus family: field guide (G) ---------- */
-let fungiOpen=false, fungiFound={};
+let fungiOpen=false, fungiFound={}, guideTab='fungi';
 const MUSH_KINDS=['shrooms','toadstool','chanterelle','shiitake','puffball','morel','glowcap','deathcap','fairyring','oyster','chicken','flyagaric','lionsmane','woodear','truffle','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','earthball','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','jackolantern','falsemorel','rollrim','sulfurtuft','webcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','panthercap'];
 const FUNGUS_KINDS=MUSH_KINDS.concat(['crustlichen','leaflichen','beardlichen','whiterot','brownrot','fuzzyrot','slimemold']);
 const FUNGUS_FAMILIES=[
@@ -2093,6 +2097,10 @@ function fungiTotal(){ let n=0; for(const f of FUNGUS_FAMILIES) n+=f.members.len
 function fungiCount(){ let n=0; for(const f of FUNGUS_FAMILIES) for(const m of f.members) if(fungiFound[m.k]) n++; return n; }
 function renderFungi(){
   if(!fungiListEl) return;
+  const tf=$('tabFungi'), tb=$('tabBugs');
+  if(tf) tf.textContent='Fungi '+fungiCount()+'/'+fungiTotal();
+  if(tb) tb.textContent='Bugs '+bugCount()+'/'+bugTotal();
+  if(guideTab==='bugs'){ renderBugGuide(); return; }
   let h='<div class="eyebrow">Field guide · '+fungiCount()+' of '+fungiTotal()+' species recorded</div>';
   for(const f of FUNGUS_FAMILIES){
     h+='<div class="eyebrow" style="margin-top:14px;color:#e0b877">'+f.name+'</div><div class="rdesc" style="margin-bottom:2px">'+f.note+'</div>';
@@ -2106,6 +2114,7 @@ function renderFungi(){
 function openFungi(){ if(dead) return; fungiOpen=true; fungiEl.classList.remove('hidden'); renderFungi(); }
 function closeFungi(){ if(!fungiOpen) return; fungiOpen=false; fungiEl.classList.add('hidden'); }
 function toggleFungi(){ fungiOpen?closeFungi():openFungi(); }
+function setGuideTab(t){ guideTab=t; const f=$('tabFungi'), b=$('tabBugs'); if(f) f.classList.toggle('on',t==='fungi'); if(b) b.classList.toggle('on',t==='bugs'); const ti=$('guideTitle'); if(ti) ti.textContent=(t==='bugs'?'The bug family':'The fungus family'); const fo=$('guideFoot'); if(fo) fo.innerHTML=(t==='bugs'?'Press <b>G</b> or <b>Esc</b> to close · catch a bug to record it in the guide.':'Press <b>G</b> or <b>Esc</b> to close · pick a mushroom to record it in the guide.'); renderFungi(); }
 function noteFungus(kind){
   if(FUNGUS_KINDS.indexOf(kind)<0||fungiFound[kind]) return '';
   fungiFound[kind]=true;
@@ -3414,7 +3423,7 @@ function chronicle(s){ logArr.push({s,t:worldT}); if(logArr.length>16) logArr.sh
 /* ---------- pack / store / hud ---------- */
 function updatePack(){
   let h='';
-  for(const k of ['wood','stone','flint','fiber','berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','dried','driedFish','spoiled','hide','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle','crustlichen','leaflichen','beardlichen','whiterot','brownrot','fuzzyrot','slimemold','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','earthball','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','jackolantern','falsemorel','rollrim','sulfurtuft','webcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','panthercap','compost','seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']) if(pack[k]>0) h+='<span class="chip">'+ITEM_ICON[k]+' '+pack[k]+'</span>';
+  for(const k of ['wood','stone','flint','fiber','berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','dried','driedFish','spoiled','hide','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle','crustlichen','leaflichen','beardlichen','whiterot','brownrot','fuzzyrot','slimemold','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','earthball','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','jackolantern','falsemorel','rollrim','sulfurtuft','webcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','panthercap','butterfly','moth','honeybee','bumblebee','dragonfly','grasshopper','cricket','cicada','ant','termite','ladybird','beetle','stagbeetle','caterpillar','earthworm','snail','mantis','stickinsect','dungbeetle','fly','mosquito','spider','compost','seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']) if(pack[k]>0) h+='<span class="chip">'+ITEM_ICON[k]+' '+pack[k]+'</span>';
   packEl.innerHTML=h||'<span class="muted">empty</span>';
   if(craftOpen) renderCraft();
   if(invOpen) renderInv();
@@ -3446,8 +3455,8 @@ function updateAlerts(){
 }
 
 /* ---------- goals: a guiding chain of objectives for the player ---------- */
-const GREENS={berries:10,gourd:14,beans:14,herb:22,lotus:12,millet:6,wheat:6,rice:6,bamboo:12,shrooms:4,morel:5,chanterelle:5,shiitake:5,glowcap:4,puffball:3,fish:3,cooked:2,raw:1,dried:1,driedFish:1,oyster:6,chicken:6,woodear:6,lionsmane:5,truffle:4,flyagaric:1,crustlichen:4,leaflichen:5,beardlichen:4,apple:6,pear:5,orange:8,lemon:6,peach:4,apricot:4,cherry:4,kiwi:10,mulberry:8,banana:5,avocado:6,coconut:3,walnut:4,chestnut:5,peanut:4,mango:6,grapes:6,strawberry:5,honeydew:6,melon:6,pineapple:8,plum:5,lettuce:22,tomato:8,almond:4,lychee:5,fig:6,olive:6,jujube:5,pomegranate:6,persimmon:8,hazelnut:4,porcini:5,baybolete:5,slipperyjack:4,russula:5,milkcap:5,matsutake:5,blewit:5,amethyst:4,hedgehog:5,hornofplenty:5,honeyfungus:5,enoki:4,teatree:5,maitake:5,earthstar:2,earthball:0,stinkhorn:1,bamboofungus:5,coral:5,cauliflower:5,snowear:4,witchesbutter:4,orangepile:3,shaggymane:4,inkcap:4,jackolantern:1,falsemorel:1,rollrim:1,sulfurtuft:1,webcap:1,magic:3,turkeytail:3,reishi:3,dryadsaddle:4,beefsteak:4,panthercap:1};
-const FOOD_KEYS=['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle','crustlichen','leaflichen','beardlichen','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','magic','turkeytail','reishi','dryadsaddle','beefsteak'];
+const GREENS={berries:10,gourd:14,beans:14,herb:22,lotus:12,millet:6,wheat:6,rice:6,bamboo:12,shrooms:4,morel:5,chanterelle:5,shiitake:5,glowcap:4,puffball:3,fish:3,cooked:2,raw:1,dried:1,driedFish:1,oyster:6,chicken:6,woodear:6,lionsmane:5,truffle:4,flyagaric:1,crustlichen:4,leaflichen:5,beardlichen:4,apple:6,pear:5,orange:8,lemon:6,peach:4,apricot:4,cherry:4,kiwi:10,mulberry:8,banana:5,avocado:6,coconut:3,walnut:4,chestnut:5,peanut:4,mango:6,grapes:6,strawberry:5,honeydew:6,melon:6,pineapple:8,plum:5,lettuce:22,tomato:8,almond:4,lychee:5,fig:6,olive:6,jujube:5,pomegranate:6,persimmon:8,hazelnut:4,porcini:5,baybolete:5,slipperyjack:4,russula:5,milkcap:5,matsutake:5,blewit:5,amethyst:4,hedgehog:5,hornofplenty:5,honeyfungus:5,enoki:4,teatree:5,maitake:5,earthstar:2,earthball:0,stinkhorn:1,bamboofungus:5,coral:5,cauliflower:5,snowear:4,witchesbutter:4,orangepile:3,shaggymane:4,inkcap:4,jackolantern:1,falsemorel:1,rollrim:1,sulfurtuft:1,webcap:1,magic:3,turkeytail:3,reishi:3,dryadsaddle:4,beefsteak:4,panthercap:1,butterfly:2,moth:2,honeybee:4,bumblebee:4,dragonfly:4,grasshopper:5,cricket:5,cicada:5,ant:2,termite:3,ladybird:1,beetle:4,stagbeetle:4,caterpillar:4,earthworm:2,snail:4,mantis:4,stickinsect:3,dungbeetle:2,fly:1,mosquito:1,spider:2};
+const FOOD_KEYS=['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle','crustlichen','leaflichen','beardlichen','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','butterfly','moth','honeybee','bumblebee','dragonfly','grasshopper','cricket','cicada','ant','termite','ladybird','beetle','stagbeetle','caterpillar','earthworm','snail','mantis','stickinsect','dungbeetle','fly','mosquito','spider'];
 function storeFood(){ let n=0; for(const k of FOOD_KEYS) n+=(store[k]||0); return n; }
 function plantedPlots(){ let n=0; for(const pl of plots) if(pl.plantedAt>=0) n++; return n; }
 const GOALS=[
@@ -3704,6 +3713,8 @@ function computePrompt(){
     } else add(pl.x,pl.z,2.6,1.1,'Empty plot — needs '+col.name.toLowerCase()+' seeds',()=>flash('You have no '+col.name.toLowerCase()+' seeds. Harvest ripe crops to get more.'));
     if((pack.compost||0)>0&&!pl.fert) add(pl.x,pl.z,2.6,1.9,'Fertilise the '+(pl.plantedAt>=0?col.name.toLowerCase():'plot')+' with compost (1) — +2 at harvest, +35% growth',()=>fertilisePlot(pl));
   }
+  { let nb=null, ndist=1e9; for(const b of bugs){ if(b.dead) continue; const dd=Math.hypot(P.x-b.x,P.z-b.z); if(dd<1.75&&dd<ndist&&Math.abs((b.y||0)-P.y)<2.4){ ndist=dd; nb=b; } }
+    if(nb){ const bd=BUG_DEFS[nb.kind]; add(nb.x,nb.z,1.8,3.0,'Catch the '+bd.label+(bd.sting?' (it may sting)':''),()=>catchBug(nb)); } }
   if(waterNear()) add(P.x+Math.sin(P.yaw)*1.6,P.z+Math.cos(P.yaw)*1.6,2.2,2,tools.skin?'Drink from the river & fill waterskin':'Drink from the river',drinkRiver);
   if(isNight()) for(const h of huts) add(h.x,h.z,4.7,1.5,'Sleep until dawn',()=>sleepHut());
   if(!C.length) return null;
@@ -3733,8 +3744,8 @@ function talkMember(m){
   }
   flash(m.name+' · '+m.role+' — "'+line+'"',4200);
 }
-const GIFT_ORDER=['dried','driedFish','cooked','truffle','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','earthball','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','jackolantern','falsemorel','rollrim','sulfurtuft','webcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','panthercap','morel','chanterelle','chicken','shiitake','oyster','lionsmane','woodear','fish','lotus','shrooms','rice','wheat','beans','gourd','millet','puffball','berries','glowcap','crustlichen','leaflichen','beardlichen','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','herb','raw'];
-const GIFT_GROUPS=[['Materials',['wood','stone','flint','fiber','hide','compost','whiterot','brownrot','fuzzyrot','slimemold']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle','crustlichen','leaflichen','beardlichen','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','earthball','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','jackolantern','falsemorel','rollrim','sulfurtuft','webcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','panthercap']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
+const GIFT_ORDER=['dried','driedFish','cooked','truffle','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','earthball','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','jackolantern','falsemorel','rollrim','sulfurtuft','webcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','panthercap','morel','chanterelle','chicken','shiitake','oyster','lionsmane','woodear','fish','lotus','shrooms','rice','wheat','beans','gourd','millet','puffball','berries','glowcap','crustlichen','leaflichen','beardlichen','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','butterfly','moth','honeybee','bumblebee','dragonfly','grasshopper','cricket','cicada','ant','termite','ladybird','beetle','stagbeetle','caterpillar','earthworm','snail','mantis','stickinsect','dungbeetle','fly','mosquito','spider','herb','raw'];
+const GIFT_GROUPS=[['Materials',['wood','stone','flint','fiber','hide','compost','whiterot','brownrot','fuzzyrot','slimemold']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle','crustlichen','leaflichen','beardlichen','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','earthball','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','jackolantern','falsemorel','rollrim','sulfurtuft','webcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','panthercap','butterfly','moth','honeybee','bumblebee','dragonfly','grasshopper','cricket','cicada','ant','termite','ladybird','beetle','stagbeetle','caterpillar','earthworm','snail','mantis','stickinsect','dungbeetle','fly','mosquito','spider']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
 function bestGift(){ for(const k of GIFT_ORDER){ if((pack[k]||0)>0) return k; } for(const g of GIFT_GROUPS) for(const k of g[1]){ if((pack[k]||0)>0) return k; } return null; }
 function giveGift(m,k){
   if(!k) k=bestGift();
@@ -3817,7 +3828,7 @@ function harvestPlot(pl){
 function relightFire(f){ if(pack.wood<1) return; pack.wood--; f.fuel=60; addSkill('firekeeping',1); flash('🔥 The fire catches again.'); updatePack(); }
 function addWood(f){ if(pack.wood<1) return; pack.wood--; f.fuel=Math.min(130,f.fuel+30); addSkill('firekeeping',1); flash('🪵 The fire crackles up (+30 fuel).'); updatePack(); }
 function cookAtFire(f){ const n=pack.raw+pack.fish; if(!n) return; pack.cooked+=n; pack.raw=0; pack.fish=0; addSkill('firekeeping',0.5); flash('🍖 You cook '+n+' food over the fire. (+'+n+' cooked)'); chronicle('You cooked '+n+' food.'); updatePack(); }
-const DEPOSIT_KEYS=['wood','stone','flint','fiber','raw','fish','cooked','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','dried','driedFish','spoiled','hide','berries','millet','wheat','rice','gourd','beans','lotus','shrooms','herb','bamboo','chanterelle','shiitake','puffball','glowcap','morel','oyster','chicken','flyagaric','lionsmane','woodear','truffle','crustlichen','leaflichen','beardlichen','whiterot','brownrot','fuzzyrot','slimemold','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','earthball','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','jackolantern','falsemorel','rollrim','sulfurtuft','webcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','panthercap','compost'];
+const DEPOSIT_KEYS=['wood','stone','flint','fiber','raw','fish','cooked','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','dried','driedFish','spoiled','hide','berries','millet','wheat','rice','gourd','beans','lotus','shrooms','herb','bamboo','chanterelle','shiitake','puffball','glowcap','morel','oyster','chicken','flyagaric','lionsmane','woodear','truffle','crustlichen','leaflichen','beardlichen','whiterot','brownrot','fuzzyrot','slimemold','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','earthball','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','jackolantern','falsemorel','rollrim','sulfurtuft','webcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','panthercap','butterfly','moth','honeybee','bumblebee','dragonfly','grasshopper','cricket','cicada','ant','termite','ladybird','beetle','stagbeetle','caterpillar','earthworm','snail','mantis','stickinsect','dungbeetle','fly','mosquito','spider','compost'];
 function giveToStore(){
   const parts=[]; let n=0;
   for(const k of DEPOSIT_KEYS){ if((pack[k]||0)>0){ store[k]=(store[k]||0)+pack[k]; parts.push(ITEM_NAME[k]+' x'+pack[k]); n+=pack[k]; pack[k]=0; } }
@@ -3838,7 +3849,7 @@ function toggleStore(){ storeOpen?closeStore():openStore(); }
 let invOpen=false;
 function renderInv(){
   let h='', any=0;
-  const groups=[['Materials',['wood','stone','flint','fiber','hide','compost','whiterot','brownrot','fuzzyrot','slimemold']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle','crustlichen','leaflichen','beardlichen','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','earthball','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','jackolantern','falsemorel','rollrim','sulfurtuft','webcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','panthercap']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
+  const groups=[['Materials',['wood','stone','flint','fiber','hide','compost','whiterot','brownrot','fuzzyrot','slimemold']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle','crustlichen','leaflichen','beardlichen','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','earthball','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','jackolantern','falsemorel','rollrim','sulfurtuft','webcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','panthercap','butterfly','moth','honeybee','bumblebee','dragonfly','grasshopper','cricket','cicada','ant','termite','ladybird','beetle','stagbeetle','caterpillar','earthworm','snail','mantis','stickinsect','dungbeetle','fly','mosquito','spider']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
   for(const g of groups){
     let rows='';
     for(const k of g[1]){ const n=pack[k]||0; if(n<=0) continue; any++;
@@ -3937,7 +3948,7 @@ function eat(){
   if(dead) return;
   SFX.eat();
   if(V.hunger>=98){ flash('You are not hungry.'); return; }
-  const order=[['dried',32],['driedFish',26],['cooked',45],['avocado',25],['banana',22],['coconut',20],['apple',18],['pear',17],['peach',16],['apricot',16],['chestnut',16],['orange',14],['walnut',14],['peanut',12],['kiwi',12],['lemon',10],['cherry',10],['mulberry',10],['honeydew',24],['melon',22],['mango',20],['pineapple',18],['persimmon',18],['plum',16],['fig',16],['jujube',16],['pomegranate',16],['grapes',14],['tomato',14],['almond',14],['lychee',14],['strawberry',12],['olive',12],['hazelnut',12],['lettuce',10],['truffle',30],['matsutake',30],['porcini',26],['maitake',24],['baybolete',20],['hedgehog',20],['cauliflower',20],['blewit',18],['hornofplenty',18],['teatree',18],['dryadsaddle',18],['slipperyjack',16],['milkcap',16],['honeyfungus',16],['bamboofungus',16],['beefsteak',16],['russula',14],['enoki',14],['coral',14],['shaggymane',14],['inkcap',12],['snowear',12],['amethyst',10],['witchesbutter',8],['orangepile',6],['turkeytail',6],['magic',6],['reishi',4],['earthstar',4],['stinkhorn',4],['morel',30],['chicken',26],['chanterelle',22],['shiitake',20],['oyster',20],['lionsmane',18],['woodear',14],['fish',22],['lotus',18],['shrooms',16],['rice',24],['wheat',22],['beans',18],['gourd',30],['millet',20],['puffball',12],['berries',14],['glowcap',8],['beardlichen',8],['leaflichen',8],['crustlichen',6],['herb',12],['raw',26]];
+  const order=[['dried',32],['driedFish',26],['cooked',45],['avocado',25],['banana',22],['coconut',20],['apple',18],['pear',17],['peach',16],['apricot',16],['chestnut',16],['orange',14],['walnut',14],['peanut',12],['kiwi',12],['lemon',10],['cherry',10],['mulberry',10],['honeydew',24],['melon',22],['mango',20],['pineapple',18],['persimmon',18],['plum',16],['fig',16],['jujube',16],['pomegranate',16],['grapes',14],['tomato',14],['almond',14],['lychee',14],['strawberry',12],['olive',12],['hazelnut',12],['lettuce',10],['truffle',30],['matsutake',30],['porcini',26],['maitake',24],['baybolete',20],['hedgehog',20],['cauliflower',20],['blewit',18],['hornofplenty',18],['teatree',18],['dryadsaddle',18],['slipperyjack',16],['milkcap',16],['honeyfungus',16],['bamboofungus',16],['beefsteak',16],['russula',14],['enoki',14],['coral',14],['shaggymane',14],['inkcap',12],['snowear',12],['amethyst',10],['witchesbutter',8],['orangepile',6],['turkeytail',6],['magic',6],['reishi',4],['earthstar',4],['stinkhorn',4],['morel',30],['chicken',26],['chanterelle',22],['shiitake',20],['oyster',20],['lionsmane',18],['woodear',14],['fish',22],['lotus',18],['shrooms',16],['rice',24],['wheat',22],['beans',18],['gourd',30],['millet',20],['puffball',12],['berries',14],['glowcap',8],['beardlichen',8],['leaflichen',8],['crustlichen',6],['herb',12],['butterfly',2],['moth',2],['honeybee',4],['bumblebee',4],['dragonfly',6],['grasshopper',6],['cricket',6],['cicada',8],['ant',3],['termite',4],['ladybird',2],['beetle',6],['stagbeetle',6],['caterpillar',5],['earthworm',4],['snail',6],['mantis',5],['stickinsect',4],['dungbeetle',4],['fly',2],['mosquito',1],['spider',3],['raw',26]];
   for(const [k,v] of order){
     if(pack[k]>0){
       pack[k]--;
@@ -3953,6 +3964,7 @@ function eat(){
       else if(k==='chicken'){ V.hp=Math.min(100,V.hp+3); flash('🍗 You eat chicken of the woods — meaty and rich (+'+v+' hunger, +3 health)'); }
       else if(k==='woodear'){ V.hp=Math.min(100,V.hp+2); flash('👂 You crunch the wood ear (+'+v+' hunger, +2 health)'); }
       else if(k==='lionsmane'){ V.hp=Math.min(100,V.hp+10); ailments.fever=0; flash("🦁 You eat lion's mane (+"+v+" hunger, +10 health, fever cooled)"); }
+      else if(BUG_EAT[k]){ const be=BUG_EAT[k]; if(be.hp) V.hp=Math.min(100,V.hp+be.hp); if(be.hurt&&(!be.p||Math.random()<be.p)) V.hp=Math.max(1,V.hp-be.hurt); if(be.risk&&Math.random()<be.risk.p){ V.hp=Math.max(1,V.hp-8); ailments.poison=Math.max(ailments.poison,75); flash(be.risk.txt,4200); } else flash(be.txt+' (+'+v+' hunger'+(be.hp?', +'+be.hp+' health':'')+')',3400); }
       else if(MUSH_EAT[k]){ const me=MUSH_EAT[k]; if(me.hp) V.hp=Math.min(100,V.hp+me.hp); if(me.hurt) V.hp=Math.max(1,V.hp-me.hurt); if(me.fever) ailments.fever=0; if(me.glow) glowT=worldT+me.glow; flash(me.txt+' (+'+v+' hunger'+(me.hp?', +'+me.hp+' health':'')+(me.hurt?', −'+me.hurt+' health':'')+(me.note?', '+me.note:'')+')', me.long?4200:3400); }
       else if(FRUIT_EAT[k]){ const fe=FRUIT_EAT[k]; if(fe.hp) V.hp=Math.min(100,V.hp+fe.hp); if(fe.t) V.thirst=Math.min(100,V.thirst+fe.t); flash(fe.txt+' (+'+v+' hunger'+(fe.hp?', +'+fe.hp+' health':'')+(fe.t?', +'+fe.t+' thirst':'')+')'); }
       else if(k==='truffle'){ V.hp=Math.min(100,V.hp+4); if(band.length){ const mb=band[Math.floor(Math.random()*band.length)]; mb.bond=(mb.bond||0)+3; flash('🌰 You share the truffle with '+mb.name+' (+'+v+' hunger, +4 health · '+mb.name+' bond +3)'); } else flash('🌰 You eat the truffle — earthy and rich (+'+v+' hunger, +4 health)'); }
@@ -4032,7 +4044,7 @@ function spawnReliefMark(kind){
     }
     scene.add(g); meshes=g.children.slice();
   }
-  reliefMarks.push({meshes,life:kind==='urine'?110:150,max:kind==='urine'?110:150,base:meshes.map(m=>m.scale.x),fuzz});
+  reliefMarks.push({x:fx,z:fz,kind,meshes,life:kind==='urine'?110:150,max:kind==='urine'?110:150,base:meshes.map(m=>m.scale.x),fuzz});
 }
 function accident(kind){
   SFX.accident();
@@ -4347,7 +4359,7 @@ function ensureSpawnHut(){
 function newWorld(){
   worldT=0; gameT=START_T; day=1; prevNight=false; dead=false; deathCause=''; respawns=0;
   goalsDone=[]; paused=false; pauseEl.classList.add('hidden');
-  resetSkills(); resetBlueprints(); fungiFound={}; if(fungiOpen) closeFungi(); resetAilments(); freshReset(); wet=0; fishStock=1; eventT=55+Math.random()*40; lastSeason=seasonIdx(1);
+  resetSkills(); resetBlueprints(); fungiFound={}; bugsFound={}; clearBugs(); if(fungiOpen) closeFungi(); resetAilments(); freshReset(); wet=0; fishStock=1; eventT=55+Math.random()*40; lastSeason=seasonIdx(1);
   clearRacks(); clearSnares(); clearComposts(); poiFound={}; for(const p of POIS) p.found=false;
   clearOtherTribes();
   V.hp=100; V.hunger=100; V.thirst=100; V.warmth=100; V.bladder=0; V.bowel=0; holdBladder=0; holdBowel=0; V.rest=100; V.greens=70; pantsWet=0; pantsSoil=0; pantsMold=0; moldDropT=0; peeMold=0; peeDropT=0; updatePantsFx();
@@ -4941,6 +4953,8 @@ $('btnFs').addEventListener('click',toggleFullscreen);
 document.addEventListener('fullscreenchange',()=>{ const b=$('btnFs'); if(b) b.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen'; if(document.fullscreenElement) lockKbd(); });
 $('craftClose').addEventListener('click',()=>closeCraft());
 $('fungiClose').addEventListener('click',()=>closeFungi());
+$('tabFungi').addEventListener('click',()=>setGuideTab('fungi'));
+$('tabBugs').addEventListener('click',()=>setGuideTab('bugs'));
 promptEl.addEventListener('click',()=>interact());
 craftEl.addEventListener('pointerdown',e=>{ if(e.target===craftEl) closeCraft(); });
 addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
@@ -4957,7 +4971,7 @@ function saveGame(){
       pack:Object.assign({},pack),store:Object.assign({},store),
       tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?{water:tools.skin.water,max:tools.skin.max}:null},
       respawns,goals:goalsDone.slice(),weather,muted:audioMuted,
-      fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(3)},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),fungi:Object.keys(fungiFound),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
+      fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(3)},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),fungi:Object.keys(fungiFound),bugs:Object.keys(bugsFound),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
       plots:plots.map(pl=>({x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),crop:pl.crop,plantedAt:pl.plantedAt,grow:+pl.grow.toFixed(3),growAt:+(pl.growAt||0).toFixed(2),ripe:pl.ripe,moist:+pl.moist.toFixed(2),left:pl.left||0,re:pl.re||0,fert:!!pl.fert})),
       fires:fires.map(f=>({x:+f.x.toFixed(2),z:+f.z.toFixed(2),fuel:+f.fuel.toFixed(1),home:!!f.home})),
       huts:huts.map(h=>({x:+h.x.toFixed(2),z:+h.z.toFixed(2),ry:+h.g.rotation.y.toFixed(3)})),
@@ -4991,7 +5005,7 @@ function loadGame(){
   ailments={poison:(d.ail&&d.ail.poison)||0,fever:(d.ail&&d.ail.fever)||0};
   resetSkills(); if(d.skills) for(const id in skills){ if(d.skills[id]){ skills[id].xp=d.skills[id].xp||0; skills[id].lvl=d.skills[id].lvl||0; } }
   blueprints={}; for(const b of (d.bp||[])) blueprints[b]=true;
-  fungiFound={}; for(const fk of (d.fungi||[])) fungiFound[fk]=true;
+  fungiFound={}; for(const fk of (d.fungi||[])) fungiFound[fk]=true; bugsFound={}; for(const bk of (d.bugs||[])) bugsFound[bk]=true; clearBugs();
   poiFound={}; for(const id2 of (d.pois||[])) poiFound[id2]=true;
   wet=0; fishStock=1;
   sitting=false; dead=false; deathCause='';
@@ -5049,6 +5063,7 @@ function begin(){
   started=true; overlayEl.classList.add('hidden');
   worldT=0; gameT=START_T; day=1; prevNight=false;
   goalsDone=[]; paused=false; pauseEl.classList.add('hidden');
+  bugsFound={}; clearBugs();
   clearOtherTribes();
   P.x=START.x; P.z=START.z; P.yaw=Math.atan2(CAMP.x-P.x,CAMP.z-P.z); P.y=groundH(P.x,P.z);
   camYaw=P.yaw+Math.PI; camPitch=0.26; camDist=11.2;
@@ -5076,7 +5091,7 @@ function updateWorld(dt){
   updateAnimals(dt);
   updateFires(dt);
   updateWorldPulse(dt);
-  updateAutomation(dt); updateEvents(dt); updateEcosystem(dt); updateSpoilage(dt); updateFruitTrees(); updateDiscovery();
+  updateAutomation(dt); updateEvents(dt); updateEcosystem(dt); updateSpoilage(dt); updateFruitTrees(); updateBugs(dt); updateDiscovery();
   chunkT-=dt; updateChunks();
   updateVitals(dt);
   updateDayNight();
@@ -5109,6 +5124,442 @@ setInterval(()=>{
   if(!started||document.hidden||paused) return;
   updateWorld(dt);
 },200);
+
+/* ================= the bug family: insects, worms & crawlers ================= */
+let bugsFound={};
+const BUG_FAMILIES=[
+ {name:'Butterflies & moths', note:'Lepidoptera — wings dusted with scales', members:[
+   {k:'butterfly', name:'butterfly', where:'flowery meadows by day', fx:'+2 hunger — barely a mouthful'},
+   {k:'moth', name:'moth', where:'dusk and night, around trees', fx:'+2 hunger'},
+ ]},
+ {name:'Bees & ants', note:'Hymenoptera — the busy ones', members:[
+   {k:'honeybee', name:'honeybee', where:'around bushes and flowers by day', fx:'+4 hunger · +2 health · care: it stings'},
+   {k:'bumblebee', name:'bumblebee', where:'meadows by day', fx:'+4 hunger · +2 health · care: it stings'},
+   {k:'ant', name:'ant', where:'ant trails on open ground', fx:'+3 hunger'},
+   {k:'termite', name:'termite', where:'dead wood', fx:'+4 hunger'},
+ ]},
+ {name:'Dragonflies & cicadas', note:'the buzzing summer flyers', members:[
+   {k:'dragonfly', name:'dragonfly', where:'over the river by day', fx:'+6 hunger'},
+   {k:'cicada', name:'cicada', where:'open grass and woodland by day — it flies off if you get close', fx:'+8 hunger · +2 health'},
+ ]},
+ {name:'Grasshoppers, crickets & mantises', note:'Orthoptera & their kin — the leapers', members:[
+   {k:'grasshopper', name:'grasshopper', where:'meadows by day', fx:'+6 hunger · +2 health'},
+   {k:'cricket', name:'cricket', where:'grass at night — it chirps', fx:'+6 hunger · +2 health'},
+   {k:'mantis', name:'praying mantis', where:'tall grass, rare', fx:'+5 hunger'},
+   {k:'stickinsect', name:'stick insect', where:'twigs near trees, rare', fx:'+4 hunger'},
+ ]},
+ {name:'Beetles', note:'Coleoptera — armoured wing cases', members:[
+   {k:'ladybird', name:'ladybird', where:'meadows and bushes', fx:'+2 hunger · bitter (−1 health)'},
+   {k:'beetle', name:'beetle', where:'grass and leaf litter', fx:'+6 hunger · +1 health'},
+   {k:'stagbeetle', name:'stag beetle', where:'woods near trees, rare', fx:'+6 hunger · +1 health'},
+   {k:'dungbeetle', name:'dung beetle', where:'by fresh droppings — rolling its ball', fx:'+4 hunger'},
+ ]},
+ {name:'Flies & mosquitoes', note:'Diptera — the pests', members:[
+   {k:'fly', name:'fly', where:'around dung, compost and carrion', fx:'+2 hunger · 20% food poisoning'},
+   {k:'mosquito', name:'mosquito', where:'swarming by the river at dusk and night', fx:'+1 hunger · bites you if you linger without a fire'},
+ ]},
+ {name:'Crawlers, worms, snails & spiders', note:'the slow ones underfoot', members:[
+   {k:'caterpillar', name:'caterpillar', where:'on bushes and leafy grass', fx:'+5 hunger · the hairs can sting'},
+   {k:'earthworm', name:'earthworm', where:'open ground after rain', fx:'+4 hunger'},
+   {k:'snail', name:'snail', where:'damp ground and riverbanks', fx:'+6 hunger · +2 health · 15% food poisoning raw'},
+   {k:'spider', name:'spider', where:'grass near trees', fx:'+3 hunger · it can bite'},
+ ]},
+];
+function bugTotal(){ let n=0; for(const f of BUG_FAMILIES) n+=f.members.length; return n; }
+function bugCount(){ let n=0; for(const f of BUG_FAMILIES) for(const m of f.members) if(bugsFound[m.k]) n++; return n; }
+function renderBugGuide(){
+  let h='<div class="eyebrow">Field guide · '+bugCount()+' of '+bugTotal()+' species recorded</div>';
+  for(const f of BUG_FAMILIES){
+    h+='<div class="eyebrow" style="margin-top:14px;color:#e0b877">'+f.name+'</div><div class="rdesc" style="margin-bottom:2px">'+f.note+'</div>';
+    for(const m of f.members){
+      if(bugsFound[m.k]) h+='<div class="rrow"><div class="ric">'+(ITEM_ICON[m.k]||'🐛')+'</div><div class="rmain"><div class="rname">'+m.name+'</div><div class="rdesc"><b>'+m.where+'</b> · '+m.fx+'</div></div><div class="need">recorded</div></div>';
+      else h+='<div class="rrow locked"><div class="ric">❓</div><div class="rmain"><div class="rname">???</div><div class="rdesc">not yet found</div></div></div>';
+    }
+  }
+  fungiListEl.innerHTML=h;
+}
+function noteBug(kind){
+  if(BUG_DEFS[kind]===undefined||bugsFound[kind]) return '';
+  bugsFound[kind]=true;
+  let nm=kind, fam=''; for(const f of BUG_FAMILIES) for(const m of f.members) if(m.k===kind){ nm=m.name; fam=f.name; }
+  chronicle('📖 Bug family recorded: '+nm+'.');
+  if(fungiOpen) renderFungi();
+  return ' 📖 New bug family entry: '+nm+' ('+fam+'). Press G for the field guide.';
+}
+const BUG_DEFS={
+ butterfly:{label:'butterfly',art:'a',icon:'🦋',move:'flutter',when:'day',place:'meadow',max:7,p:0.8,speed:1.3,fly:0.9,size:1.0,catchR:2.2},
+ moth:{label:'moth',art:'a',icon:'🦋',move:'flutter',when:'night',place:'trees',max:5,p:0.55,speed:0.95,fly:1.1,size:0.8,catchR:2.1},
+ honeybee:{label:'honeybee',art:'a',icon:'🐝',move:'hover',when:'day',place:'bush',max:5,p:0.55,speed:3.0,fly:0.55,size:0.85,catchR:2.0,sting:{p:0.45,hp:3,txt:'🐝 It stung your hand (−3 health).'}},
+ bumblebee:{label:'bumblebee',art:'a',icon:'🐝',move:'hover',when:'day',place:'meadow',max:4,p:0.35,speed:2.3,fly:0.5,size:1.2,catchR:2.0,sting:{p:0.45,hp:3,txt:'🐝 It stung your hand (−3 health).'}},
+ dragonfly:{label:'dragonfly',art:'a',icon:'🪰',move:'hover',when:'day',place:'river',max:4,p:0.5,speed:3.8,fly:0.7,size:1.0,catchR:2.1},
+ grasshopper:{label:'grasshopper',art:'a',icon:'🦗',move:'hop',when:'day',place:'meadow',max:5,p:0.55,speed:1.8,size:1.0,catchR:1.8},
+ cricket:{label:'cricket',art:'a',icon:'🦗',move:'hop',when:'night',place:'grass',max:6,p:0.55,speed:1.6,size:0.85,catchR:1.8},
+ cicada:{label:'cicada',art:'a',icon:'🦗',move:'sit',when:'day',place:'grass',max:5,p:0.45,speed:0.4,size:1.0,catchR:2.0},
+ ant:{label:'ant',art:'an',icon:'🐜',move:'crawl',when:'any',place:'grass',max:8,p:0.45,speed:0.35,size:1.0,catchR:1.6},
+ termite:{label:'termite',art:'a',icon:'🐜',move:'crawl',when:'any',place:'deadwood',max:5,p:0.4,speed:0.22,size:1.0,catchR:1.6},
+ ladybird:{label:'ladybird',art:'a',icon:'🐞',move:'crawl',when:'day',place:'meadow',max:5,p:0.45,speed:0.22,size:0.9,catchR:1.6},
+ beetle:{label:'beetle',art:'a',icon:'🪲',move:'crawl',when:'day',place:'grass',max:4,p:0.4,speed:0.28,size:1.0,catchR:1.7},
+ stagbeetle:{label:'stag beetle',art:'a',icon:'🪲',move:'crawl',when:'day',place:'trees',max:2,p:0.15,speed:0.22,size:1.15,catchR:1.8},
+ caterpillar:{label:'caterpillar',art:'a',icon:'🐛',move:'crawl',when:'day',place:'bush',max:5,p:0.5,speed:0.1,size:1.0,catchR:1.6},
+ earthworm:{label:'earthworm',art:'an',icon:'🪱',move:'crawl',when:'day',place:'rain',max:6,p:0.9,speed:0.06,size:1.0,catchR:1.6},
+ snail:{label:'snail',art:'a',icon:'🐌',move:'crawl',when:'any',place:'damp',max:5,p:0.4,speed:0.07,size:1.0,catchR:1.7},
+ mantis:{label:'praying mantis',art:'a',icon:'🦗',move:'sway',when:'day',place:'meadow',max:1,p:0.12,speed:0.2,size:1.0,catchR:1.8},
+ stickinsect:{label:'stick insect',art:'a',icon:'🐛',move:'sway',when:'day',place:'twig',max:2,p:0.12,speed:0.12,size:1.0,catchR:1.8},
+ dungbeetle:{label:'dung beetle',art:'a',icon:'🪲',move:'crawl',when:'day',place:'dung',max:3,p:0.7,speed:0.25,size:1.0,catchR:1.8},
+ fly:{label:'fly',art:'a',icon:'🪰',move:'fly',when:'day',place:'dung',max:5,p:0.5,speed:2.6,fly:0.5,size:1.0,catchR:1.7},
+ mosquito:{label:'mosquito',art:'a',icon:'🦟',move:'swarm',when:'dusk',place:'river',max:6,p:0.7,speed:1.2,size:1.0,catchR:1.8},
+ spider:{label:'spider',art:'a',icon:'🕷️',move:'sway',when:'any',place:'twig',max:2,p:0.2,speed:0.05,size:1.0,catchR:1.9,sting:{p:0.3,hp:2,txt:'🕷️ It bit you (−2 health).'}},
+};
+function bugWhenOk(d){
+  if(d.when==='day') return !isNight();
+  if(d.when==='night') return isNight();
+  if(d.when==='dusk') return isNight()||gameT>0.66;
+  return true;
+}
+function nearBush(x,z,r){ for(const b of bushes){ if(Math.hypot(b.x-x,b.z-z)<r) return true; } return false; }
+function nearDeadwood(x,z,r){ for(const st of NODE_SETS){ if(!st.arr.length||st.arr[0].kind!=='deadwood') continue; for(const q of st.arr){ if(q.avail&&Math.hypot(q.x-x,q.z-z)<r) return true; } } return false; }
+function nearPoop(x,z,r){ for(const mk of reliefMarks){ if(mk.kind!=='poop') continue; if(Math.hypot((mk.x||0)-x,(mk.z||0)-z)<r) return true; } return false; }
+function nearCompost(x,z,r){ for(const c of COMPOSTS){ if(Math.hypot(c.x-x,c.z-z)<r) return true; } return false; }
+function bugSpotOk(k,x,z){
+  const d=BUG_DEFS[k], h=heightAt(x,z), dz=Math.abs(z-riverZ(x));
+  if(h<-0.6||h>9.6) return false;
+  const land=h>0.45;
+  switch(d.place){
+    case 'meadow': return land&&h<8.5&&dz>9&&!nearTree(x,z,3.2);
+    case 'grass': return land&&h<8.8&&dz>8;
+    case 'trees': return land&&h<9.5&&dz>8&&nearTree(x,z,7);
+    case 'twig': return land&&h<9.5&&dz>8&&nearTree(x,z,7);
+    case 'bush': return land&&nearBush(x,z,3.2);
+    case 'deadwood': return land&&nearDeadwood(x,z,3.2);
+    case 'dung': return land&&(nearPoop(x,z,3.6)||nearCompost(x,z,4));
+    case 'river': return dz<6.5&&h<2.0;
+    case 'rain': return land&&isRaining()&&h<9;
+    case 'damp': return land&&h<4&&(isRaining()||dz<10);
+  }
+  return land;
+}
+/* ---------- models ---------- */
+function bugWings(g,len,chord,col,y,z,count){
+  const wg=geo('bugw'+len+'_'+chord,()=>{ const w=new THREE.CircleGeometry(len,4,-Math.PI/2,Math.PI); w.rotateX(-Math.PI/2); w.scale(1,1,chord/(2*len)); return w; });
+  const mat=matc(col), out=[];
+  for(let i=0;i<(count||1);i++){ for(const s of [1,-1]){
+    const m=new THREE.Mesh(wg,mat); m.position.set(0.006*s,y,z-i*len*0.5); m.scale.x=s; g.add(m); out.push({m,s});
+  } }
+  return out;
+}
+function makeBugMesh(kind){
+  const g=new THREE.Group(); let wings=[], ball=null;
+  if(kind==='butterfly'||kind==='moth'){
+    const pal=kind==='moth'?[[0xcfc2a0,0x6b5a44],[0xb8a888,0x54452f],[0xa8997e,0x4a3c2a]]:[[0xe08a2e,0x2a2016],[0x5a8fd8,0x1a2440],[0xe8d05a,0x3a2a14],[0xf0ece0,0x55452f],[0xd85a8a,0x3a1a2a]];
+    const c=pal[Math.floor(Math.random()*pal.length)];
+    const body=SP(0.032,0x2a2218,6); body.scale.set(1,1,3.8); body.position.y=0.02; g.add(body);
+    const head=SP(0.026,0x2a2218,6); head.position.set(0,0.03,0.1); g.add(head);
+    const wl=kind==='moth'?0.085:0.115;
+    const wg=geo('bugbw'+wl,()=>{ const w=new THREE.CircleGeometry(wl,5,-Math.PI/2,Math.PI); w.rotateX(-Math.PI/2); w.scale(0.78,1,1); return w; });
+    const eg=geo('bugbe'+wl,()=>{ const w=new THREE.CircleGeometry(wl*0.62,4,-Math.PI/2,Math.PI); w.rotateX(-Math.PI/2); w.scale(0.8,1,1.25); return w; });
+    for(const s of [1,-1]){
+      const m=new THREE.Mesh(wg,matc(c[0])); m.position.set(0.008*s,0.035,0.04); m.scale.x=s; g.add(m); wings.push({m,s});
+      const e=new THREE.Mesh(eg,matc(c[1])); e.position.set(0.008*s,0.04,-0.025); e.scale.x=s; g.add(e); wings.push({m:e,s});
+    }
+    return {g,wings};
+  }
+  if(kind==='honeybee'||kind==='bumblebee'){
+    const big=kind==='bumblebee', bc=big?0x2e2418:0xd8a02a, sc=big?0xd8a02a:0x2a2016;
+    const body=SP(big?0.085:0.062,bc,8); body.scale.set(1,0.92,big?1.25:1.4); g.add(body);
+    const band=SP(big?0.09:0.052,sc,7); band.scale.set(1.05,0.95,0.55); band.position.z=big?-0.02:-0.03; g.add(band);
+    const band2=SP(big?0.078:0.045,sc,6); band2.scale.set(1,0.9,0.5); band2.position.z=big?0.05:0.035; g.add(band2);
+    const head=SP(big?0.05:0.04,0x2a2016,6); head.position.z=big?0.11:0.09; g.add(head);
+    wings=bugWings(g,big?0.10:0.085,big?0.075:0.06,0xdfe8f0,0.06,0.02,1);
+    return {g,wings};
+  }
+  if(kind==='dragonfly'){
+    const tail=CY(0.012,0.02,0.3,0x2f6f7a,6); tail.rotation.x=Math.PI/2; tail.position.z=-0.18; g.add(tail);
+    const thor=SP(0.045,0x3a8a96,7); thor.scale.set(1,0.9,1.5); g.add(thor);
+    const head=SP(0.042,0x2a4a54,7); head.position.z=0.1; g.add(head);
+    for(const s of [1,-1]){ const e=SP(0.028,0x8ad0e0,6); e.position.set(0.03*s,0.01,0.11); g.add(e); }
+    wings=bugWings(g,0.16,0.05,0xdcecf4,0.05,0.03,2);
+    return {g,wings};
+  }
+  if(kind==='grasshopper'||kind==='cricket'){
+    const C=kind==='cricket'?0x5a4026:0x6f923a, C2=kind==='cricket'?0x46311c:0x5a7a2c;
+    const body=SP(0.055,C,7); body.scale.set(0.9,0.9,2.3); body.position.y=0.055; g.add(body);
+    const head=SP(0.05,C,6); head.position.set(0,0.07,0.135); g.add(head);
+    for(const s of [1,-1]){
+      const thigh=CY(0.013,0.02,0.13,C2,5); thigh.position.set(0.05*s,0.06,-0.06); thigh.rotation.z=0.5*s; thigh.rotation.x=-0.75; g.add(thigh);
+      const shin=CY(0.007,0.01,0.14,C2,5); shin.position.set(0.075*s,0.03,-0.11); shin.rotation.z=0.25*s; shin.rotation.x=0.55; g.add(shin);
+      const ant=B(0.004,0.004,kind==='cricket'?0.17:0.09,0x3a2c1c); ant.position.set(0.02*s,0.11,0.2); ant.rotation.x=-0.5; ant.rotation.y=0.25*s; g.add(ant);
+    }
+    return {g,wings};
+  }
+  if(kind==='cicada'){
+    const body=SP(0.062,0x4a3c2e,7); body.scale.set(1,0.92,1.5); body.position.y=0.06; g.add(body);
+    const head=SP(0.055,0x3a3024,7); head.scale.set(1.15,0.85,0.8); head.position.set(0,0.06,0.09); g.add(head);
+    for(const s of [1,-1]){
+      const e=SP(0.022,0x1c1610,5); e.position.set(0.04*s,0.07,0.11); g.add(e);
+      const w=B(0.075,0.008,0.2,0xa9b8a8); w.position.set(0.04*s,0.085,-0.05); w.rotation.z=-0.22*s; w.rotation.x=-0.08; g.add(w);
+    }
+    return {g,wings};
+  }
+  if(kind==='ant'||kind==='termite'){
+    const C=kind==='termite'?0xe8dcc0:0x261a12, C2=kind==='termite'?0xd0c2a0:0x1a120c;
+    const abdomen=SP(0.034,C,6); abdomen.scale.set(1,0.85,1.1); abdomen.position.set(0,0.03,-0.05); g.add(abdomen);
+    const thorax=SP(0.022,C2,5); thorax.position.set(0,0.03,0.0); g.add(thorax);
+    const head=SP(0.028,C,6); head.position.set(0,0.035,0.04); g.add(head);
+    return {g,wings};
+  }
+  if(kind==='ladybird'){
+    const body=SP(0.06,0xc9352a,8); body.scale.set(1,0.78,1.12); body.position.y=0.045; g.add(body);
+    const head=SP(0.034,0x1a1410,6); head.position.set(0,0.04,0.07); g.add(head);
+    for(const q of [[0.03,0.085,0.01],[-0.035,0.085,0.0],[0.005,0.09,-0.035],[-0.02,0.088,0.04],[0.025,0.085,-0.045]]){ const d=SP(0.013,0x1a1410,5); d.position.set(q[0],q[1],q[2]); g.add(d); }
+    return {g,wings};
+  }
+  if(kind==='beetle'||kind==='stagbeetle'||kind==='dungbeetle'){
+    const bigK=kind==='stagbeetle';
+    const C=kind==='dungbeetle'?0x2c2218:(bigK?0x2a1e14:0x3a2e22);
+    const body=SP(bigK?0.08:0.07,C,7); body.scale.set(1,0.72,1.45); body.position.y=0.05; g.add(body);
+    const head=SP(0.04,0x211810,6); head.position.set(0,0.05,0.105); g.add(head);
+    if(bigK){ for(const s of [1,-1]){ const m=CO(0.018,0.12,0x1c130c,5); m.position.set(0.03*s,0.07,0.18); m.rotation.x=1.35; m.rotation.z=-0.35*s; g.add(m); } }
+    if(kind==='dungbeetle'){ ball=SP(0.075,0x5b3a22,7); ball.position.set(0,0.075,0.2); g.add(ball); }
+    return {g,wings,ball};
+  }
+  if(kind==='caterpillar'){
+    for(let i=0;i<6;i++){ const sp=SP(0.045,i%2?0x86a842:0x6e8f36,6); sp.scale.set(1,0.9,1); sp.position.set(Math.sin(i*1.7)*0.012,0.045,0.12-i*0.05); g.add(sp); }
+    const h=SP(0.05,0x5c7a2e,6); h.position.set(0,0.05,0.16); g.add(h);
+    return {g,wings};
+  }
+  if(kind==='earthworm'){
+    for(let i=0;i<8;i++){ const sp=SP(0.032,i%2?0xc48a7c:0xb87a6c,6); sp.scale.set(1,0.85,1.25); sp.position.set(Math.sin(i*1.3)*0.02,0.03,0.14-i*0.04); g.add(sp); }
+    return {g,wings};
+  }
+  if(kind==='snail'){
+    const body=SP(0.06,0xd8c290,7); body.scale.set(0.85,0.62,2.0); body.position.set(0,0.045,0.02); g.add(body);
+    const shell=SP(0.085,0x8a5a36,8); shell.position.set(0,0.115,-0.03); g.add(shell);
+    const spiral=SP(0.05,0x6b4426,7); spiral.position.set(0.02,0.15,-0.03); g.add(spiral);
+    for(const s of [1,-1]){ const st=CY(0.006,0.007,0.09,0xd8c290,4); st.position.set(0.022*s,0.1,0.14); st.rotation.x=-0.4; g.add(st); const eye=SP(0.011,0x2a2218,4); eye.position.set(0.022*s,0.145,0.17); g.add(eye); }
+    return {g,wings};
+  }
+  if(kind==='mantis'){
+    const C=0x6f9a3c;
+    const abd=CY(0.02,0.03,0.2,C,6); abd.rotation.x=Math.PI/2-0.25; abd.position.set(0,0.09,-0.06); g.add(abd);
+    const thor=CY(0.018,0.02,0.14,C,6); thor.rotation.x=Math.PI/2-0.55; thor.position.set(0,0.13,0.1); g.add(thor);
+    const head=CO(0.032,0.07,C,6); head.position.set(0,0.19,0.19); head.rotation.x=0.2; g.add(head);
+    for(const s of [1,-1]){
+      const arm=CY(0.01,0.014,0.11,C,5); arm.position.set(0.035*s,0.14,0.16); arm.rotation.x=0.9; arm.rotation.z=0.35*s; g.add(arm);
+      const arm2=CY(0.006,0.01,0.08,C,5); arm2.position.set(0.04*s,0.1,0.2); arm2.rotation.x=-0.5; g.add(arm2);
+    }
+    return {g,wings};
+  }
+  if(kind==='stickinsect'){
+    const C=0x6b5540;
+    const body=CY(0.012,0.014,0.36,C,5); body.rotation.x=Math.PI/2; body.position.set(0,0.07,0); g.add(body);
+    const head=SP(0.024,C,5); head.position.set(0,0.075,0.2); g.add(head);
+    for(const s of [1,-1]){ for(const zz of [0.1,-0.05,-0.12]){ const leg=CY(0.005,0.006,0.12,C,4); leg.position.set(0.05*s,0.035,zz); leg.rotation.z=0.9*s; g.add(leg); } }
+    return {g,wings};
+  }
+  if(kind==='fly'){
+    const body=SP(0.04,0x2c3038,6); body.scale.set(1,0.8,1.3); g.add(body);
+    const head=SP(0.03,0x7a2a20,5); head.position.z=0.055; g.add(head);
+    wings=bugWings(g,0.07,0.05,0xd8e4ea,0.03,0.02,1);
+    return {g,wings};
+  }
+  if(kind==='mosquito'){
+    const body=CY(0.008,0.012,0.09,0x2a2218,5); body.rotation.x=Math.PI/2; g.add(body);
+    const head=SP(0.017,0x241c14,5); head.position.z=0.06; g.add(head);
+    const beak=CO(0.004,0.05,0x1a130e,4); beak.rotation.x=Math.PI/2-0.35; beak.position.set(0,-0.005,0.1); g.add(beak);
+    for(const s of [1,-1]){ for(const zz of [0.02,-0.02]){ const leg=CY(0.003,0.003,0.09,0x2a2218,4); leg.position.set(0.03*s,0.0,zz); leg.rotation.z=0.9*s; g.add(leg); } }
+    wings=bugWings(g,0.05,0.03,0xcfd8dc,0.02,0.02,1);
+    return {g,wings};
+  }
+  if(kind==='spider'){
+    const abd=SP(0.07,0x33261c,7); abd.scale.set(1,0.85,1.15); abd.position.set(0,0.075,-0.04); g.add(abd);
+    const th=SP(0.042,0x241a12,6); th.position.set(0,0.07,0.05); g.add(th);
+    for(const s of [1,-1]){ for(let k=0;k<4;k++){ const leg=CY(0.005,0.007,0.18,0x241a12,4); leg.position.set(0.095*s,0.06,0.05-k*0.045); leg.rotation.z=1.15*s; leg.rotation.y=(k-1.5)*0.35*s; g.add(leg); } }
+    return {g,wings};
+  }
+  return {g,wings};
+}
+/* ---------- living bugs around the player ---------- */
+const bugs=[]; let bugScanT=0, bugBiteT=0;
+function addBug(kind,x,z){
+  const d=BUG_DEFS[kind];
+  const built=makeBugMesh(kind);
+  const g=built.g; const sc=(d.size||1)*(0.85+Math.random()*0.35); g.scale.setScalar(sc);
+  const gy=groundH(x,z), y=d.fly?gy+d.fly:gy;
+  g.position.set(x,y,z); g.rotation.y=Math.random()*TAU; scene.add(g);
+  const b={kind,g,x,z,y,yaw:g.rotation.y,wings:built.wings||[],ball:built.ball||null,baseS:sc,t:Math.random()*10,ph:Math.random()*TAU,
+    st:(d.move==='sit'?'sit':d.move==='sway'?'still':d.move==='hop'?'sit':'fly'),stT:0.3+Math.random()*1.5,tx:x,tz:z,home:{x,z},vx:0,vz:0,vy:0,hopY:0};
+  bugs.push(b); return b;
+}
+function removeBug(b){ const i=bugs.indexOf(b); if(i>=0) bugs.splice(i,1); if(b.g.parent) b.g.parent.remove(b.g); b.dead=true; }
+function clearBugs(){ for(let i=bugs.length-1;i>=0;i--) removeBug(bugs[i]); }
+function catchBug(b){
+  if(!b||b.dead) return;
+  const d=BUG_DEFS[b.kind];
+  removeBug(b);
+  let s=d.icon+' You catch '+d.art+' '+d.label+'.';
+  if(d.sting&&Math.random()<d.sting.p){ V.hp=Math.max(1,V.hp-d.sting.hp); s+=' '+d.sting.txt; }
+  pack[b.kind]=(pack[b.kind]||0)+1;
+  addSkill('foraging',1);
+  s+=noteBug(b.kind);
+  flash(s,3600); updatePack();
+}
+function spawnBugs(){
+  if(bugs.length>=56) return;
+  const counts={}; for(const b of bugs) counts[b.kind]=(counts[b.kind]||0)+1;
+  for(const k in BUG_DEFS){
+    const d=BUG_DEFS[k];
+    if((counts[k]||0)>=d.max) continue;
+    if(!bugWhenOk(d)) continue;
+    if(Math.random()>d.p) continue;
+    let placed=false;
+    for(let a=0;a<4&&!placed;a++){
+      const ang=Math.random()*TAU, rr=(d.move==='crawl'||d.move==='hop')?4+Math.random()*21:6+Math.random()*21;
+      const x=P.x+Math.cos(ang)*rr, z=P.z+Math.sin(ang)*rr;
+      if(!bugSpotOk(k,x,z)) continue;
+      addBug(k,x,z); placed=true;
+    }
+    if(bugs.length>=56) break;
+  }
+}
+function updateBug(b,dt){
+  const d=BUG_DEFS[b.kind];
+  b.t+=dt; b.stT-=dt;
+  if(Math.hypot(b.x-P.x,b.z-P.z)>44) return false;
+  if(!bugWhenOk(d)) return false;
+  if(d.place==='rain'&&!isRaining()) return false;
+  if(d.place==='damp'&&!(isRaining()||Math.abs(b.z-riverZ(b.x))<10)) return false;
+  const wing=b.wings;
+  if(d.move==='flutter'){
+    const gy=heightAt(b.x,b.z);
+    if(b.st!=='land'&&b.stT<=0&&Math.random()<0.5){ b.st='land'; b.stT=1.2+Math.random()*2.4; }
+    if(b.st==='land'){
+      b.y=groundH(b.x,b.z)+0.05;
+      if(b.stT<=0){ b.st='fly'; b.stT=1.6+Math.random()*2.2; b.tx=b.home.x+(Math.random()-0.5)*14; b.tz=b.home.z+(Math.random()-0.5)*14; }
+      const f=0.15+0.12*Math.abs(Math.sin(b.t*2.5));
+      for(const w of wing) w.m.rotation.z=w.s*f;
+    } else {
+      if(b.stT<=0||Math.hypot(b.tx-b.x,b.tz-b.z)<0.8){ b.tx=b.home.x+(Math.random()-0.5)*14; b.tz=b.home.z+(Math.random()-0.5)*14; b.stT=1.8+Math.random()*2.6; if(!bugSpotOk(b.kind,b.tx,b.tz)){ b.tx=b.x+(Math.random()-0.5)*6; b.tz=b.z+(Math.random()-0.5)*6; } }
+      const dx=b.tx-b.x, dz=b.tz-b.z, dl=Math.hypot(dx,dz)||1;
+      b.yaw=Math.atan2(dx,dz);
+      b.x+=dx/dl*d.speed*dt; b.z+=dz/dl*d.speed*dt;
+      b.y=gy+d.fly+0.22*Math.sin(b.t*2.6+b.ph)+0.07*Math.sin(b.t*7.1);
+      const f=0.2+0.85*Math.abs(Math.sin(b.t*15+b.ph));
+      for(const w of wing) w.m.rotation.z=w.s*f;
+    }
+  } else if(d.move==='hover'){
+    const gy=heightAt(b.x,b.z);
+    if(b.stT<=0){
+      if(b.st==='dart'){ b.st='hover'; b.stT=0.5+Math.random()*1.2; }
+      else { b.st='dart'; b.stT=1.0+Math.random()*0.8; const r=d.place==='river'?7:4; b.tx=b.home.x+(Math.random()-0.5)*2*r; b.tz=b.home.z+(Math.random()-0.5)*2*r; if(!bugSpotOk(b.kind,b.tx,b.tz)){ b.tx=b.x+(Math.random()-0.5)*3; b.tz=b.z+(Math.random()-0.5)*3; } }
+    }
+    if(b.st==='dart'){
+      const dx=b.tx-b.x, dz=b.tz-b.z, dl=Math.hypot(dx,dz)||1;
+      const sp=Math.min(dl/Math.max(dt,0.001), d.speed);
+      b.x+=dx/dl*sp*dt; b.z+=dz/dl*sp*dt; b.yaw=Math.atan2(dx,dz);
+    }
+    b.y=gy+d.fly+0.12*Math.sin(b.t*3.1+b.ph)+(b.st==='hover'?0.05*Math.sin(b.t*17+b.ph):0);
+    for(const w of wing) w.m.rotation.z=w.s*(0.25+0.75*Math.abs(Math.sin(b.t*38+b.ph)));
+  } else if(d.move==='hop'){
+    if(b.hopY>0||b.vy>0.05){
+      b.vy-=9.5*dt; b.hopY=Math.max(0,b.hopY+b.vy*dt);
+      b.x+=b.vx*dt; b.z+=b.vz*dt;
+      if(b.hopY<=0){ b.hopY=0; b.vy=0; b.stT=0.4+Math.random()*1.8; }
+    } else if(b.stT<=0){
+      const away=Math.hypot(b.x-P.x,b.z-P.z)<2.6;
+      const ang=away?Math.atan2(b.x-P.x,b.z-P.z)+(Math.random()-0.5)*0.8:Math.random()*TAU;
+      const dist=away?1.8+Math.random()*1.6:0.5+Math.random()*1.2;
+      b.vx=Math.sin(ang)*dist*1.8; b.vz=Math.cos(ang)*dist*1.8; b.vy=2.5+Math.random()*0.8; b.hopY=0.001; b.yaw=ang;
+    }
+    b.y=groundH(b.x,b.z)+b.hopY;
+  } else if(d.move==='crawl'){
+    const sp=d.speed;
+    b.yaw+=Math.sin(b.t*1.7+b.ph)*0.9*dt+(Math.random()-0.5)*0.5*dt;
+    if(b.stT<=0){ b.stT=2+Math.random()*4; b.yaw+=(Math.random()-0.5)*1.6; }
+    if(Math.hypot(b.x-b.home.x,b.z-b.home.z)>9) b.yaw=Math.atan2(b.home.x-b.x,b.home.z-b.z);
+    const nx=b.x+Math.sin(b.yaw)*sp*dt, nz=b.z+Math.cos(b.yaw)*sp*dt;
+    if(heightAt(nx,nz)>0.35){ b.x=nx; b.z=nz; } else { b.yaw+=Math.PI*0.5+Math.random(); }
+    b.y=groundH(b.x,b.z);
+    if(b.kind==='earthworm'){ const w=1+0.2*Math.sin(b.t*3.4+b.ph); b.g.scale.set(b.baseS*(2-w),b.baseS*0.9,b.baseS*w); }
+    if(b.kind==='caterpillar'){ for(let i=0;i<b.g.children.length;i++){ b.g.children[i].position.y=0.045+0.02*Math.sin(b.t*4+i*1.1); } }
+    if(b.ball) b.ball.rotation.x-=sp*dt/0.075;
+  } else if(d.move==='swarm'){
+    const near=Math.hypot(b.x-P.x,b.z-P.z)<11;
+    const cx=near?P.x:b.home.x, cz=near?P.z:b.home.z;
+    const hgt=near?1.35+0.25*Math.sin(b.t*1.7+b.ph):0.9;
+    const R=near?0.55+0.25*Math.sin(b.t*0.9+b.ph):2.5;
+    b.yaw+=dt*(1.6+0.5*Math.sin(b.ph));
+    const tx=cx+Math.cos(b.yaw)*R, tz=cz+Math.sin(b.yaw)*R;
+    b.x+=(tx-b.x)*Math.min(1,dt*3.5); b.z+=(tz-b.z)*Math.min(1,dt*3.5);
+    b.y+=(groundH(b.x,b.z)+hgt-b.y)*Math.min(1,dt*3);
+    for(const w of wing) w.m.rotation.z=w.s*(0.3+0.6*Math.abs(Math.sin(b.t*46+b.ph)));
+    if(near&&Math.hypot(b.x-P.x,b.z-P.z)<1.8&&bugBiteT<=0&&!playerNearFire(4.5)&&!dead&&started){
+      bugBiteT=7+Math.random()*5; V.hp=Math.max(1,V.hp-1);
+      let s='🦟 A mosquito bites you. (−1 health)';
+      if(Math.random()<0.15){ ailments.fever=Math.max(ailments.fever,18); s+=' You feel a chill coming on.'; }
+      flash(s,3000);
+    }
+  } else if(d.move==='fly'){
+    const gy=heightAt(b.x,b.z);
+    if(b.stT<=0){ b.tx=b.home.x+(Math.random()-0.5)*6; b.tz=b.home.z+(Math.random()-0.5)*6; b.stT=0.6+Math.random()*1.4; }
+    const dx=b.tx-b.x, dz=b.tz-b.z, dl=Math.hypot(dx,dz)||1;
+    b.yaw=Math.atan2(dx,dz);
+    b.x+=dx/dl*d.speed*dt+Math.sin(b.t*11+b.ph)*0.3*dt; b.z+=dz/dl*d.speed*dt+Math.cos(b.t*13+b.ph)*0.3*dt;
+    b.y=gy+d.fly+0.25*Math.abs(Math.sin(b.t*5+b.ph));
+    for(const w of wing) w.m.rotation.z=w.s*(0.3+0.7*Math.abs(Math.sin(b.t*50+b.ph)));
+  } else if(d.move==='sit'){
+    if(b.st!=='fly'){
+      b.y=groundH(b.x,b.z);
+      if(Math.hypot(b.x-P.x,b.z-P.z)<2.6){ b.st='fly'; b.stT=3.2; const a=Math.atan2(b.x-P.x,b.z-P.z); b.tx=b.x+Math.sin(a)*12; b.tz=b.z+Math.cos(a)*12; }
+    } else {
+      b.y=Math.min(b.y+dt*2.2, groundH(b.x,b.z)+1.6);
+      const dx=b.tx-b.x, dz=b.tz-b.z, dl=Math.hypot(dx,dz)||1;
+      b.x+=dx/dl*3.2*dt; b.z+=dz/dl*3.2*dt; b.yaw=Math.atan2(dx,dz);
+      if(b.stT<=0) return false;
+    }
+  } else if(d.move==='sway'){
+    b.g.rotation.z=0.06*Math.sin(b.t*1.6+b.ph);
+    if(b.stT<=0){ if(b.st==='walk'){ b.st='still'; b.stT=2+Math.random()*5; } else { b.st='walk'; b.stT=1.2+Math.random()*2; b.yaw+=(Math.random()-0.5)*2.4; } }
+    if(b.st==='walk'){
+      const sp=d.speed;
+      const nx=b.x+Math.sin(b.yaw)*sp*dt, nz=b.z+Math.cos(b.yaw)*sp*dt;
+      if(heightAt(nx,nz)>0.4&&Math.hypot(nx-b.home.x,nz-b.home.z)<7){ b.x=nx; b.z=nz; } else { b.st='still'; b.stT=1+Math.random()*2; }
+    }
+    b.y=groundH(b.x,b.z);
+  }
+  b.g.position.set(b.x,b.y,b.z); b.g.rotation.y=b.yaw;
+  return true;
+}
+function updateBugs(dt){
+  if(!started||dead) return;
+  bugBiteT=Math.max(0,bugBiteT-dt);
+  for(let i=bugs.length-1;i>=0;i--){ if(!updateBug(bugs[i],dt)) removeBug(bugs[i]); }
+  bugScanT-=dt;
+  if(bugScanT<=0){ bugScanT=0.5; spawnBugs(); }
+}
+const BUG_EAT={
+ butterfly:{txt:'🦋 You crunch the butterfly — barely a mouthful'},
+ moth:{txt:'🦋 You eat the moth — dusty and dry'},
+ honeybee:{hp:2,txt:'🐝 You eat the honeybee — sweet and crunchy'},
+ bumblebee:{hp:2,txt:'🐝 You eat the bumblebee — fuzzy and sweet'},
+ dragonfly:{txt:'🪰 You eat the dragonfly — crisp'},
+ grasshopper:{hp:2,txt:'🦗 You eat the grasshopper — nutty and crunchy'},
+ cricket:{hp:2,txt:'🦗 You eat the cricket — nutty'},
+ cicada:{hp:2,txt:'🦗 You eat the cicada — almondy and rich'},
+ ant:{txt:'🐜 You lick up the ants — sharp and sour'},
+ termite:{txt:'🐜 You eat the termites — soft and nutty'},
+ ladybird:{hurt:1,txt:'🐞 You eat the ladybird — horribly bitter (−1 health)'},
+ beetle:{hp:1,txt:'🪲 You eat the beetle — crunchy'},
+ stagbeetle:{hp:1,txt:'🪲 You eat the stag beetle — crunchy, oddly nutty'},
+ caterpillar:{hurt:1,p:0.3,txt:'🐛 You eat the caterpillar — it tickles going down'},
+ earthworm:{txt:'🪱 You eat the earthworm — earthy'},
+ snail:{hp:2,risk:{p:0.15,txt:'🤢 The raw snail did not sit well — food poisoning! −8 health'},txt:'🐌 You eat the snail — chewy, like the river'},
+ mantis:{txt:'🦗 You eat the mantis — green and crunchy'},
+ stickinsect:{txt:'🐛 You chew the stick insect — twiggy'},
+ dungbeetle:{txt:'🪲 You eat the dung beetle — you try not to think about it'},
+ fly:{risk:{p:0.2,txt:'🤢 The fly did not sit well — food poisoning! −8 health'},txt:'🪰 You eat the fly — disgusting'},
+ mosquito:{hurt:1,txt:'🦟 You eat the mosquito — barely anything, and it bites back (−1 health)'},
+ spider:{risk:{p:0.25,txt:'🤢 The spider did not sit well — food poisoning! −8 health'},txt:'🕷️ You eat the spider — crunchy'},
+};
 
 /* ---------- init ---------- */
 (function(){ const ci=continueInfo(); if(ci){ const b=$('continueBtn'); b.style.display='inline-block'; b.textContent='▶ Continue — Day '+ci.day; } })();

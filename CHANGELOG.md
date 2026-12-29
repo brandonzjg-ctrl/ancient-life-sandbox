@@ -6,6 +6,14 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### The bug family — 22 bugs, a new field-guide tab, catching and eating
+- **22 new bugs** live in the valley: butterfly, moth, honeybee, bumblebee, dragonfly, grasshopper, cricket, cicada, ant, termite, ladybird, beetle, stag beetle, caterpillar, earthworm, snail, praying mantis, stick insect, dung beetle, fly, mosquito, spider — each with its own procedural model (winged, striped, flapping, rolling, etc.).
+- They **live by the clock and the weather**: butterflies, bees, dragonflies, grasshoppers, beetles and cicadas by day · moths, crickets and mosquitoes at dusk/night · mosquitoes swarm by the river · earthworms and snails come out in the rain (and vanish when it stops) · dung beetles and flies gather at poop piles and compost heaps · honeybees and caterpillars at bushes · termites on deadwood · stag beetles and stick insects near trees.
+- **Behaviour**: butterflies flutter and land, bees and dragonflies dart and hover, grasshoppers and crickets hop (and leap away from you), ants/beetles/caterpillars/snails crawl and wander, caterpillars inch, earthworms writhe, dung beetles roll a ball, cicadas sit and fly off when you approach, mantises and stick insects sway, flies buzz, mosquitoes orbit and bite (−1 health, sometimes a chill; a lit fire within 4.5 m keeps them away).
+- **Catch them**: walk close and press E ("Catch the butterfly", "Catch the honeybee (it may sting)") — the prompt shows for any bug within reach. Catching adds it to your pack and records it in the field guide; bees sting (−3 health) 45% of the time when caught, spiders bite (−2) 30%.
+- **Eat them**: bugs are pack items like anything else (icons, names, shelf life, greens, spoil, gift/deposit/store lists). Grasshoppers, crickets and cicadas +6–8 hunger (+2 health); beetles/bee +4–6; caterpillars/worms/snails +4–6; butterflies/moths/ladybirds/flies/mosquitoes +1–3. Ladybirds are bitter (−1 health), caterpillar hairs sting 30% (−1), raw snails 15%, flies 20% and spiders 25% give food poisoning.
+- **Field guide (G) now has two tabs**: Fungi (58) and Bugs (22), with live counters, the same recorded/??? rows, "New bug family entry" flashes and chronicle lines, and the discovery list saved in the save file (`bugs:[...]`). The notes page (notes.html) gained a "bug family" section.
+
 ### Title screen and a separate notes page
 - The start overlay is now a proper **title screen**: big ANCIENT LIFE heading, a one-line premise, three buttons
   (▶ Continue — Day N when a save exists, Enter the valley, New World) and a single **Notes & controls →** link.
