@@ -150,7 +150,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     <div class="vrow" id="vr-bladder"><span class="vic">Bladder</span><div class="vbar"><i id="b-bladder"></i></div></div>
     <div class="vrow" id="vr-bowel"><span class="vic">Bowel</span><div class="vbar"><i id="b-bowel"></i></div></div>
     <div id="tools"></div>
-    <div id="hintline">W forward · S back · A/D sideways · drag to look · E interact · F strike · C craft · I inventory · R eat · T sip · V pee · B poop · X sit · P pause</div>
+    <div id="hintline">W forward · S back · A/D sideways · drag to look · E interact · F strike · C craft · I inventory · R eat · T sip · V pee · B poop · X sit · G fungus guide · P pause</div>
   </div>
   <div class="panel" id="goalpanel">
     <div class="ptitle">Your goal <span id="goalprog"></span></div>
@@ -245,6 +245,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     </div>
     <div id="giftList"></div>
     <div class="foot">Pick what to hand over — one item leaves your pack. <button id="giftTalk" class="btn" style="margin-left:8px">Just talk</button></div>
+  </div>
+</div>
+
+<div id="fungi" class="modal hidden">
+  <div class="card craftcard">
+    <div class="crowhead">
+      <div><div class="eyebrow">Field guide</div><h2>The fungus family</h2></div>
+      <button id="fungiClose" class="xbtn">Close</button>
+    </div>
+    <div id="fungilist"></div>
+    <div class="foot">Press <b>G</b> or <b>Esc</b> to close · pick a fungus to record it in the guide.</div>
   </div>
 </div>
 
@@ -516,7 +527,7 @@ function discoverBP(id){
 function updateDiscovery(){ for(const b of BLUEPRINTS){ if(!blueprints[b.id]&&b.check()) discoverBP(b.id); } }
 
 /* ---------- food spoilage ---------- */
-const SHELF={berries:140,raw:100,fish:110,cooked:230,lotus:240,shrooms:170,toadstool:150,chanterelle:140,shiitake:170,puffball:120,morel:140,glowcap:380,herb:900,millet:1200,wheat:1200,rice:1200,gourd:700,beans:900,bamboo:600,seeds:3000,wheatSeed:3000,riceSeed:3000,gourdSeed:3000,beanSeed:3000};
+const SHELF={berries:140,raw:100,fish:110,cooked:230,lotus:240,shrooms:170,toadstool:150,chanterelle:140,shiitake:170,puffball:120,morel:140,glowcap:380,herb:900,millet:1200,wheat:1200,rice:1200,gourd:700,beans:900,bamboo:600,seeds:3000,wheatSeed:3000,riceSeed:3000,gourdSeed:3000,beanSeed:3000,oyster:150,chicken:160,woodear:140,lionsmane:130,truffle:600,flyagaric:190};
 let packFresh={}, storeFresh={}, _lastPack={}, _lastStore={}, spoilWarned=false, spoilT=0;
 function freshOf(map,k){ return map[k]===undefined?1:map[k]; }
 function freshReset(){ packFresh={}; storeFresh={}; _lastPack={}; _lastStore={}; spoilWarned=false; }
@@ -726,7 +737,7 @@ const EVENTS=[
   {id:'wolves',w:3,night:true,run(){ for(let k=0;k<2;k++){ const a=Math.random()*TAU; spawnWolf(P.x+Math.cos(a)*30,P.z+Math.sin(a)*30); } return '🐺 Wolves howl close by — a pack has come for the night. Stay in the firelight.'; }},
   {id:'storm',w:2,run(){ weather='storm'; weatherTimer=50+Math.random()*30; return '⛈️ A storm front sweeps over the valley.'; }},
   {id:'travellers',w:3,day:true,ok:()=>band.length<12&&strangers.length<2,run(){ const a=spawnWanderer(); const b=spawnWanderer(); return (a||b)?'👣 Travellers are walking toward your camp.':null; }},
-  {id:'bloom',w:2,ok:()=>seasonIdx()!==3,run(){ let n=0; for(const set of NODE_SETS){ for(const nd of set.arr){ if(!nd.avail&&(nd.kind==='shrooms'||nd.kind==='chanterelle'||nd.kind==='morel'||nd.kind==='shiitake'||nd.kind==='puffball')){ nd.respawnAt=worldT; n++; } } } return n?'🍄 The damp brings a mushroom bloom.':null; }},
+  {id:'bloom',w:2,ok:()=>seasonIdx()!==3,run(){ let n=0; for(const set of NODE_SETS){ for(const nd of set.arr){ if(!nd.avail&&FUNGUS_KINDS.indexOf(nd.kind)>=0){ nd.respawnAt=worldT; n++; } } } return n?'🍄 The damp brings a mushroom bloom.':null; }},
   {id:'fish',w:2,run(){ fishStock=1; restockAnimals(); return '🐟 The fish are running in the river.'; }},
   {id:'fog',w:2,run(){ weather='fog'; weatherTimer=40+Math.random()*20; return '🌫️ A thick fog rolls in off the river.'; }},
 ];
@@ -828,8 +839,8 @@ function explorePoi(p){
 }
 
 const store={berries:4,wood:3,stone:2,flint:1,fiber:2,raw:0,fish:0,hide:0,millet:0};
-const ITEM_ICON={wood:'🪵',stone:'🪨',flint:'⚫',fiber:'🌿',berries:'🍒',raw:'🥩',fish:'🐟',cooked:'🍖',dried:'🥓',driedFish:'🍥',spoiled:'🤢',hide:'🟤',millet:'🌾',seeds:'🌱',bamboo:'🎋',lotus:'🪷',shrooms:'🍄',toadstool:'🍄‍🟫',herb:'🌿',wheat:'🌾',rice:'🌾',gourd:'🎃',beans:'🫘',wheatSeed:'🌱',riceSeed:'🌱',gourdSeed:'🌱',beanSeed:'🌱',chanterelle:'🍄',shiitake:'🍄',puffball:'⚪',glowcap:'💠',morel:'🍄',deathcap:'☠️',compost:'♻️'};
-const ITEM_NAME={wood:'wood',stone:'stone',flint:'flint',fiber:'fiber',berries:'berries',raw:'raw meat',fish:'fish',cooked:'cooked food',dried:'dried meat',driedFish:'dried fish',spoiled:'spoiled food',hide:'hide',millet:'millet',seeds:'millet seeds',bamboo:'bamboo',lotus:'lotus root',shrooms:'mushrooms',toadstool:'toadstool',herb:'herbs',wheat:'wheat',rice:'rice',gourd:'gourd',beans:'beans',wheatSeed:'wheat seeds',riceSeed:'rice seeds',gourdSeed:'gourd seeds',beanSeed:'bean seeds',chanterelle:'chanterelle',shiitake:'shiitake',puffball:'puffball',glowcap:'glowcap',morel:'morel',deathcap:'death cap',compost:'compost'};
+const ITEM_ICON={wood:'🪵',stone:'🪨',flint:'⚫',fiber:'🌿',berries:'🍒',raw:'🥩',fish:'🐟',cooked:'🍖',dried:'🥓',driedFish:'🍥',spoiled:'🤢',hide:'🟤',millet:'🌾',seeds:'🌱',bamboo:'🎋',lotus:'🪷',shrooms:'🍄',toadstool:'🍄‍🟫',herb:'🌿',wheat:'🌾',rice:'🌾',gourd:'🎃',beans:'🫘',wheatSeed:'🌱',riceSeed:'🌱',gourdSeed:'🌱',beanSeed:'🌱',chanterelle:'🍄',shiitake:'🍄',puffball:'⚪',glowcap:'💠',morel:'🍄',deathcap:'☠️',compost:'♻️',oyster:'🦪',chicken:'🍗',flyagaric:'🔴',lionsmane:'🦁',woodear:'👂',truffle:'🌰'};
+const ITEM_NAME={wood:'wood',stone:'stone',flint:'flint',fiber:'fiber',berries:'berries',raw:'raw meat',fish:'fish',cooked:'cooked food',dried:'dried meat',driedFish:'dried fish',spoiled:'spoiled food',hide:'hide',millet:'millet',seeds:'millet seeds',bamboo:'bamboo',lotus:'lotus root',shrooms:'mushrooms',toadstool:'toadstool',herb:'herbs',wheat:'wheat',rice:'rice',gourd:'gourd',beans:'beans',wheatSeed:'wheat seeds',riceSeed:'rice seeds',gourdSeed:'gourd seeds',beanSeed:'bean seeds',chanterelle:'chanterelle',shiitake:'shiitake',puffball:'puffball',glowcap:'glowcap',morel:'morel',deathcap:'death cap',compost:'compost',oyster:'oyster mushrooms',chicken:'chicken of the woods',flyagaric:'fly agaric',lionsmane:"lion's mane",woodear:'wood ear',truffle:'truffle'};
 const isNight=()=>gameT<0.25||gameT>0.75;
 function dayOf(wt){ return Math.floor((START_T*DAY_LEN+wt-0.25*DAY_LEN)/DAY_LEN)+1; }
 function phaseName(){ const t=gameT; if(t<0.22) return 'Night'; if(t<0.29) return 'Dawn'; if(t<0.45) return 'Morning'; if(t<0.58) return 'Midday'; if(t<0.72) return 'Afternoon'; if(t<0.79) return 'Dusk'; return 'Night'; }
@@ -840,6 +851,7 @@ const datelineEl=$('dateline'), toolsEl=$('tools'), bandlistEl=$('bandlist'), ba
 const packEl=$('packchips'), logEl=$('log'), promptEl=$('prompt'), flashEl=$('flash'), tagsEl=$('tags');
 const craftEl=$('craft'), recipeEl=$('recipelist'), deathEl=$('death'), storeEl=$('store'), storePackEl=$('storepacklist'), storeShelfEl=$('storeshelflist'), storeHeadEl=$('storeHead'), giftEl=$('gift'), giftListEl=$('giftList'), giftTitleEl=$('giftTitle'), giftSubEl=$('giftSub'), giftTalkEl=$('giftTalk'), deathTitle=$('deathTitle'), deathSub=$('deathSub'), deathNote=$('deathNote');
 const invEl=$('inv'), invListEl=$('invlist');
+const fungiEl=$('fungi'), fungiListEl=$('fungilist');
 const craftSubEl=$('craftSub');
 const alertEl=$('alert'), vigEl=$('vig'), pauseEl=$('pause'), resumeBtn=$('resumeBtn'), goalLineEl=$('goalline'), goalProgEl=$('goalprog'), goalBarFill=$('goalbarfill');
 const overlayEl=$('overlay'), beginBtn=$('beginBtn'), respawnBtn=$('respawnBtn');
@@ -1343,6 +1355,125 @@ makeNodeSet({kind:'morel',store:'morel',yield:{morel:1},label:'Pick morels (+1)'
 makeNodeSet({kind:'glowcap',store:'glowcap',yield:{glowcap:1},label:'Pick glowcaps (+1)',n:8,geo:MUSH.glow,mat:matVG(),per:1,yOff:0,respawn:150,seed:29,ok:(x,z,h)=>{const dz=Math.abs(z-riverZ(x)); return h>0.7&&h<9&&dz>4.2&&dz<16&&nearTree(x,z,7);}});
 makeNodeSet({kind:'deathcap',store:'deathcap',yield:{deathcap:1},label:'Pick the pale cap (+1)',n:8,geo:MUSH.death,mat:matV(),per:1,yOff:0,respawn:130,seed:31,ok:(x,z,h)=>h>1.2&&h<9&&Math.abs(z-riverZ(x))>12&&nearTree(x,z,4.5)});
 makeNodeSet({kind:'fairyring',store:'shrooms',yield:{shrooms:3},label:'Gather from the fairy ring (+3 mushrooms)',n:6,geo:MUSH.ring,mat:matV(),per:1,yOff:0,respawn:160,seed:37,ok:(x,z,h)=>h>1.1&&h<8&&Math.abs(z-riverZ(x))>13&&!nearTree(x,z,7)});
+
+/* ---------- the rest of the fungus family: oyster, chicken of the woods, fly agaric, lion's mane, wood ear, truffle ---------- */
+const OYST_PAL={cap:0x9aa9bb,gill:0xece6d6,stem:0xd6d2c2,ring:null,spot:0xf2eee2,grass:0x4d7c3c};
+const CHICK_PAL={cap:0xe29a2a,gill:0xf2cd56,stem:0xc9851f,ring:null,spot:0xf6dd8a,grass:0x4d7c3c};
+const FLY_PAL={cap:0xc93522,gill:0xf6f0e0,stem:0xf1ecdf,ring:0xfbf7ec,spot:0xfdfaf2,grass:0x4d7c3c};
+const EAR_PAL={cap:0x6b4a34,gill:0x8a6650,stem:0x5d4130,ring:null,spot:0x7a5a45,grass:0x4d7c3c};
+const LION_PAL={cap:0xf0ead8,gill:0xe6dfc8,stem:0xe8e0cc,ring:null,spot:0xffffff,grass:0x4d7c3c};
+const TRUF_PAL={cap:0x3a2a1e,spot:0x6b5540,grass:0x4d7c3c};
+MUSH.oyster=mushroomClusterGeo(OYST_PAL,[
+  {x:0,z:0,h:0.36,R:0.30,capK:0.2,ry:0.3,spots:0,seed:41},
+  {x:0.05,z:0.06,h:0.52,R:0.27,capK:0.2,ry:1.7,spots:0,seed:42},
+  {x:-0.04,z:0.09,h:0.66,R:0.22,capK:0.2,ry:2.8,spots:0,seed:43},
+  {x:0.3,z:0.18,h:0.26,R:0.20,capK:0.24,tilt:0.18,ry:0.9,spots:0,seed:44}
+],4);
+MUSH.chicken=mushroomClusterGeo(CHICK_PAL,[
+  {x:0,z:0,h:0.30,R:0.32,capK:0.16,ry:0.5,spots:0,seed:51},
+  {x:0.06,z:0.03,h:0.44,R:0.34,capK:0.16,ry:1.9,spots:0,seed:52},
+  {x:-0.05,z:0.06,h:0.58,R:0.30,capK:0.16,ry:3.0,spots:0,seed:53},
+  {x:0.34,z:0.16,h:0.22,R:0.20,capK:0.2,tilt:0.2,ry:1.2,spots:0,seed:54}
+],4);
+MUSH.fly=mushroomClusterGeo(FLY_PAL,[{x:0,z:0,h:0.64,R:0.36,bend:0.02,ry:0.7,tilt:0.04,spots:11,seed:61,capK:0.5},{x:0.34,z:0.14,h:0.34,R:0.21,bend:-0.03,tilt:0.15,ry:2.0,spots:6,seed:62,capK:0.5},{x:-0.22,z:0.2,h:0.2,R:0.13,tilt:-0.12,ry:2.9,spots:3,seed:63,capK:0.5}],4);
+function earFungusGeo(pal){
+  const out=[];
+  const addEar=(x,y,z,ry)=>{ const g=new THREE.TorusGeometry(0.16,0.075,5,10); g.scale(1.25,1,0.5); g.rotateY(ry); g.translate(x,y,z); out.push({g:g.toNonIndexed(),c:pal.cap});
+    const inner=new THREE.TorusGeometry(0.16,0.028,4,10); inner.scale(1.2,0.95,0.35); inner.rotateY(ry); inner.translate(x,y-0.005,z); out.push({g:inner.toNonIndexed(),c:pal.gill}); };
+  addEar(0,0.22,0,0.4); addEar(0.24,0.16,0.12,1.6); addEar(-0.2,0.28,0.24,2.5); addEar(0.1,0.12,-0.2,3.4);
+  const twig=new THREE.CylinderGeometry(0.05,0.065,0.85,5); twig.rotateZ(Math.PI/2); twig.rotateY(0.5); twig.translate(0,0.06,0); out.push({g:twig.toNonIndexed(),c:pal.stem});
+  for(let k=0;k<3;k++){ const a=hash(k,131,3)*TAU, rr=0.26+hash(k,132,3)*0.24; const g=new THREE.ConeGeometry(0.03,0.11+hash(k,133,3)*0.06,4); g.translate(Math.cos(a)*rr,0.05,Math.sin(a)*rr); out.push({g:g.toNonIndexed(),c:pal.grass}); }
+  return concatColored(out);
+}
+function lionManeGeo(pal){
+  const out=[];
+  const ball=(x,y,z,R,seed)=>{ const b=new THREE.SphereGeometry(R,10,8); b.scale(1,0.9,1); b.translate(x,y,z); out.push({g:b.toNonIndexed(),c:pal.cap});
+    for(let k=0;k<10;k++){ const a=hash(k+seed*13,141,3)*TAU, e=-(0.1+hash(k+seed*13,142,3)*1.2), rr=R*0.92; const ic=new THREE.ConeGeometry(R*0.16,R*(0.5+hash(k+seed*3,143,3)*0.6),5); ic.rotateX(Math.PI); ic.translate(x+Math.cos(a)*Math.cos(e)*rr, y+Math.sin(e)*rr, z+Math.sin(a)*Math.cos(e)*rr); out.push({g:ic.toNonIndexed(),c:pal.gill}); } };
+  ball(0,0.42,0,0.3,1); ball(0.28,0.26,0.1,0.2,2); ball(-0.22,0.3,0.16,0.17,3);
+  const wood=new THREE.CylinderGeometry(0.07,0.08,0.9,5); wood.rotateZ(Math.PI/2); wood.translate(0,0.08,0); out.push({g:wood.toNonIndexed(),c:0x5a4632});
+  for(let k=0;k<3;k++){ const a=hash(k,151,3)*TAU, rr=0.26+hash(k,152,3)*0.22; const g=new THREE.ConeGeometry(0.03,0.1+hash(k,153,3)*0.06,4); g.translate(Math.cos(a)*rr,0.05,Math.sin(a)*rr); out.push({g:g.toNonIndexed(),c:pal.grass}); }
+  return concatColored(out);
+}
+function truffleGeo(pal){
+  const out=[];
+  const add=(x,z,R,seed)=>{ const b=new THREE.SphereGeometry(R,9,7); b.scale(1,0.72,1); b.translate(x,R*0.3,z); out.push({g:b.toNonIndexed(),c:pal.cap});
+    for(let k=0;k<5;k++){ const a=hash(k+seed*5,161,3)*TAU, e=0.2+hash(k+seed*5,162,3)*1.0; const w=new THREE.SphereGeometry(R*0.12,5,4); w.translate(x+Math.cos(a)*Math.cos(e)*R*0.9, R*0.3+Math.sin(e)*R*0.7, z+Math.sin(a)*Math.cos(e)*R*0.9); out.push({g:w.toNonIndexed(),c:pal.spot}); } };
+  add(0,0,0.27,1); add(0.34,0.16,0.17,2); add(-0.22,0.26,0.13,3);
+  for(let k=0;k<6;k++){ const a=k/6*TAU+0.3; const cr=new THREE.BoxGeometry(0.2,0.03,0.07); cr.rotateY(a); cr.translate(Math.cos(a)*0.42,0.05,Math.sin(a)*0.42); out.push({g:cr.toNonIndexed(),c:pal.spot}); }
+  for(let k=0;k<6;k++){ const a=k/6*TAU; const leaf=new THREE.BoxGeometry(0.16,0.02,0.09); leaf.rotateY(a*2.1); leaf.translate(Math.cos(a)*0.5,0.04,Math.sin(a)*0.5); out.push({g:leaf.toNonIndexed(),c:pal.grass}); }
+  return concatColored(out);
+}
+MUSH.ear=earFungusGeo(EAR_PAL);
+MUSH.lion=lionManeGeo(LION_PAL);
+MUSH.truffle=truffleGeo(TRUF_PAL);
+makeNodeSet({kind:'oyster',store:'oyster',yield:{oyster:1},label:'Pick oyster mushrooms (+1)',n:14,geo:MUSH.oyster,mat:matV(),per:1,yOff:0,respawn:120,seed:43,ok:(x,z,h)=>h>0.8&&h<9&&Math.abs(z-riverZ(x))>9&&nearTree(x,z,3)});
+makeNodeSet({kind:'chicken',store:'chicken',yield:{chicken:1},label:'Pick chicken of the woods (+1)',n:12,geo:MUSH.chicken,mat:matV(),per:1,yOff:0,respawn:150,seed:47,ok:(x,z,h)=>h>1.1&&h<9&&Math.abs(z-riverZ(x))>11&&nearTree(x,z,2.6)});
+makeNodeSet({kind:'flyagaric',store:'flyagaric',yield:{flyagaric:1},label:'Pick the red cap (+1)',n:10,geo:MUSH.fly,mat:matV(),per:1,yOff:0,respawn:140,seed:53,ok:(x,z,h)=>h>1.1&&h<9&&Math.abs(z-riverZ(x))>11&&nearTree(x,z,6)});
+makeNodeSet({kind:'lionsmane',store:'lionsmane',yield:{lionsmane:1},label:"Pick lion's mane (+1)",n:8,geo:MUSH.lion,mat:matV(),per:1,yOff:0,respawn:200,seed:59,ok:(x,z,h)=>h>1.1&&h<9&&Math.abs(z-riverZ(x))>11&&nearTree(x,z,2.4)});
+makeNodeSet({kind:'woodear',store:'woodear',yield:{woodear:1},label:'Pick wood ear (+1)',n:12,geo:MUSH.ear,mat:matV(),per:1,yOff:0,respawn:110,seed:61,ok:(x,z,h)=>h>0.8&&h<9&&Math.abs(z-riverZ(x))>10&&nearTree(x,z,3.4)});
+makeNodeSet({kind:'truffle',store:'truffle',yield:{truffle:1},label:'Dig for truffles (+1)',n:5,geo:MUSH.truffle,mat:matV(),per:1,yOff:0,respawn:260,seed:67,ok:(x,z,h)=>h>1.1&&h<9&&Math.abs(z-riverZ(x))>11&&nearTree(x,z,6)});
+
+/* ---------- the fungus family: field guide (G) ---------- */
+let fungiOpen=false, fungiFound={};
+const FUNGUS_KINDS=['shrooms','toadstool','chanterelle','shiitake','puffball','morel','glowcap','deathcap','fairyring','oyster','chicken','flyagaric','lionsmane','woodear','truffle'];
+const FUNGUS_FAMILIES=[
+ {name:'Amanitaceae', note:'ring and spots — the dangerous family', members:[
+   {k:'toadstool', name:'toadstool', where:'woods near trees', fx:'eating it: 50% food poisoning (−8 health)'},
+   {k:'deathcap', name:'death cap', where:'woods near trees', fx:'70% deadly poison (−22 health)'},
+   {k:'flyagaric', name:'fly agaric', where:'woods near trees', fx:'poison — −14 health, fever and visions'},
+ ]},
+ {name:'Agaricaceae & allies', note:'the everyday mushrooms', members:[
+   {k:'shrooms', name:'field mushrooms', where:'near trees everywhere', fx:'+16 hunger · +3 health'},
+   {k:'fairyring', name:'fairy ring', where:'open ground, growing in rings', fx:'+3 mushrooms in one pick'},
+   {k:'puffball', name:'puffball', where:'open ground away from trees', fx:'+12 hunger'},
+   {k:'glowcap', name:'glowcap', where:'damp riverside woods', fx:'night eyes for 2 minutes'},
+ ]},
+ {name:'Cantharellaceae & Tuberaceae', note:"the forager's treasures", members:[
+   {k:'chanterelle', name:'chanterelle', where:'woods near trees', fx:'+22 hunger · +2 health'},
+   {k:'morel', name:'morel', where:'the damp river bank', fx:'+30 hunger — smoky'},
+   {k:'truffle', name:'truffle', where:'buried at tree roots — rare', fx:'+30 hunger · share it: band bond +3'},
+ ]},
+ {name:'Wood-decay family', note:'Polyporaceae & allies — brackets, ears and manes', members:[
+   {k:'shiitake', name:'shiitake', where:'woodland', fx:'+20 hunger'},
+   {k:'oyster', name:'oyster mushrooms', where:'dead wood near trees', fx:'+20 hunger · +2 health'},
+   {k:'chicken', name:'chicken of the woods', where:'dead wood near trees', fx:'+26 hunger · +3 health'},
+   {k:'woodear', name:'wood ear', where:'dead wood near trees', fx:'+14 hunger · +2 health'},
+   {k:'lionsmane', name:'lion\'s mane', where:'dead wood near trees', fx:'+18 hunger · +10 health · cools a fever'},
+ ]},
+];
+function fungiTotal(){ let n=0; for(const f of FUNGUS_FAMILIES) n+=f.members.length; return n; }
+function fungiCount(){ let n=0; for(const f of FUNGUS_FAMILIES) for(const m of f.members) if(fungiFound[m.k]) n++; return n; }
+function renderFungi(){
+  if(!fungiListEl) return;
+  let h='<div class="eyebrow">Field guide · '+fungiCount()+' of '+fungiTotal()+' species recorded</div>';
+  for(const f of FUNGUS_FAMILIES){
+    h+='<div class="eyebrow" style="margin-top:14px;color:#e0b877">'+f.name+'</div><div class="rdesc" style="margin-bottom:2px">'+f.note+'</div>';
+    for(const m of f.members){
+      if(fungiFound[m.k]) h+='<div class="rrow"><div class="ric">'+(ITEM_ICON[m.k]||'🍄')+'</div><div class="rmain"><div class="rname">'+m.name+'</div><div class="rdesc"><b>'+m.where+'</b> · '+m.fx+'</div></div><div class="need">recorded</div></div>';
+      else h+='<div class="rrow locked"><div class="ric">❓</div><div class="rmain"><div class="rname">???</div><div class="rdesc">not yet found</div></div></div>';
+    }
+  }
+  fungiListEl.innerHTML=h;
+}
+function openFungi(){ if(dead) return; fungiOpen=true; fungiEl.classList.remove('hidden'); renderFungi(); }
+function closeFungi(){ if(!fungiOpen) return; fungiOpen=false; fungiEl.classList.add('hidden'); }
+function toggleFungi(){ fungiOpen?closeFungi():openFungi(); }
+function noteFungus(kind){
+  if(FUNGUS_KINDS.indexOf(kind)<0||fungiFound[kind]) return '';
+  fungiFound[kind]=true;
+  let nm=kind, fam=''; for(const f of FUNGUS_FAMILIES) for(const m of f.members) if(m.k===kind){ nm=m.name; fam=f.name; }
+  chronicle('📖 Fungus family recorded: '+nm+'.');
+  if(fungiOpen) renderFungi();
+  return ' 📖 New fungus family entry: '+nm+' ('+fam+'). Press G for the field guide.';
+}
+function scatterSpores(nd){
+  if(FUNGUS_KINDS.indexOf(nd.kind)<0||Math.random()>0.4) return '';
+  let best=null,bd=16;
+  for(const set of NODE_SETS){ for(const q of set.arr){ if(q===nd||q.avail||FUNGUS_KINDS.indexOf(q.kind)<0) continue; const d=Math.hypot(q.x-nd.x,q.z-nd.z); if(d<bd){bd=d;best=q;} } }
+  if(!best) return '';
+  best.avail=true; best.respawnAt=0; restoreNode(best); try{ startNodePop(best); }catch(e){}
+  return ' 🍄 Spores scatter — a new patch of '+(ITEM_NAME[best.store]||best.kind)+' pops up nearby.';
+}
 const puffs=[];
 const SPORE_GEO=new THREE.SphereGeometry(0.055,5,4);
 const SPORE_MAT=new THREE.MeshBasicMaterial({color:0xece5cc,transparent:true,opacity:0.8,depthWrite:false});
@@ -2586,7 +2717,7 @@ function chronicle(s){ logArr.push({s,t:worldT}); if(logArr.length>16) logArr.sh
 /* ---------- pack / store / hud ---------- */
 function updatePack(){
   let h='';
-  for(const k of ['wood','stone','flint','fiber','berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','hide','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','compost','seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']) if(pack[k]>0) h+='<span class="chip">'+ITEM_ICON[k]+' '+pack[k]+'</span>';
+  for(const k of ['wood','stone','flint','fiber','berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','hide','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle','compost','seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']) if(pack[k]>0) h+='<span class="chip">'+ITEM_ICON[k]+' '+pack[k]+'</span>';
   packEl.innerHTML=h||'<span class="muted">empty</span>';
   if(craftOpen) renderCraft();
   if(invOpen) renderInv();
@@ -2617,8 +2748,8 @@ function updateAlerts(){
 }
 
 /* ---------- goals: a guiding chain of objectives for the player ---------- */
-const GREENS={berries:10,gourd:14,beans:14,herb:22,lotus:12,millet:6,wheat:6,rice:6,bamboo:12,shrooms:4,morel:5,chanterelle:5,shiitake:5,glowcap:4,puffball:3,fish:3,cooked:2,raw:1,dried:1,driedFish:1};
-const FOOD_KEYS=['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap'];
+const GREENS={berries:10,gourd:14,beans:14,herb:22,lotus:12,millet:6,wheat:6,rice:6,bamboo:12,shrooms:4,morel:5,chanterelle:5,shiitake:5,glowcap:4,puffball:3,fish:3,cooked:2,raw:1,dried:1,driedFish:1,oyster:6,chicken:6,woodear:6,lionsmane:5,truffle:4,flyagaric:1};
+const FOOD_KEYS=['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle'];
 function storeFood(){ let n=0; for(const k of FOOD_KEYS) n+=(store[k]||0); return n; }
 function plantedPlots(){ let n=0; for(const pl of plots) if(pl.plantedAt>=0) n++; return n; }
 const GOALS=[
@@ -2902,8 +3033,8 @@ function talkMember(m){
   }
   flash(m.name+' · '+m.role+' — "'+line+'"',4200);
 }
-const GIFT_ORDER=['dried','driedFish','cooked','morel','chanterelle','shiitake','fish','lotus','shrooms','rice','wheat','beans','gourd','millet','puffball','berries','glowcap','herb','raw'];
-const GIFT_GROUPS=[['Materials',['wood','stone','flint','fiber','hide','compost']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
+const GIFT_ORDER=['dried','driedFish','cooked','truffle','morel','chanterelle','chicken','shiitake','oyster','lionsmane','woodear','fish','lotus','shrooms','rice','wheat','beans','gourd','millet','puffball','berries','glowcap','herb','raw'];
+const GIFT_GROUPS=[['Materials',['wood','stone','flint','fiber','hide','compost']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
 function bestGift(){ for(const k of GIFT_ORDER){ if((pack[k]||0)>0) return k; } for(const g of GIFT_GROUPS) for(const k of g[1]){ if((pack[k]||0)>0) return k; } return null; }
 function giveGift(m,k){
   if(!k) k=bestGift();
@@ -2959,7 +3090,9 @@ function pickBerries(b){
 }
 function pickupNode(nd){ pickNode(nd); const ys=nd.yield||{[nd.store]:1}; let s=''; for(const k in ys){ let add=ys[k]; if(skillLvl('foraging')>=2&&Math.random()<0.3) add++; pack[k]=(pack[k]||0)+add; s+=(s?' + ':'')+ITEM_ICON[k]+' +'+add; }
   addSkill('foraging',1);
-  if(nd.kind==='puffball'){ sporeBurst(nd.x,nd.gy+0.2,nd.z); flash('💨 The puffball bursts — spores drift on the wind. '+s); } else flash(s); updatePack(); }
+  if(nd.kind==='puffball'){ sporeBurst(nd.x,nd.gy+0.2,nd.z); s='💨 The puffball bursts — spores drift on the wind. '+s; }
+  s+=noteFungus(nd.kind); s+=scatterSpores(nd);
+  flash(s, 3600); updatePack(); }
 function rollLives(col){ return col.lives?col.lives[0]+Math.floor(Math.random()*(col.lives[1]-col.lives[0]+1)):1; }
 function plantPlot(pl){
   const col=CROPS[pl.crop], sk=col.seed;
@@ -2984,7 +3117,7 @@ function harvestPlot(pl){
 function relightFire(f){ if(pack.wood<1) return; pack.wood--; f.fuel=60; addSkill('firekeeping',1); flash('🔥 The fire catches again.'); updatePack(); }
 function addWood(f){ if(pack.wood<1) return; pack.wood--; f.fuel=Math.min(130,f.fuel+30); addSkill('firekeeping',1); flash('🪵 The fire crackles up (+30 fuel).'); updatePack(); }
 function cookAtFire(f){ const n=pack.raw+pack.fish; if(!n) return; pack.cooked+=n; pack.raw=0; pack.fish=0; addSkill('firekeeping',0.5); flash('🍖 You cook '+n+' food over the fire. (+'+n+' cooked)'); chronicle('You cooked '+n+' food.'); updatePack(); }
-const DEPOSIT_KEYS=['wood','stone','flint','fiber','raw','fish','cooked','dried','driedFish','spoiled','hide','berries','millet','wheat','rice','gourd','beans','lotus','shrooms','herb','bamboo','chanterelle','shiitake','puffball','glowcap','morel','compost'];
+const DEPOSIT_KEYS=['wood','stone','flint','fiber','raw','fish','cooked','dried','driedFish','spoiled','hide','berries','millet','wheat','rice','gourd','beans','lotus','shrooms','herb','bamboo','chanterelle','shiitake','puffball','glowcap','morel','oyster','chicken','flyagaric','lionsmane','woodear','truffle','compost'];
 function giveToStore(){
   const parts=[]; let n=0;
   for(const k of DEPOSIT_KEYS){ if((pack[k]||0)>0){ store[k]=(store[k]||0)+pack[k]; parts.push(ITEM_NAME[k]+' x'+pack[k]); n+=pack[k]; pack[k]=0; } }
@@ -3005,7 +3138,7 @@ function toggleStore(){ storeOpen?closeStore():openStore(); }
 let invOpen=false;
 function renderInv(){
   let h='', any=0;
-  const groups=[['Materials',['wood','stone','flint','fiber','hide','compost']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
+  const groups=[['Materials',['wood','stone','flint','fiber','hide','compost']],['Food',['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle']],['Seeds',['seeds','wheatSeed','riceSeed','gourdSeed','beanSeed']]];
   for(const g of groups){
     let rows='';
     for(const k of g[1]){ const n=pack[k]||0; if(n<=0) continue; any++;
@@ -3064,7 +3197,7 @@ function eat(){
   if(dead) return;
   SFX.eat();
   if(V.hunger>=98){ flash('You are not hungry.'); return; }
-  const order=[['dried',32],['driedFish',26],['cooked',45],['morel',30],['chanterelle',22],['shiitake',20],['fish',22],['lotus',18],['shrooms',16],['rice',24],['wheat',22],['beans',18],['gourd',30],['millet',20],['puffball',12],['berries',14],['glowcap',8],['herb',12],['raw',26]];
+  const order=[['dried',32],['driedFish',26],['cooked',45],['truffle',30],['morel',30],['chicken',26],['chanterelle',22],['shiitake',20],['oyster',20],['lionsmane',18],['woodear',14],['fish',22],['lotus',18],['shrooms',16],['rice',24],['wheat',22],['beans',18],['gourd',30],['millet',20],['puffball',12],['berries',14],['glowcap',8],['herb',12],['raw',26]];
   for(const [k,v] of order){
     if(pack[k]>0){
       pack[k]--;
@@ -3076,6 +3209,11 @@ function eat(){
       else if(k==='morel'){ flash('🍄 You eat a morel (+'+v+' hunger) — smoky and rich.'); }
       else if(k==='chanterelle'){ V.hp=Math.min(100,V.hp+2); flash('🍄 You eat chanterelles (+'+v+' hunger, +2 health)'); }
       else if(k==='shiitake'){ flash('🍄 You eat shiitake (+'+v+' hunger)'); }
+      else if(k==='oyster'){ V.hp=Math.min(100,V.hp+2); flash('🦪 You eat oyster mushrooms (+'+v+' hunger, +2 health)'); }
+      else if(k==='chicken'){ V.hp=Math.min(100,V.hp+3); flash('🍗 You eat chicken of the woods — meaty and rich (+'+v+' hunger, +3 health)'); }
+      else if(k==='woodear'){ V.hp=Math.min(100,V.hp+2); flash('👂 You crunch the wood ear (+'+v+' hunger, +2 health)'); }
+      else if(k==='lionsmane'){ V.hp=Math.min(100,V.hp+10); ailments.fever=0; flash("🦁 You eat lion's mane (+"+v+" hunger, +10 health, fever cooled)"); }
+      else if(k==='truffle'){ V.hp=Math.min(100,V.hp+4); if(band.length){ const mb=band[Math.floor(Math.random()*band.length)]; mb.bond=(mb.bond||0)+3; flash('🌰 You share the truffle with '+mb.name+' (+'+v+' hunger, +4 health · '+mb.name+' bond +3)'); } else flash('🌰 You eat the truffle — earthy and rich (+'+v+' hunger, +4 health)'); }
       else if(k==='puffball'){ V.bladder=Math.min(100,V.bladder+4); flash('🍄 You eat the puffball (+'+v+' hunger)'); }
       else if(k==='glowcap'){ glowT=worldT+120; flash('💠 You eat the glowcap — the dark softens around you (+'+v+' hunger, night eyes for 2 min)'); }
       else if(k==='herb'){ V.hp=Math.min(100,V.hp+8); const cured=cureAilments(); flash('🌿 You chew the herbs (+'+v+' hunger, +8 health'+(cured?', ailments cured':'')+')'); }
@@ -3095,6 +3233,11 @@ function eat(){
     pack.deathcap--;
     if(Math.random()<0.7){ V.hp=Math.max(1,V.hp-22); V.bowel=Math.min(100,V.bowel+10); ailments.poison=Math.max(ailments.poison,90); flash('☠️ The death cap was poison! −22 health — food poisoning'); updatePack(); return; }
     V.hunger=Math.min(100,V.hunger+10); flash('🍄 The pale cap was safe (+10 hunger)'); updatePack(); return;
+  }
+  if(pack.flyagaric>0){
+    pack.flyagaric--;
+    if(Math.random()<0.55){ V.hp=Math.max(1,V.hp-14); V.bowel=Math.min(100,V.bowel+8); ailments.poison=Math.max(ailments.poison,75); ailments.fever=Math.max(ailments.fever,40); chronicle('You ate a fly agaric.'); flash('🔴 The red cap was a fly agaric! −14 health, fever — the trees seem to breathe',4200); updatePack(); return; }
+    V.hunger=Math.min(100,V.hunger+14); flash('🍄 The red cap was mild — you feel light-headed (+14 hunger)'); updatePack(); return;
   }
   if(pack.toadstool>0){
     pack.toadstool--;
@@ -3360,7 +3503,7 @@ function toggleMute(){
 
 /* ---------- player ---------- */
 const keys={};
-function uiBlocking(){ return craftOpen||storeOpen||invOpen||dead; }
+function uiBlocking(){ return craftOpen||storeOpen||invOpen||fungiOpen||dead; }
 function pushOut(x,z,r){
   for(const o of obstacles){
     if(o.tree&&!o.tree.alive) continue;
@@ -3439,7 +3582,7 @@ function ensureSpawnHut(){
 function newWorld(){
   worldT=0; gameT=START_T; day=1; prevNight=false; dead=false; deathCause=''; respawns=0;
   goalsDone=[]; paused=false; pauseEl.classList.add('hidden');
-  resetSkills(); resetBlueprints(); resetAilments(); freshReset(); wet=0; fishStock=1; eventT=55+Math.random()*40; lastSeason=seasonIdx(1);
+  resetSkills(); resetBlueprints(); fungiFound={}; if(fungiOpen) closeFungi(); resetAilments(); freshReset(); wet=0; fishStock=1; eventT=55+Math.random()*40; lastSeason=seasonIdx(1);
   clearRacks(); clearSnares(); clearComposts(); poiFound={}; for(const p of POIS) p.found=false;
   clearOtherTribes();
   V.hp=100; V.hunger=100; V.thirst=100; V.warmth=100; V.bladder=0; V.bowel=0; holdBladder=0; holdBowel=0; V.rest=100; V.greens=70;
@@ -3922,11 +4065,12 @@ addEventListener('keydown',e=>{
   /* Menus: Esc closes every menu, and the key that opened a menu closes it again.
      Chrome swallows Esc while the page is fullscreen and an open menu blocks movement,
      so without these a menu would trap the keyboard. */
-  if(e.code==='Escape'){ closeCraft(); closeStore(); closeInv(); closeGift(); return; }
+  if(e.code==='Escape'){ closeCraft(); closeStore(); closeInv(); closeGift(); closeFungi(); return; }
   if(craftOpen){ if(e.code==='KeyC'||e.code==='KeyE'||e.code==='KeyI') closeCraft(); return; }
   if(invOpen){ if(e.code==='KeyI'||e.code==='KeyE') closeInv(); return; }
   if(storeOpen){ if(e.code==='KeyE') closeStore(); return; }
   if(giftOpen){ if(e.code==='KeyE') closeGift(); return; }
+  if(fungiOpen){ if(e.code==='KeyG'||e.code==='KeyE') closeFungi(); return; }
   if(e.code==='KeyE'||e.key==='e'||e.key==='E') interact();
   else if(e.code==='KeyF') strike();
   else if(e.code==='KeyC') toggleCraft();
@@ -3938,6 +4082,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyX') toggleSit();
   else if(e.code==='KeyH') toggleFullscreen();
   else if(e.code==='KeyY') cycleCrop();
+  else if(e.code==='KeyG') toggleFungi();
   else if(e.code==='KeyM') toggleMute();
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.code)>=0) e.preventDefault();
 });
@@ -3992,6 +4137,7 @@ function toggleFullscreen(){
 $('btnFs').addEventListener('click',toggleFullscreen);
 document.addEventListener('fullscreenchange',()=>{ const b=$('btnFs'); if(b) b.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen'; if(document.fullscreenElement) lockKbd(); });
 $('craftClose').addEventListener('click',()=>closeCraft());
+$('fungiClose').addEventListener('click',()=>closeFungi());
 promptEl.addEventListener('click',()=>interact());
 craftEl.addEventListener('pointerdown',e=>{ if(e.target===craftEl) closeCraft(); });
 addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
@@ -4008,7 +4154,7 @@ function saveGame(){
       pack:Object.assign({},pack),store:Object.assign({},store),
       tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?{water:tools.skin.water,max:tools.skin.max}:null},
       respawns,goals:goalsDone.slice(),weather,muted:audioMuted,
-      fresh:{p:packFresh,s:storeFresh},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
+      fresh:{p:packFresh,s:storeFresh},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),fungi:Object.keys(fungiFound),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
       plots:plots.map(pl=>({x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),crop:pl.crop,plantedAt:pl.plantedAt,grow:+pl.grow.toFixed(3),growAt:+(pl.growAt||0).toFixed(2),ripe:pl.ripe,moist:+pl.moist.toFixed(2),left:pl.left||0,re:pl.re||0,fert:!!pl.fert})),
       fires:fires.map(f=>({x:+f.x.toFixed(2),z:+f.z.toFixed(2),fuel:+f.fuel.toFixed(1),home:!!f.home})),
       huts:huts.map(h=>({x:+h.x.toFixed(2),z:+h.z.toFixed(2),ry:+h.g.rotation.y.toFixed(3)})),
@@ -4041,6 +4187,7 @@ function loadGame(){
   ailments={poison:(d.ail&&d.ail.poison)||0,fever:(d.ail&&d.ail.fever)||0};
   resetSkills(); if(d.skills) for(const id in skills){ if(d.skills[id]){ skills[id].xp=d.skills[id].xp||0; skills[id].lvl=d.skills[id].lvl||0; } }
   blueprints={}; for(const b of (d.bp||[])) blueprints[b]=true;
+  fungiFound={}; for(const fk of (d.fungi||[])) fungiFound[fk]=true;
   poiFound={}; for(const id2 of (d.pois||[])) poiFound[id2]=true;
   wet=0; fishStock=1;
   sitting=false; dead=false; deathCause='';
@@ -4175,7 +4322,7 @@ window.__ancient={
   paused:()=>paused,
   goals:()=>({active:activeGoal(), done:goalsDone.slice(), list:GOALS.map(g=>g.t), progress:activeGoal()>=0?GOALS[activeGoal()].lbl():'all done'}),
   togglePause:(v)=>togglePause(v),
-  systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null}}),
+  systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),fungi:{found:Object.keys(fungiFound),total:fungiTotal()},pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null}}),
   setNeeds:(rest,greens)=>{ if(rest!=null)V.rest=rest; if(greens!=null)V.greens=greens; return true; },
   setAil:(p,f)=>{ ailments.poison=p||0; ailments.fever=f||0; return true; },
   learn:(id)=>discoverBP(id),

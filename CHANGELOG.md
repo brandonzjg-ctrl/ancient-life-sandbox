@@ -6,6 +6,23 @@ I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause �
 
 ## 2026-12-28
 
+### The fungus family — 6 new species, field guide, spores
+- New fungi, each with its own 3D model, habitat and effect:
+  - 🦪 **oyster mushrooms** (dead wood) +20 hunger, +2 health
+  - 🍗 **chicken of the woods** (dead wood) +26 hunger, +3 health
+  - 👂 **wood ear** (dead wood) +14 hunger, +2 health
+  - 🦁 **lion's mane** (dead wood) +18 hunger, +10 health, cools a fever
+  - 🔴 **fly agaric** (woods near trees) poison — −14 health, fever and visions
+  - 🌰 **truffle** (buried at tree roots, rare) +30 hunger, share it: a band member's bond +3
+- **Field guide (G)**: "The fungus family" — 15 species (new + existing) grouped in four families
+  (Amanitaceae, Agaricaceae & allies, Cantharellaceae & Tuberaceae, the wood-decay family); each entry shows
+  habitat and effect once recorded; unknown ones show as ???. Picking a fungus records it (flash + chronicle).
+  Saved with the game, reset on a new world.
+- **Spores spread**: 40% of fungus picks bring a nearby mushroom patch back to life ("a new patch pops up nearby"),
+  and the mushroom-bloom event now flushes every fungus kind, new ones included.
+- New items work everywhere food does: spoilage timers, camp store, gifting, inventory, pack chips.
+  G or Esc closes the guide; movement pauses while it is open.
+
 ### Esc no longer leaves fullscreen
 - Entering fullscreen (H or the Fullscreen button) now takes a Keyboard Lock (`navigator.keyboard.lock()`), so a tap of
   Esc goes to the game (closing Craft/Inventory/Store menus) instead of Chrome dropping out of fullscreen.
