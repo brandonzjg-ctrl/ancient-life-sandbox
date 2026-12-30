@@ -490,7 +490,7 @@ let pantsMold=0, moldDropT=0;  /* mold (rot) growing on the mess in the pants: 0
 let peeMold=0, peeDropT=0;     /* mildew growing on the wet patch of the pants: 0..1, and its own drop timer */
 const reliefMarks=[];
 const pack={wood:1,stone:0,flint:0,fiber:1,berries:2,raw:0,fish:0,cooked:0,hide:0,millet:0,wheat:0,rice:0,gourd:0,beans:0,lotus:0,shrooms:0,toadstool:0,herb:0,seeds:3,wheatSeed:2,riceSeed:2,gourdSeed:1,beanSeed:2};
-const tools={axe:0,spear:0,torch:0,skin:null};
+const tools={axe:0,spear:0,torch:0,skin:null,dur:{axe:100,spear:100,torch:100}};  /* dur: 0..100 condition — tools wear down with use */
 /* =========================================================================
    DEEP SYSTEMS — tiers, skills, blueprints, spoilage, ailments, seasons,
    wind & fire physics, night pressure, dynamic events, ecosystem,
@@ -499,6 +499,23 @@ const tools={axe:0,spear:0,torch:0,skin:null};
 /* ---------- tool tiers ---------- */
 const TIER_NAME={axe:['','Stone Axe','Flint Axe'],spear:['','Spear','Flint Spear'],torch:['','Torch']};
 function toolName(kind){ const t=tools[kind]|0; return (TIER_NAME[kind]&&TIER_NAME[kind][t])||kind; }
+function toolPct(kind){ return tools[kind]?Math.round(clamp(tools.dur[kind]===undefined?100:tools.dur[kind],0,100)):0; }
+/* every tool wears with use — at 0 a flint tool drops back to its stone tier, a stone tool is gone */
+function wearTool(kind,amt){
+  if(!tools[kind]) return;
+  tools.dur[kind]=(tools.dur[kind]===undefined?100:tools.dur[kind])-amt;
+  if(tools.dur[kind]>0) return;
+  const nm=toolName(kind).toLowerCase();
+  if(kind!=='torch'&&tools[kind]>=2){ tools[kind]=1; tools.dur[kind]=100;
+    flash(kind==='axe'?'🪓 The flint axe head shattered — you are left with a plain stone axe.':'🔱 The flint point snapped off — you are left with a plain spear.',4200);
+    chronicle('Your '+nm+' broke down to a stone one.');
+  } else {
+    tools[kind]=0; tools.dur[kind]=0;
+    flash(kind==='axe'?'🪓 Your stone axe broke — craft another at the workshop (C).':kind==='spear'?'🔱 Your spear snapped — craft another at the workshop (C).':'🕯️ Your torch burns out.',4200);
+    chronicle('Your '+nm+' broke.');
+  }
+  updatePack(); updateHUD();
+}
 
 /* ---------- skills ---------- */
 const SKILL_DEFS=[
@@ -876,8 +893,8 @@ function explorePoi(p){
 }
 
 const store={berries:4,wood:3,stone:2,flint:1,fiber:2,raw:0,fish:0,hide:0,millet:0};
-const ITEM_ICON={wood:'🪵',stone:'🪨',flint:'⚫',fiber:'🌿',berries:'🍒',raw:'🥩',fish:'🐟',cooked:'🍖',dried:'🥓',driedFish:'🍥',spoiled:'🤢',hide:'🟤',millet:'🌾',seeds:'🌱',bamboo:'🎋',lotus:'🪷',shrooms:'🍄',toadstool:'🍄‍🟫',herb:'🌿',wheat:'🌾',rice:'🌾',gourd:'🎃',beans:'🫘',wheatSeed:'🌱',riceSeed:'🌱',gourdSeed:'🌱',beanSeed:'🌱',chanterelle:'🍄',shiitake:'🍄',puffball:'⚪',glowcap:'💠',morel:'🍄',deathcap:'☠️',compost:'♻️',oyster:'🦪',chicken:'🍗',flyagaric:'🔴',lionsmane:'🦁',woodear:'👂',truffle:'🌰',crustlichen:'🧫',leaflichen:'🍃',beardlichen:'🪶',whiterot:'🕸️',brownrot:'🧱',fuzzyrot:'☁️',slimemold:'🟡',apple:'🍎',pear:'🍐',orange:'🍊',lemon:'🍋',peach:'🍑',apricot:'🍑',cherry:'🍒',kiwi:'🥝',mulberry:'🫐',banana:'🍌',avocado:'🥑',coconut:'🥥',walnut:'🥜',chestnut:'🌰',peanut:'🥜',mango:'🥭',grapes:'🍇',strawberry:'🍓',honeydew:'🍈',melon:'🍉',pineapple:'🍍',plum:'🟣',lettuce:'🥬',tomato:'🍅',almond:'🥜',lychee:'🍒',fig:'🍐',olive:'🫒',jujube:'🌰',pomegranate:'🍎',persimmon:'🍊',hazelnut:'🌰',porcini:'🍄',baybolete:'🍄',slipperyjack:'🍄',russula:'🍄',milkcap:'🍄',matsutake:'🍄',blewit:'🟣',amethyst:'🟪',hedgehog:'🦔',hornofplenty:'🎺',honeyfungus:'🍯',enoki:'🍄',teatree:'🍄',maitake:'🍂',earthstar:'⭐',earthball:'🥔',stinkhorn:'🦨',bamboofungus:'👗',coral:'🪸',cauliflower:'🥦',snowear:'❄️',witchesbutter:'🧈',orangepile:'🟠',shaggymane:'🖋️',inkcap:'🖊️',jackolantern:'🎃',falsemorel:'🧠',rollrim:'🌀',sulfurtuft:'💛',webcap:'🧶',magic:'🌈',turkeytail:'🦃',reishi:'🟥',dryadsaddle:'🐎',beefsteak:'🥩',panthercap:'🐆',butterfly:'🦋',moth:'🦋',honeybee:'🐝',bumblebee:'🐝',dragonfly:'🪰',grasshopper:'🦗',cricket:'🦗',cicada:'🦗',ant:'🐜',termite:'🐜',ladybird:'🐞',beetle:'🪲',stagbeetle:'🪲',caterpillar:'🐛',earthworm:'🪱',snail:'🐌',mantis:'🦗',stickinsect:'🐛',dungbeetle:'🪲',fly:'🪰',mosquito:'🦟',spider:'🕷️'};
-const ITEM_NAME={wood:'wood',stone:'stone',flint:'flint',fiber:'fiber',berries:'berries',raw:'raw meat',fish:'fish',cooked:'cooked food',dried:'dried meat',driedFish:'dried fish',spoiled:'spoiled food',hide:'hide',millet:'millet',seeds:'millet seeds',bamboo:'bamboo',lotus:'lotus root',shrooms:'mushrooms',toadstool:'toadstool',herb:'herbs',wheat:'wheat',rice:'rice',gourd:'gourd',beans:'beans',wheatSeed:'wheat seeds',riceSeed:'rice seeds',gourdSeed:'gourd seeds',beanSeed:'bean seeds',chanterelle:'chanterelle',shiitake:'shiitake',puffball:'puffball',glowcap:'glowcap',morel:'morel',deathcap:'death cap',compost:'compost',oyster:'oyster mushrooms',chicken:'chicken of the woods',flyagaric:'fly agaric',lionsmane:"lion's mane",woodear:'wood ear',truffle:'truffle',crustlichen:'crust lichen',leaflichen:'leaf lichen',beardlichen:'beard lichen',whiterot:'white rot',brownrot:'brown rot',fuzzyrot:'fuzzy rot',slimemold:'slime mould',apple:'apple',pear:'pear',orange:'orange',lemon:'lemon',peach:'peach',apricot:'apricot',cherry:'cherry',kiwi:'kiwi',mulberry:'mulberry',banana:'banana',avocado:'avocado',coconut:'coconut',walnut:'walnut',chestnut:'chestnut',peanut:'peanut',mango:'mango',grapes:'grapes',strawberry:'strawberry',honeydew:'honeydew melon',melon:'watermelon',pineapple:'pineapple',plum:'plum',lettuce:'lettuce',tomato:'tomato',almond:'almond',lychee:'lychee',fig:'fig',olive:'olive',jujube:'jujube',pomegranate:'pomegranate',persimmon:'persimmon',hazelnut:'hazelnut',porcini:'porcini',baybolete:'bay bolete',slipperyjack:'slippery jack',russula:'russula',milkcap:'saffron milk cap',matsutake:'matsutake',blewit:'blewit',amethyst:'amethyst deceiver',hedgehog:'hedgehog mushroom',hornofplenty:'horn of plenty',honeyfungus:'honey fungus',enoki:'enoki',teatree:'tea-tree mushroom',maitake:'maitake',earthstar:'earthstar',earthball:'earthball',stinkhorn:'stinkhorn',bamboofungus:'bamboo fungus',coral:'coral fungus',cauliflower:'cauliflower fungus',snowear:'snow ear',witchesbutter:"witches' butter",orangepile:'orange peel fungus',shaggymane:'shaggy mane',inkcap:'common inkcap',jackolantern:"jack-o'-lantern",falsemorel:'false morel',rollrim:'brown roll-rim',sulfurtuft:'sulfur tuft',webcap:'webcap',magic:'magic mushroom',turkeytail:'turkey tail',reishi:'reishi',dryadsaddle:"dryad's saddle",beefsteak:'beefsteak fungus',panthercap:'panther cap',butterfly:'butterfly',moth:'moth',honeybee:'honeybee',bumblebee:'bumblebee',dragonfly:'dragonfly',grasshopper:'grasshopper',cricket:'cricket',cicada:'cicada',ant:'ant',termite:'termite',ladybird:'ladybird',beetle:'beetle',stagbeetle:'stag beetle',caterpillar:'caterpillar',earthworm:'earthworm',snail:'snail',mantis:'praying mantis',stickinsect:'stick insect',dungbeetle:'dung beetle',fly:'fly',mosquito:'mosquito',spider:'spider'};
+const ITEM_ICON={wood:'🪵',stone:'🪨',flint:'⚫',fiber:'🌿',berries:'🍒',raw:'🥩',fish:'🐟',cooked:'🍖',dried:'🥓',driedFish:'🍥',spoiled:'🤢',hide:'🟤',axe:'🪓',spear:'🔱',torch:'🕯️',millet:'🌾',seeds:'🌱',bamboo:'🎋',lotus:'🪷',shrooms:'🍄',toadstool:'🍄‍🟫',herb:'🌿',wheat:'🌾',rice:'🌾',gourd:'🎃',beans:'🫘',wheatSeed:'🌱',riceSeed:'🌱',gourdSeed:'🌱',beanSeed:'🌱',chanterelle:'🍄',shiitake:'🍄',puffball:'⚪',glowcap:'💠',morel:'🍄',deathcap:'☠️',compost:'♻️',oyster:'🦪',chicken:'🍗',flyagaric:'🔴',lionsmane:'🦁',woodear:'👂',truffle:'🌰',crustlichen:'🧫',leaflichen:'🍃',beardlichen:'🪶',whiterot:'🕸️',brownrot:'🧱',fuzzyrot:'☁️',slimemold:'🟡',apple:'🍎',pear:'🍐',orange:'🍊',lemon:'🍋',peach:'🍑',apricot:'🍑',cherry:'🍒',kiwi:'🥝',mulberry:'🫐',banana:'🍌',avocado:'🥑',coconut:'🥥',walnut:'🥜',chestnut:'🌰',peanut:'🥜',mango:'🥭',grapes:'🍇',strawberry:'🍓',honeydew:'🍈',melon:'🍉',pineapple:'🍍',plum:'🟣',lettuce:'🥬',tomato:'🍅',almond:'🥜',lychee:'🍒',fig:'🍐',olive:'🫒',jujube:'🌰',pomegranate:'🍎',persimmon:'🍊',hazelnut:'🌰',porcini:'🍄',baybolete:'🍄',slipperyjack:'🍄',russula:'🍄',milkcap:'🍄',matsutake:'🍄',blewit:'🟣',amethyst:'🟪',hedgehog:'🦔',hornofplenty:'🎺',honeyfungus:'🍯',enoki:'🍄',teatree:'🍄',maitake:'🍂',earthstar:'⭐',earthball:'🥔',stinkhorn:'🦨',bamboofungus:'👗',coral:'🪸',cauliflower:'🥦',snowear:'❄️',witchesbutter:'🧈',orangepile:'🟠',shaggymane:'🖋️',inkcap:'🖊️',jackolantern:'🎃',falsemorel:'🧠',rollrim:'🌀',sulfurtuft:'💛',webcap:'🧶',magic:'🌈',turkeytail:'🦃',reishi:'🟥',dryadsaddle:'🐎',beefsteak:'🥩',panthercap:'🐆',butterfly:'🦋',moth:'🦋',honeybee:'🐝',bumblebee:'🐝',dragonfly:'🪰',grasshopper:'🦗',cricket:'🦗',cicada:'🦗',ant:'🐜',termite:'🐜',ladybird:'🐞',beetle:'🪲',stagbeetle:'🪲',caterpillar:'🐛',earthworm:'🪱',snail:'🐌',mantis:'🦗',stickinsect:'🐛',dungbeetle:'🪲',fly:'🪰',mosquito:'🦟',spider:'🕷️'};
+const ITEM_NAME={wood:'wood',stone:'stone',flint:'flint',fiber:'fiber',berries:'berries',raw:'raw meat',fish:'fish',cooked:'cooked food',dried:'dried meat',driedFish:'dried fish',spoiled:'spoiled food',hide:'hide',axe:'stone axe',spear:'spear',torch:'torch',millet:'millet',seeds:'millet seeds',bamboo:'bamboo',lotus:'lotus root',shrooms:'mushrooms',toadstool:'toadstool',herb:'herbs',wheat:'wheat',rice:'rice',gourd:'gourd',beans:'beans',wheatSeed:'wheat seeds',riceSeed:'rice seeds',gourdSeed:'gourd seeds',beanSeed:'bean seeds',chanterelle:'chanterelle',shiitake:'shiitake',puffball:'puffball',glowcap:'glowcap',morel:'morel',deathcap:'death cap',compost:'compost',oyster:'oyster mushrooms',chicken:'chicken of the woods',flyagaric:'fly agaric',lionsmane:"lion's mane",woodear:'wood ear',truffle:'truffle',crustlichen:'crust lichen',leaflichen:'leaf lichen',beardlichen:'beard lichen',whiterot:'white rot',brownrot:'brown rot',fuzzyrot:'fuzzy rot',slimemold:'slime mould',apple:'apple',pear:'pear',orange:'orange',lemon:'lemon',peach:'peach',apricot:'apricot',cherry:'cherry',kiwi:'kiwi',mulberry:'mulberry',banana:'banana',avocado:'avocado',coconut:'coconut',walnut:'walnut',chestnut:'chestnut',peanut:'peanut',mango:'mango',grapes:'grapes',strawberry:'strawberry',honeydew:'honeydew melon',melon:'watermelon',pineapple:'pineapple',plum:'plum',lettuce:'lettuce',tomato:'tomato',almond:'almond',lychee:'lychee',fig:'fig',olive:'olive',jujube:'jujube',pomegranate:'pomegranate',persimmon:'persimmon',hazelnut:'hazelnut',porcini:'porcini',baybolete:'bay bolete',slipperyjack:'slippery jack',russula:'russula',milkcap:'saffron milk cap',matsutake:'matsutake',blewit:'blewit',amethyst:'amethyst deceiver',hedgehog:'hedgehog mushroom',hornofplenty:'horn of plenty',honeyfungus:'honey fungus',enoki:'enoki',teatree:'tea-tree mushroom',maitake:'maitake',earthstar:'earthstar',earthball:'earthball',stinkhorn:'stinkhorn',bamboofungus:'bamboo fungus',coral:'coral fungus',cauliflower:'cauliflower fungus',snowear:'snow ear',witchesbutter:"witches' butter",orangepile:'orange peel fungus',shaggymane:'shaggy mane',inkcap:'common inkcap',jackolantern:"jack-o'-lantern",falsemorel:'false morel',rollrim:'brown roll-rim',sulfurtuft:'sulfur tuft',webcap:'webcap',magic:'magic mushroom',turkeytail:'turkey tail',reishi:'reishi',dryadsaddle:"dryad's saddle",beefsteak:'beefsteak fungus',panthercap:'panther cap',butterfly:'butterfly',moth:'moth',honeybee:'honeybee',bumblebee:'bumblebee',dragonfly:'dragonfly',grasshopper:'grasshopper',cricket:'cricket',cicada:'cicada',ant:'ant',termite:'termite',ladybird:'ladybird',beetle:'beetle',stagbeetle:'stag beetle',caterpillar:'caterpillar',earthworm:'earthworm',snail:'snail',mantis:'praying mantis',stickinsect:'stick insect',dungbeetle:'dung beetle',fly:'fly',mosquito:'mosquito',spider:'spider'};
 const isNight=()=>gameT<0.25||gameT>0.75;
 function dayOf(wt){ return Math.floor((START_T*DAY_LEN+wt-0.25*DAY_LEN)/DAY_LEN)+1; }
 function phaseName(){ const t=gameT; if(t<0.22) return 'Night'; if(t<0.29) return 'Dawn'; if(t<0.45) return 'Morning'; if(t<0.58) return 'Midday'; if(t<0.72) return 'Afternoon'; if(t<0.79) return 'Dusk'; return 'Night'; }
@@ -2979,6 +2996,7 @@ function addBandMember(d){
   scene.add(h.g); h.sit=true;
   const m={def:d,name:d.name,role:d.role,sub:d.sub||null,h,hp:24,x:d.x!==undefined?d.x:CAMP.x,z:d.z!==undefined?d.z:CAMP.z,yaw:0,moving:false,
     activity:'by the fire',task:null,carry:null,carryN:0,carryWood:0,carryHide:0,workT:0,down:0,att:0,attackT:0,idleSeed:i*1.7,giftT:0,bond:0,stay:false,rot:i,seat:i,
+    n:newNeeds(),tool:null,toolMesh:null,wet:0,relief:null,needT:0,toolAsk:0,holdU:0,holdS:0,warming:false,resting:false,
     child:isChild,growFrom:isChild?(d.growFrom!==undefined?d.growFrom:worldT):0,growAt:isChild?(d.growAt!==undefined?d.growAt:worldT+2*DAY_LEN):0};
   if(isChild){ const k=clamp((worldT-m.growFrom)/Math.max(1,m.growAt-m.growFrom),0,1); h.g.scale.setScalar(0.68+0.32*k); }
   const el=document.createElement('div'); el.className='tag'; el.innerHTML='<b>'+d.name+'</b> <small>'+memberRoleLabel(m)+'</small>'; tagsEl.appendChild(el); m.tagEl=el;
@@ -3151,7 +3169,7 @@ function villagerCraftFor(t){
   const opts=[];
   for(const id of ['hut','patch','store','fire','axe','spear','torch','skin']){
     const r=RECIPES.find(x=>x.id===id); if(!r) continue;
-    if((id==='axe'||id==='spear'||id==='torch'||id==='skin')&&(!t.mine||r.owned())) continue;   /* tools: only your own band, only what you lack */
+    if((id==='axe'||id==='spear'||id==='torch'||id==='skin')&&(!t.mine||(r.owned()&&(id==='skin'||(src[id]||0)>=2)))) continue;   /* tools: your band arms you first, then keeps up to two spares on the camp tool rack */
     if(!Object.keys(r.need).every(k=>(src[k]||0)>=r.need[k]+2)) continue;                        /* they keep two of each spare */
     opts.push(r);
   }
@@ -3159,9 +3177,15 @@ function villagerCraftFor(t){
   const r=opts[Math.floor(Math.random()*opts.length)], who=doers[Math.floor(Math.random()*doers.length)];
   if(r.id==='axe'||r.id==='spear'||r.id==='torch'||r.id==='skin'){
     for(const k in r.need) src[k]-=r.need[k];
-    r.make();
-    flash('🛠️ '+who.name+' crafted a '+r.name.toLowerCase()+' for you from the camp store.',4200);
-    chronicle('🛠️ '+who.name+' crafted a '+r.name.toLowerCase()+'.');
+    if(r.id!=='skin'&&r.owned()){
+      src[r.id]=(src[r.id]||0)+1;
+      flash('🛠️ '+who.name+' made a spare '+r.name.toLowerCase()+' for the camp tool rack.',4200);
+      chronicle('🛠️ '+who.name+' crafted a '+r.name.toLowerCase()+' for the camp tool rack.');
+    } else {
+      r.make();
+      flash('🛠️ '+who.name+' crafted a '+r.name.toLowerCase()+' for you from the camp store.',4200);
+      chronicle('🛠️ '+who.name+' crafted a '+r.name.toLowerCase()+'.');
+    }
     updatePack(); updateHUD(); saveGame();
     return r.id;
   }
@@ -3427,16 +3451,16 @@ function updateBirds(dt){
 }
 /* ---------- recipes ---------- */
 const RECIPES=[
-  {id:'axe',ic:'🪓',name:'Stone Axe',need:{wood:1,stone:2,fiber:1},desc:'Chop trees for wood — press F beside a tree.',owned:()=>tools.axe>=1,make(){tools.axe=1;}},
-  {id:'spear',ic:'🔱',name:'Spear',need:{wood:2,flint:1,fiber:1},desc:'Hunt deer and boar with F, or spear fish in the river.',owned:()=>tools.spear>=1,make(){tools.spear=1;}},
-  {id:'torch',ic:'🕯️',name:'Torch',need:{wood:1,fiber:1},desc:'Halves the cold at night and lights your way.',owned:()=>!!tools.torch,make(){tools.torch=1;}},
+  {id:'axe',ic:'🪓',name:'Stone Axe',need:{wood:1,stone:2,fiber:1},desc:'Chop trees for wood — press F beside a tree.',owned:()=>tools.axe>=1,make(){tools.axe=1;tools.dur.axe=100;}},
+  {id:'spear',ic:'🔱',name:'Spear',need:{wood:2,flint:1,fiber:1},desc:'Hunt deer and boar with F, or spear fish in the river.',owned:()=>tools.spear>=1,make(){tools.spear=1;tools.dur.spear=100;}},
+  {id:'torch',ic:'🕯️',name:'Torch',need:{wood:1,fiber:1},desc:'Halves the cold at night and lights your way.',owned:()=>!!tools.torch,make(){tools.torch=1;tools.dur.torch=100;}},
   {id:'skin',ic:'🫗',name:'Waterskin',need:{hide:2,fiber:1},desc:'Carries 3 sips of water. Fill at the river (E); sip with T.',owned:()=>!!tools.skin,make(){tools.skin={water:3,max:3};}},
   {id:'fire',ic:'🔥',name:'Campfire',need:{wood:3,stone:3},desc:'Set a second hearth before you — warmth and cooking.',make(){ placeFire(P.x+Math.sin(P.yaw)*2.4,P.z+Math.cos(P.yaw)*2.4,85); }},
   {id:'hut',ic:'🛖',name:'Hut',need:{wood:6,fiber:4,hide:2},desc:'Build a shelter near you. At night, sleep there (E) to reach dawn.',make(){ placeHut(P.x+Math.sin(P.yaw)*4.8,P.z+Math.cos(P.yaw)*4.8,P.yaw+Math.PI); }},
   {id:'patch',ic:'🌱',name:'Farm patch',need:{wood:2,fiber:2,stone:1},desc:'Till a new farm patch before you — it grows the crop selected with Y (press Y to change).',make(){ makePlot(P.x+Math.sin(P.yaw)*3.6,P.z+Math.cos(P.yaw)*3.6,selCrop); }},
   {id:'store',ic:'🧺',name:'Camp store',need:{wood:3,fiber:3},desc:'Build another camp store basket before you — a shared depot for the whole band.',make(){ addStore(P.x+Math.sin(P.yaw)*2.8,P.z+Math.cos(P.yaw)*2.8); }},
-  {id:'flintaxe',ic:'🪓',name:'Flint Axe',tier:2,upgrade:true,need:{flint:3,wood:1,fiber:1},bp:'knapping',req:()=>tools.axe>=1,reqTxt:'a Stone Axe first',desc:'A keener edge (tier II): each chop has a 40% chance of a second wood.',owned:()=>tools.axe>=2,make(){tools.axe=2;}},
-  {id:'flintspear',ic:'🔱',name:'Flint Spear',tier:2,upgrade:true,need:{flint:2,wood:2,fiber:1},bp:'knapping',req:()=>tools.spear>=1,reqTxt:'a Spear first',desc:'A sleeker point (tier II): +1 damage on every thrust.',owned:()=>tools.spear>=2,make(){tools.spear=2;}},
+  {id:'flintaxe',ic:'🪓',name:'Flint Axe',tier:2,upgrade:true,need:{flint:3,wood:1,fiber:1},bp:'knapping',req:()=>tools.axe>=1,reqTxt:'a Stone Axe first',desc:'A keener edge (tier II): each chop has a 40% chance of a second wood.',owned:()=>tools.axe>=2,make(){tools.axe=2;tools.dur.axe=100;}},
+  {id:'flintspear',ic:'🔱',name:'Flint Spear',tier:2,upgrade:true,need:{flint:2,wood:2,fiber:1},bp:'knapping',req:()=>tools.spear>=1,reqTxt:'a Spear first',desc:'A sleeker point (tier II): +1 damage on every thrust.',owned:()=>tools.spear>=2,make(){tools.spear=2;tools.dur.spear=100;}},
   {id:'bigskin',ic:'🫗',name:'Big Waterskin',tier:2,upgrade:true,need:{hide:3,fiber:2},bp:'tanning',req:()=>!!tools.skin,reqTxt:'a Waterskin first',desc:'Holds 5 sips of water instead of 3.',owned:()=>!!tools.skin&&tools.skin.max>=5,make(){tools.skin={water:5,max:5};}},
   {id:'compost',ic:'♻️',name:'Compost Heap',tier:2,need:{spoiled:4,wood:1},bp:'compost',desc:'A stone-ringed heap of spoiled food: it rots into compost — work 1 compost into a farm plot for 35% faster growth and +2 at harvest.',make(){ placeCompost(P.x+Math.sin(P.yaw)*2.6,P.z+Math.cos(P.yaw)*2.6,0,0); }},
   {id:'rack',ic:'🪜',name:'Drying Rack',tier:2,need:{wood:4,fiber:3},bp:'drying',desc:'Hang raw meat and fish to dry — dried food keeps for days.',make(){ placeRack(P.x+Math.sin(P.yaw)*2.6,P.z+Math.cos(P.yaw)*2.6,0,P.yaw); }},
@@ -3540,12 +3564,12 @@ function updateHUD(){
   $('b-bladder').style.width=clamp(V.bladder,0,100).toFixed(1)+'%'; $('vr-bladder').classList.toggle('low',V.bladder>=80); $('vr-bladder').classList.toggle('crit',V.bladder>=97);
   $('b-bowel').style.width=clamp(V.bowel,0,100).toFixed(1)+'%'; $('vr-bowel').classList.toggle('low',V.bowel>=80); $('vr-bowel').classList.toggle('crit',V.bowel>=97);
   const tl=[];
-  if(tools.axe) tl.push(toolName('axe').toLowerCase()); if(tools.spear) tl.push(toolName('spear').toLowerCase()); if(tools.torch) tl.push('torch'); if(tools.skin) tl.push('waterskin '+tools.skin.water+'/'+tools.skin.max);
+  if(tools.axe) tl.push(toolName('axe').toLowerCase()+' '+toolPct('axe')+'%'); if(tools.spear) tl.push(toolName('spear').toLowerCase()+' '+toolPct('spear')+'%'); if(tools.torch) tl.push('torch '+toolPct('torch')+'%'); if(tools.skin) tl.push('waterskin '+tools.skin.water+'/'+tools.skin.max);
   toolsEl.textContent=tl.length?tl.join('  '):'No tools yet — press C to craft';
   let alive=0, html='';
   for(const m of band){
     const ok=m.down<=0; if(ok) alive++;
-    html+='<div class="brow'+(ok?'':' down')+'"><span class="bdot"></span><b>'+m.name+'</b> <span class="brole">'+(m.role==='Child'?'Your child':m.role)+(m.bond>0?' bond '+m.bond:'')+'</span> <span class="bact">— '+(m.down>0?'down — resting ('+Math.ceil(m.down)+'s)':m.activity)+'</span></div>';
+    html+='<div class="brow'+(ok?'':' down')+'"><span class="bdot"></span><b>'+m.name+'</b> <span class="brole">'+(m.role==='Child'?'Your child':m.role)+(m.bond>0?' bond '+m.bond:'')+'</span> <span class="bact">— '+(m.down>0?'down — resting ('+Math.ceil(m.down)+'s)':m.activity)+memberNeedFlags(m)+'</span></div>';
   }
   bandlistEl.innerHTML=html; bandcountEl.textContent=alive+'/'+band.length;
   updateAlerts(); updateGoalsUI();
@@ -3887,7 +3911,7 @@ function renderInv(){
       rows+='<div class="rrow"><div class="rmain"><div class="rname">'+(ITEM_NAME[k]||k)+' <span class="muted">×'+n+'</span>'+(SHELF[k]?' <span class="muted">· '+freshTxt(freshOf(packFresh,k))+' · keeps ~'+SHELF[k].toFixed(1)+' d</span>':'')+'</div></div></div>'; }
     if(rows) h+='<div class="eyebrow" style="margin-top:8px">'+g[0]+'</div>'+rows;
   }
-  const tl=[]; if(tools.axe) tl.push(toolName('axe').toLowerCase()); if(tools.spear) tl.push(toolName('spear').toLowerCase()); if(tools.torch) tl.push('torch'); if(tools.skin) tl.push('waterskin ('+tools.skin.water+'/'+tools.skin.max+' sips)');
+  const tl=[]; if(tools.axe) tl.push(toolName('axe').toLowerCase()+' ('+toolPct('axe')+'% condition)'); if(tools.spear) tl.push(toolName('spear').toLowerCase()+' ('+toolPct('spear')+'% condition)'); if(tools.torch) tl.push('torch ('+toolPct('torch')+'% left)'); if(tools.skin) tl.push('waterskin ('+tools.skin.water+'/'+tools.skin.max+' sips)');
   h+='<div class="eyebrow" style="margin-top:10px">Tools</div>'+(tl.length?'<div class="rrow"><div class="rmain"><div class="rname">'+tl.join(' · ')+'</div></div></div>':'<div class="muted" style="padding:6px 0">No tools yet — craft them at the workshop (C).</div>');
   let sh2=''; for(const s of SKILL_DEFS){ const st=skills[s.id]||{xp:0,lvl:0}; const prev=st.lvl?SKILL_XP[st.lvl-1]:0, next=st.lvl>=SKILL_XP.length?st.xp:SKILL_XP[st.lvl]; const pct=st.lvl>=SKILL_XP.length?100:Math.round(100*(st.xp-prev)/Math.max(1,next-prev));
     sh2+='<div class="skrow"><span class="skname">'+s.name+'</span><div class="skbar"><i style="width:'+clamp(pct,0,100)+'%"></i></div><span class="sklv">Lv '+st.lvl+'</span></div>'; }
@@ -3908,9 +3932,18 @@ function renderStore(){
   for(const k of DEPOSIT_KEYS){ const n=pack[k]||0; if(n<=0) continue;
     h+='<div class="rrow"><div class="rmain"><div class="rname">'+ITEM_NAME[k]+' ×'+n+'</div></div><button class="btn craftbtn" data-a="give1" data-k="'+k+'">Give 1</button><button class="btn craftbtn" data-a="giveall" data-k="'+k+'">All</button></div>';
   }
+  const gt=['axe','spear','torch'].filter(k=>tools[k]);
+  if(gt.length){ h+='<div class="eyebrow" style="margin-top:8px">Tools for the camp</div>';
+    for(const k of gt) h+='<div class="rrow"><div class="rmain"><div class="rname">'+ITEM_NAME[k]+' <span class="muted">· '+toolPct(k)+'% condition</span></div></div><button class="btn craftbtn" data-a="givetool" data-k="'+k+'">Give</button></div>';
+  }
   storePackEl.innerHTML=h||'<div class="muted" style="padding:8px 0">Your pack has nothing to give.</div>';
   h='';
   for(const k of Object.keys(curStore)){ const n=curStore[k]; if(n<=0) continue;
+    const isTool=(k==='axe'||k==='spear'||k==='torch');
+    if(isTool){
+      if(curStore===store) h+='<div class="rrow"><div class="rmain"><div class="rname">'+ITEM_NAME[k]+' ×'+n+' <span class="muted">· the camp tool rack</span></div></div><button class="btn craftbtn" data-a="taketool" data-k="'+k+'">Take</button></div>';
+      continue;
+    }
     h+='<div class="rrow"><div class="rmain"><div class="rname">'+(ITEM_NAME[k]||k)+' ×'+n+(SHELF[k]&&curStore===store?' <span class="muted">· '+freshTxt(freshOf(storeFresh,k))+'</span>':'')+'</div></div><button class="btn craftbtn" data-a="take1" data-k="'+k+'">Take 1</button><button class="btn craftbtn" data-a="takeall" data-k="'+k+'">All</button></div>';
   }
   storeShelfEl.innerHTML=h||'<div class="muted" style="padding:8px 0">The store is empty — the band fills it through the day.</div>';
@@ -3924,6 +3957,8 @@ storeEl.addEventListener('click',e=>{
   else if(a==='giveall'){ const n=pack[k]||0; if(n>0){ pack[k]=0; curStore[k]=(curStore[k]||0)+n; updatePack(); renderStore(); } }
   else if(a==='take1') transferFromStore(k,1);
   else if(a==='takeall'){ const n=curStore[k]||0; if(n>0){ curStore[k]=0; pack[k]=(pack[k]||0)+n; updatePack(); renderStore(); } }
+  else if(a==='givetool'){ if(tools[k]){ const nm=toolName(k).toLowerCase(); tools[k]=0; tools.dur[k]=0; curStore[k]=(curStore[k]||0)+1; flash('🧺 You give your '+nm+' to the camp store'+(k==='axe'?' — the gatherers will put it to work.':k==='spear'?' — the hunters will put it to work.':' — it will feed the fire.')+'.'); updatePack(); updateHUD(); renderStore(); } }
+  else if(a==='taketool'){ if(curStore!==store){ flash('Only your own camp store has a tool rack.'); return; } if(tools[k]){ flash('You already carry a '+ITEM_NAME[k]+'.'); return; } if((curStore[k]||0)>0){ curStore[k]--; tools[k]=1; tools.dur[k]=100; flash('You take the '+ITEM_NAME[k]+' from the camp tool rack.'); updatePack(); updateHUD(); renderStore(); } }
 });
 $('storeClose').addEventListener('click',closeStore);
 
@@ -3975,12 +4010,15 @@ const MUSH_POISON=[
  {k:'jackolantern',p:0.7,hp:8,poison:55,msg:"🤢 The jack-o'-lantern was poison! −8 health — cramping"},
  {k:'earthball',p:0.8,hp:10,poison:65,msg:'🤢 The earthball was poison (not a puffball)! −10 health'}
 ];
+/* every food's hunger value — the same table feeds you and the band */
+const EAT_ORDER=[['dried',32],['driedFish',26],['cooked',45],['avocado',25],['banana',22],['coconut',20],['apple',18],['pear',17],['peach',16],['apricot',16],['chestnut',16],['orange',14],['walnut',14],['peanut',12],['kiwi',12],['lemon',10],['cherry',10],['mulberry',10],['honeydew',24],['melon',22],['mango',20],['pineapple',18],['persimmon',18],['plum',16],['fig',16],['jujube',16],['pomegranate',16],['grapes',14],['tomato',14],['almond',14],['lychee',14],['strawberry',12],['olive',12],['hazelnut',12],['lettuce',10],['truffle',30],['matsutake',30],['porcini',26],['maitake',24],['baybolete',20],['hedgehog',20],['cauliflower',20],['blewit',18],['hornofplenty',18],['teatree',18],['dryadsaddle',18],['slipperyjack',16],['milkcap',16],['honeyfungus',16],['bamboofungus',16],['beefsteak',16],['russula',14],['enoki',14],['coral',14],['shaggymane',14],['inkcap',12],['snowear',12],['amethyst',10],['witchesbutter',8],['orangepile',6],['turkeytail',6],['magic',6],['reishi',4],['earthstar',4],['stinkhorn',4],['morel',30],['chicken',26],['chanterelle',22],['shiitake',20],['oyster',20],['lionsmane',18],['woodear',14],['fish',22],['lotus',18],['shrooms',16],['rice',24],['wheat',22],['beans',18],['gourd',30],['millet',20],['puffball',12],['berries',14],['glowcap',8],['beardlichen',8],['leaflichen',8],['crustlichen',6],['herb',12],['butterfly',2],['moth',2],['honeybee',4],['bumblebee',4],['dragonfly',6],['grasshopper',6],['cricket',6],['cicada',8],['ant',3],['termite',4],['ladybird',2],['beetle',6],['stagbeetle',6],['caterpillar',5],['earthworm',4],['snail',6],['mantis',5],['stickinsect',4],['dungbeetle',4],['fly',2],['mosquito',1],['spider',3],['raw',26]];
+const FOOD_VAL={}; for(const [k,v] of EAT_ORDER) FOOD_VAL[k]=v;
+FOOD_VAL.spoiled=14; FOOD_VAL.deathcap=10; FOOD_VAL.flyagaric=14; FOOD_VAL.toadstool=10;
 function eat(){
   if(dead) return;
   SFX.eat();
   if(V.hunger>=98){ flash('You are not hungry.'); return; }
-  const order=[['dried',32],['driedFish',26],['cooked',45],['avocado',25],['banana',22],['coconut',20],['apple',18],['pear',17],['peach',16],['apricot',16],['chestnut',16],['orange',14],['walnut',14],['peanut',12],['kiwi',12],['lemon',10],['cherry',10],['mulberry',10],['honeydew',24],['melon',22],['mango',20],['pineapple',18],['persimmon',18],['plum',16],['fig',16],['jujube',16],['pomegranate',16],['grapes',14],['tomato',14],['almond',14],['lychee',14],['strawberry',12],['olive',12],['hazelnut',12],['lettuce',10],['truffle',30],['matsutake',30],['porcini',26],['maitake',24],['baybolete',20],['hedgehog',20],['cauliflower',20],['blewit',18],['hornofplenty',18],['teatree',18],['dryadsaddle',18],['slipperyjack',16],['milkcap',16],['honeyfungus',16],['bamboofungus',16],['beefsteak',16],['russula',14],['enoki',14],['coral',14],['shaggymane',14],['inkcap',12],['snowear',12],['amethyst',10],['witchesbutter',8],['orangepile',6],['turkeytail',6],['magic',6],['reishi',4],['earthstar',4],['stinkhorn',4],['morel',30],['chicken',26],['chanterelle',22],['shiitake',20],['oyster',20],['lionsmane',18],['woodear',14],['fish',22],['lotus',18],['shrooms',16],['rice',24],['wheat',22],['beans',18],['gourd',30],['millet',20],['puffball',12],['berries',14],['glowcap',8],['beardlichen',8],['leaflichen',8],['crustlichen',6],['herb',12],['butterfly',2],['moth',2],['honeybee',4],['bumblebee',4],['dragonfly',6],['grasshopper',6],['cricket',6],['cicada',8],['ant',3],['termite',4],['ladybird',2],['beetle',6],['stagbeetle',6],['caterpillar',5],['earthworm',4],['snail',6],['mantis',5],['stickinsect',4],['dungbeetle',4],['fly',2],['mosquito',1],['spider',3],['raw',26]];
-  for(const [k,v] of order){
+  for(const [k,v] of EAT_ORDER){
     if(pack[k]>0){
       pack[k]--;
       V.hunger=Math.min(100,V.hunger+v); V.greens=Math.min(100,V.greens+(GREENS[k]||0));
@@ -4050,8 +4088,10 @@ function drink(){
 }
 
 /* ---------- pee & poop ---------- */
-function spawnReliefMark(kind){
-  const fx=P.x+Math.sin(P.yaw)*0.55, fz=P.z+Math.cos(P.yaw)*0.55, gy=groundH(fx,fz);
+function spawnReliefMark(kind,px,pz){
+  let fx,fz;
+  if(px!==undefined){ fx=px; fz=pz; } else { fx=P.x+Math.sin(P.yaw)*0.55; fz=P.z+Math.cos(P.yaw)*0.55; }
+  const gy=groundH(fx,fz);
   let meshes=[], fuzz=[];
   if(kind==='urine'){
     const m=new THREE.Mesh(new THREE.CircleGeometry(0.5,14), new THREE.MeshBasicMaterial({color:0xd8c84a,transparent:true,opacity:0.55,depthWrite:false}));
@@ -4121,9 +4161,10 @@ function strike(){
     let best=null,bd=3.1;
     for(const t of trees){ if(!t.alive) continue; const d=Math.hypot(t.x-P.x,t.z-P.z); if(d<bd){bd=d;best=t;} }
     if(best){
-      SFX.chop(); let got=1; if(tools.axe>=2&&Math.random()<0.4) got++; best.woodLeft-=got; if(best.woodLeft<0) best.woodLeft=0; pack.wood+=got; addSkill('foraging',0.3);
+      SFX.chop(); const tier=tools.axe; let got=1; if(tools.axe>=2&&Math.random()<0.4) got++; best.woodLeft-=got; if(best.woodLeft<0) best.woodLeft=0; pack.wood+=got; addSkill('foraging',0.3);
       if(best.woodLeft<=0){ best.alive=false; best.hide(); best.regrowAt=worldT+150*seasonFx().bush; SFX.fall(); flash('🪓 The tree falls with a crash · +'+got+' wood — a new tree takes root in time'); }
       else flash('🪓 Chop! +'+got+' wood ('+best.woodLeft+' more in the '+best.type+')');
+      wearTool('axe',tier>=2?1.5:2.2);
       updatePack(); return;
     }
   }
@@ -4131,6 +4172,7 @@ function strike(){
     if(heightAt(P.x,P.z)<0.05||waterNear()){
       if(Math.random()<0.55*Math.max(0.15,fishStock)){ pack.fish++; fishStock=Math.max(0.12,fishStock-0.085); addSkill('hunting',0.5); SFX.splash(); flash('🐟 Speared a fish! +1 fish'); chronicle('You speared a fish.'); updatePack(); }
       else flash('You jab at the water — the fish darts away.'+(fishStock<0.5?' (the river here is fished out for now)':''));
+      wearTool('spear',tools.spear>=2?2.2:3);
       return;
     }
     let best=null,bd=3.2;
@@ -4139,7 +4181,7 @@ function strike(){
     for(const a of rabbits){ if(!a.alive) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
     for(const a of foxes){ if(!a.alive) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
     for(const a of wolves){ if(!a.alive) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
-    if(best){ hurtAnimal(best,2+(tools.spear>=2?1:0),P); return; }
+    if(best){ const dmg=2+(tools.spear>=2?1:0); hurtAnimal(best,dmg,P); wearTool('spear',tools.spear>=2?2.2:3); return; }
     flash('You thrust your spear at empty air.');
     return;
   }
@@ -4431,7 +4473,7 @@ function newWorld(){
   Object.assign(pack,{wood:1,fiber:1,berries:2,seeds:3,wheatSeed:2,riceSeed:2,gourdSeed:1,beanSeed:2});
   for(const k in store) store[k]=0;
   Object.assign(store,{berries:4,wood:3,stone:2,flint:1,fiber:2});
-  tools.axe=0; tools.spear=0; tools.torch=0; tools.skin=null;
+  tools.axe=0; tools.spear=0; tools.torch=0; tools.skin=null; tools.dur.axe=100; tools.dur.spear=100; tools.dur.torch=100;
   for(const pl of plots){ pl.plantedAt=-1; pl.grow=0; pl.ripe=false; pl.moist=1; pl.left=0; pl.re=0; pl.fert=false; refreshPlot(pl); }
   weather='clear'; weatherTimer=40+Math.random()*40;
   ensureSpawnHut();
@@ -4440,7 +4482,8 @@ function newWorld(){
   for(let i=band.length-1;i>=0;i--){ const m=band[i]; if(!BAND_DEFS.some(b=>b.name===m.name)){ scene.remove(m.h.g); if(m.tagEl&&m.tagEl.parentNode) m.tagEl.parentNode.removeChild(m.tagEl); band.splice(i,1); } }
   band.forEach((m,i)=>{ const d=BAND_DEFS.find(b=>b.name===m.name)||BAND_DEFS[i]; m.def=d; m.role=d.role; m.sub=d.sub||null; m.child=d.role==='Child'; m.bond=0; m.stay=false;
     if(m.child){ m.growFrom=worldT; m.growAt=worldT+2*DAY_LEN; m.h.g.scale.setScalar(0.68); } else m.h.g.scale.setScalar(1); setMemberTag(m);
-    m.down=0; m.hp=24; m.task=null; m.carry=null; m.carryN=0; m.carryWood=0; m.carryHide=0; m.h.sit=true; m.h.g.rotation.set(0,0,0); m.activity='gathered around you'; });
+    m.down=0; m.hp=MHP; m.task=null; m.carry=null; m.carryN=0; m.carryWood=0; m.carryHide=0; m.h.sit=true; m.h.g.rotation.set(0,0,0); m.activity='gathered around you';
+    m.n=newNeeds(); m.relief=null; m.wet=0; m.toolAsk=0; m.warming=false; m.resting=false; m.holdU=m.holdS=0; m.needT=0; m.tool=null; if(m.toolMesh){ m.h.armR.remove(m.toolMesh); m.toolMesh=null; } });
   placeBandAtFire(); regroupT=4;
   restockAnimals();
   HOME_FIRE.fuel=110;
@@ -4460,7 +4503,9 @@ function respawn(){
   P.x=START.x; P.z=START.z; P.yaw=Math.atan2(CAMP.x-P.x,CAMP.z-P.z); P.attackT=0; P.phase=0; P.y=groundH(P.x,P.z);
   camYaw=P.yaw+Math.PI; camPitch=0.26; camDist=11.2;
   band.forEach((m,i)=>{
-    m.down=0; m.hp=24; m.task=null; m.carry=null; m.carryN=0; m.carryWood=0; m.carryHide=0; m.att=0; m.attackT=0; m.workT=0;
+    m.down=0; m.hp=MHP; m.task=null; m.carry=null; m.carryN=0; m.carryWood=0; m.carryHide=0; m.att=0; m.attackT=0; m.workT=0;
+    if(m.n){ m.n.hunger=Math.max(m.n.hunger,55); m.n.thirst=Math.max(m.n.thirst,55); m.n.warmth=Math.max(m.n.warmth,85); m.n.rest=Math.max(m.n.rest,60); m.n.greens=Math.max(m.n.greens,45); m.n.poison=0; m.n.fever=0; }
+    m.relief=null; m.wet=Math.min(m.wet||0,15); m.holdU=0; m.holdS=0; m.warming=false; m.resting=false;
     m.h.sit=true; m.activity='gathered around you';
     const a=bandSeatAngle(i);
     m.x=HOME_FIRE.x+Math.cos(a)*2.55; m.z=HOME_FIRE.z+Math.sin(a)*2.55; m.yaw=Math.atan2(HOME_FIRE.x-m.x,HOME_FIRE.z-m.z);
@@ -4488,6 +4533,7 @@ function updateVitals(dt){
   if(wet>60&&!wetWarned){ wetWarned=true; flash('🌧️ You are soaked through — dry off by a fire before the cold sets in.',4200); }
   if(wet<30) wetWarned=false;
   const torchK=tools.torch?(tools.torch>=2?0.4:0.5):1;
+  if(tools.torch&&night) wearTool('torch',dt*0.5);   /* a torch burns for about two nights of light */
   if(nearFire) V.warmth=Math.min(100,V.warmth+(sitting?9:7)*dt);
   else if(night) V.warmth=Math.max(0,V.warmth-1.35*dt*torchK*(1+0.22*windStr)*(wet>40?1.35:1)*fx.cold);
   else V.warmth=Math.min(100,V.warmth+2.4*dt*(wet>40?0.6:1)*(seasonIdx()===3?0.5:1));
@@ -4607,6 +4653,7 @@ function applyMember(m,dt){
   else if(!h.sit&&!m.moving){ h.armL.rotation.x+=Math.sin(worldT*1.4+m.idleSeed)*0.04; h.armR.rotation.x+=Math.sin(worldT*1.4+m.idleSeed+1)*0.04; }
 }
 function nearestBush(m){ let best=null,bd=38; for(const b of bushes){ if(b.berries<=0) continue; const d=D(b.x,b.z,m.x,m.z); if(d<bd){bd=d;best=b;} } return best; }
+function nearestTree(m){ let best=null,bd=34; for(const t of trees){ if(!t.alive||t.woodLeft<=0) continue; if(D(t.x,t.z,HOME_FIRE.x,HOME_FIRE.z)<7) continue; if(band.some(o=>o!==m&&o.task&&o.task.ref===t)) continue; const d=D(t.x,t.z,m.x,m.z); if(d<bd){bd=d;best=t;} } return best; }
 function nextNodeTask(m){
   const kinds=['reed','deadwood','stone','flint'];
   for(let k=0;k<4;k++){
@@ -4640,10 +4687,14 @@ function updateBand(dt){
       m.down-=dt; m.activity='down — resting';
       const gy=groundH(m.x,m.z);
       m.h.g.position.set(m.x,gy+0.28,m.z); m.h.g.rotation.set(-Math.PI/2,m.yaw,0);
-      if(m.down<=0){ m.down=0; m.hp=24; m.x=CAMP.x+(i-2.5)*1.1; m.z=CAMP.z+3.8; m.h.g.rotation.set(0,0,0); m.h.sit=true; m.activity='back on their feet'; }
+      if(m.down<=0){ m.down=0; m.hp=MHP; m.x=CAMP.x+(i-2.5)*1.1; m.z=CAMP.z+3.8; m.h.g.rotation.set(0,0,0); m.h.sit=true; m.activity='back on their feet'; memberRecover(m); }
       continue;
     }
+    /* everyone in the band lives by the same rules you do */
+    tickMemberNeeds(m,dt);
+    if(m.down>0){ const gy=groundH(m.x,m.z); m.h.g.position.set(m.x,gy+0.28,m.z); m.h.g.rotation.set(-Math.PI/2,m.yaw,0); continue; }
     if(regroupT>0){ goSit(m,i,dt,HOME_FIRE,2.6); m.activity='gathered around you'; applyMember(m,dt); continue; }
+    if(memberNeedErrand(m,i,dt,night)) continue;
     /* ---- defend the player from predators ---- */
     if(m.role!=='Child'&&!dead){
       let threat=null, td3=11;
@@ -4652,7 +4703,7 @@ function updateBand(dt){
       if(threat&&D(m.x,m.z,threat.x,threat.z)<30){
         const d0=D(threat.x,threat.z,m.x,m.z), kn=threat.kind==='boar'?'boar':'wolf';
         if(d0>1.9){ walk(m,threat.x,threat.z,4.6,dt,1.7); m.activity='rushing to help you!'; }
-        else { m.yaw=Math.atan2(threat.x-m.x,threat.z-m.z); m.activity='fighting the '+kn+'!'; m.att-=dt; if(m.att<=0){ m.att=1.0; m.attackT=0.22; hurtAnimal(threat,m.role==='Hunter'?2:1,m); } }
+        else { m.yaw=Math.atan2(threat.x-m.x,threat.z-m.z); m.activity='fighting the '+kn+'!'; m.att-=dt; if(m.att<=0){ m.att=1.0; m.attackT=0.22; const spear=m.tool&&m.tool.k==='spear'; if(spear) memberWearTool(m,4); hurtAnimal(threat,spear?2:1,m); } }
         applyMember(m,dt); continue;
       }
     }
@@ -4667,6 +4718,11 @@ function updateBand(dt){
       if(f.fuel<46&&store.wood>0){
         m.activity='taking wood from the pile'; walk(m,WOODPILE.x-0.9,WOODPILE.z+0.3,2.6,dt,0.95);
         if(D(m.x,m.z,WOODPILE.x,WOODPILE.z)<2.3){ m.workT=(m.workT||0)+dt; if(m.workT>0.85){ m.workT=0; store.wood-=1; m.carryWood=1; } }
+        applyMember(m,dt); continue;
+      }
+      if(f.fuel<46&&!(store.wood>0)&&(store.torch||0)>0){
+        m.activity='taking a torch from the camp store'; walk(m,STORE.x+1.4,STORE.z+1.4,2.6,dt,0.95);
+        if(D(m.x,m.z,STORE.x,STORE.z)<2.4){ m.workT=(m.workT||0)+dt; if(m.workT>0.85){ m.workT=0; store.torch-=1; f.fuel=Math.min(130,f.fuel+24); flash('🔥 '+m.name+' burns a torch from the camp store in the fire.',3400); if(storeOpen) renderStore(); } }
         applyMember(m,dt); continue;
       }
       goSit(m,i,dt,f,2.45);
@@ -4684,6 +4740,7 @@ function updateBand(dt){
       }
       if(!m.task){
         if(m.sub==='berry'){ const b=nearestBush(m); if(b) m.task={type:'bush',ref:b}; }
+        else if(m.tool&&m.tool.k==='axe'&&((m.gatherN||0)%3)!==2){ const tr=nearestTree(m); if(tr) m.task={type:'tree',ref:tr}; else m.task=nextNodeTask(m); }
         else m.task=nextNodeTask(m);
         if(!m.task){
           if(!m.wander||(m.wanderT=(m.wanderT||0)-dt)<=0){ const t=Math.floor(worldT); m.wander={x:CAMP.x+(hash(i,t,1)-0.5)*18,z:CAMP.z+(hash(i,t,2)-0.5)*18}; m.wanderT=2.5+hash(i,t,3)*3; }
@@ -4698,11 +4755,20 @@ function updateBand(dt){
         walk(m,b.x+0.95,b.z+0.1,2.9,dt,0.4);
         if(D(m.x,m.z,b.x,b.z)<1.7){ m.activity='picking berries'; m.workT=(m.workT||0)+dt; if(m.workT>1.0){ m.workT=0; const n=Math.min(2,b.berries); b.berries-=n; b.regrowAt=worldT+35; refreshBush(b); m.carry='berries'; m.carryN=n; m.task=null; } }
         else m.activity='walking to the berry bushes';
+      } else if(t.type==='tree'){
+        const tr=t.ref;
+        if(!tr.alive){ m.task=null; applyMember(m,dt); continue; }
+        walk(m,tr.x+1.0,tr.z+0.1,2.9,dt,0.4);
+        if(D(m.x,m.z,tr.x,tr.z)<1.9){ m.activity='chopping the '+tr.type+' for wood'; m.workT=(m.workT||0)+dt;
+          if(m.workT>1.25){ m.workT=0; tr.woodLeft=Math.max(0,tr.woodLeft-1); memberWearTool(m,3.3);
+            if(tr.woodLeft<=0){ tr.alive=false; tr.hide(); tr.regrowAt=worldT+150*seasonFx().bush; }
+            m.carry='wood'; m.carryN=1; m.task=null; m.gatherN=(m.gatherN||0)+1; } }
+        else m.activity='walking to a tree to chop';
       } else {
         const nd=t.ref;
         if(!nd.avail){ m.task=null; applyMember(m,dt); continue; }
         walk(m,nd.x+0.8,nd.z+0.1,2.9,dt,0.4);
-        if(D(m.x,m.z,nd.x,nd.z)<1.7){ m.activity='gathering '+nd.kind; m.workT=(m.workT||0)+dt; if(m.workT>0.85){ m.workT=0; pickNode(nd); m.carry=nd.store; m.carryN=1; m.task=null; } }
+        if(D(m.x,m.z,nd.x,nd.z)<1.7){ m.activity='gathering '+nd.kind; m.workT=(m.workT||0)+dt; if(m.workT>0.85){ m.workT=0; pickNode(nd); m.carry=nd.store; m.carryN=1; m.task=null; m.gatherN=(m.gatherN||0)+1; } }
         else m.activity='walking to find '+nd.kind;
       }
       applyMember(m,dt); continue;
@@ -4724,7 +4790,7 @@ function updateBand(dt){
       const a=m.task.ref;
       const d0=D(a.x,a.z,m.x,m.z);
       if(d0>2.0){ walk(m,a.x,a.z,d0<12?4.9:3.5,dt,1.85); m.activity='hunting a '+a.kind; }
-      else { m.yaw=Math.atan2(a.x-m.x,a.z-m.z); m.activity='striking at the '+a.kind; m.att-=dt; if(m.att<=0){ m.att=1.0; m.attackT=0.22; hurtAnimal(a,1,m); } }
+      else { m.yaw=Math.atan2(a.x-m.x,a.z-m.z); m.activity='striking at the '+a.kind; m.att-=dt; if(m.att<=0){ m.att=1.0; m.attackT=0.22; const spear=m.tool&&m.tool.k==='spear'; const dmg=spear?2+(m.tool.tier>=2?1:0):1; if(spear) memberWearTool(m,4); hurtAnimal(a,dmg,m); } }
       applyMember(m,dt); continue;
     }
     /* ---- child ---- */
@@ -4746,6 +4812,245 @@ function hurtMember(m,dmg,cause){
   if(m.down>0) return;
   m.hp=Math.max(0,m.hp-dmg);
   if(m.hp<=0){ m.down=24; m.h.sit=false; m.task=null; m.carryN=0; m.carryWood=0; m.carryHide=0; const wolf=cause==='wolf'; flash((wolf?'🐺 '+m.name+' was bitten by a wolf':'🩸 '+m.name+' was gored by a boar')+' — the band will carry them back.',3600); chronicle(m.name+(wolf?' was bitten by a wolf.':' was gored by a boar.')); }
+}
+
+/* ---------- the band lives by the same rules you do ---------- */
+const MHP=24;   /* members' health on their own 24-point scale — needs drain it in the same proportion as your 100 */
+const MEMBER_BAD_FOOD=['spoiled','deathcap','flyagaric','toadstool'].concat(MUSH_POISON.map(q=>q.k));
+function newNeeds(){ return {hunger:74+Math.random()*20,thirst:74+Math.random()*20,warmth:94+Math.random()*6,rest:72+Math.random()*22,greens:58+Math.random()*28,bladder:18+Math.random()*24,bowel:12+Math.random()*22,poison:0,fever:0}; }
+function memberRecover(m){
+  const n=m.n; if(!n) return;
+  n.hunger=Math.max(n.hunger,45); n.thirst=Math.max(n.thirst,45); n.warmth=Math.max(n.warmth,75); n.rest=Math.max(n.rest,55); n.greens=Math.max(n.greens,35); n.poison=0; n.fever=0;
+  m.wet=Math.min(m.wet||0,15); m.holdU=0; m.holdS=0; m.warming=false; m.resting=false;
+}
+function memberNeedFlags(m){
+  const n=m.n; if(!n||m.down>0) return '';
+  const f=[];
+  if(n.hunger<25) f.push('⚠ hungry');
+  if(n.thirst<25) f.push('⚠ thirsty');
+  if(n.warmth<25) f.push('⚠ cold');
+  if(n.rest<18) f.push('⚠ tired');
+  if(n.greens<18) f.push('⚠ malnourished');
+  if(n.poison>0) f.push('🤢 sick');
+  if(n.fever>0) f.push('🤒 fever');
+  if(n.bladder>=86||n.bowel>=86) f.push('🚽 needs a moment');
+  return f.length?' · '+f.slice(0,2).join(' · '):'';
+}
+function makeMemberToolMesh(k){
+  const g=new THREE.Group();
+  if(k==='spear'){
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.026,0.032,1.7,5),matc(0x8a6a44)); shaft.position.y=0.4; g.add(shaft);
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.3,5),matc(0xa8adb2)); tip.position.y=1.36; g.add(tip);
+  } else {
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.034,0.8,5),matc(0x8a6a44)); shaft.position.y=0.1; g.add(shaft);
+    const head=B(0.085,0.22,0.28,0x8d939a); head.position.set(0,0.42,0.05); g.add(head);
+  }
+  g.position.set(0,-0.56,0.02);
+  return g;
+}
+function giveMemberTool(m,k,tier){
+  m.tool={k:k,tier:tier||1,dur:100};
+  if(m.toolMesh){ m.h.armR.remove(m.toolMesh); m.toolMesh=null; }
+  m.toolMesh=makeMemberToolMesh(k); m.h.armR.add(m.toolMesh);
+}
+function memberWearTool(m,amt){
+  if(!m.tool) return;
+  m.tool.dur-=amt;
+  if(m.tool.dur>0) return;
+  const nm=ITEM_NAME[m.tool.k]||m.tool.k;
+  m.tool=null; if(m.toolMesh){ m.h.armR.remove(m.toolMesh); m.toolMesh=null; }
+  m.toolAsk=worldT+4;
+  flash('🔨 '+m.name+"'s "+nm+' broke — back to the camp store for another.',3600);
+  chronicle(m.name+"'s "+nm+' broke.');
+}
+function collapseMember(m,cause){
+  if(m.down>0) return;
+  m.down=24; m.h.sit=false; m.task=null; m.relief=null; m.carryN=0; m.carryWood=0; m.carryHide=0; m.warming=false; m.resting=false;
+  const txt={hunger:'collapsed from hunger',thirst:'collapsed, parched with thirst',cold:'collapsed from the cold',poison:'collapsed, sick with food poisoning',accident:'collapsed, worn down'}[cause]||'collapsed, worn out';
+  flash('🩸 '+m.name+' '+txt+' — the band carries them to the fire.',4400);
+  chronicle(m.name+' '+txt+'.');
+}
+function memberAccident(m,kind){
+  const u=kind==='bladder';
+  if(u){ m.n.bladder=0; m.holdU=0; m.wet=Math.max(m.wet||0,75); } else { m.n.bowel=0; m.holdS=0; m.wet=Math.max(m.wet||0,40); }
+  m.hp=Math.max(0,m.hp-1.5);
+  flash((u?'💦 ':'💩 ')+m.name+(u?' could not hold it — wet pants.':' could not hold it — a mess in the pants.'),3600);
+  chronicle(m.name+(u?' wet their pants.':' pooped their pants.'));
+  if(m.hp<=0) collapseMember(m,'accident');
+}
+function tickMemberNeeds(m,dt){
+  const n=m.n; if(!n) return;
+  const fx=seasonFx(), night=isNight();
+  let nearFire=false;
+  for(const f of fires){ if(f.fuel>0&&Math.hypot(m.x-f.x,m.z-f.z)<6.5){ nearFire=true; break; } }
+  /* the same weather rules as yours: rain soaks, fire dries, the sun dries slowly */
+  if(isRaining()&&!nearFire&&heightAt(m.x,m.z)>0.05) m.wet=Math.min(100,(m.wet||0)+dt*10);
+  else if(nearFire) m.wet=Math.max(0,(m.wet||0)-dt*22);
+  else if(dayF>0.6) m.wet=Math.max(0,(m.wet||0)-dt*4);
+  else m.wet=Math.max(0,(m.wet||0)-dt*0.6);
+  if(nearFire) n.warmth=Math.min(100,n.warmth+(m.h.sit?9:7)*dt);
+  else if(night) n.warmth=Math.max(0,n.warmth-1.35*dt*(1+0.22*windStr)*(m.wet>40?1.35:1)*fx.cold);
+  else n.warmth=Math.min(100,n.warmth+2.4*dt*(m.wet>40?0.6:1)*(seasonIdx()===3?0.5:1));
+  n.hunger=Math.max(0,n.hunger-dt*(100/430)*fx.hunger);
+  n.thirst=Math.max(0,n.thirst-dt*(100/340)*fx.thirst);
+  n.bladder=Math.min(100,n.bladder+dt*100/150);
+  n.bowel=Math.min(100,n.bowel+dt*100/240);
+  if(m.h.sit) n.rest=Math.min(100,n.rest+dt*(nearFire?2.2:1.1));
+  else n.rest=Math.max(0,n.rest-dt*(m.moving?0.16:0.115));
+  n.greens=Math.max(0,n.greens-dt*100/1500);
+  /* illness, the same as yours: poison drains health, fever parches */
+  if(n.poison>0){ n.poison=Math.max(0,n.poison-dt); m.hp=Math.max(0,m.hp-0.3*dt*0.24); n.hunger=Math.max(0,n.hunger-dt*0.07); }
+  if(n.fever>0){ n.fever=Math.max(0,n.fever-dt); n.thirst=Math.max(0,n.thirst-dt*0.13); }
+  let dmg=0,cause='';
+  if(n.hunger<=0){ dmg+=1.0*dt; cause='hunger'; }
+  if(n.thirst<=0){ dmg+=1.2*dt; cause='thirst'; }
+  if(n.warmth<=0){ dmg+=1.4*dt; cause='cold'; }
+  if(dmg>0) m.hp=Math.max(0,m.hp-dmg*0.24);
+  else if(n.hunger>50&&n.thirst>40&&n.warmth>25&&n.rest>15&&n.greens>15&&n.poison<=0&&n.fever<=0) m.hp=Math.min(MHP,m.hp+0.55*dt*0.24);
+  /* the toilet rule: past 100 there is an eight-second count, like yours */
+  if(n.bladder>=100){ if(m.holdU<=0) m.holdU=8; m.holdU-=dt; if(m.holdU<=0){ m.holdU=0; memberAccident(m,'bladder'); if(m.down>0) return; } }
+  if(n.bowel>=100){ if(m.holdS<=0) m.holdS=8; m.holdS-=dt; if(m.holdS<=0){ m.holdS=0; memberAccident(m,'bowel'); if(m.down>0) return; } }
+  if(m.hp<=0) collapseMember(m,n.poison>0?'poison':(dmg>0?cause:'exhaustion'));
+}
+let _waterSpot;
+function campWaterSpot(){
+  if(_waterSpot!==undefined) return _waterSpot;
+  _waterSpot=null;
+  for(let r=4;r<=130&&!_waterSpot;r+=2){
+    for(let k=0;k<40;k++){
+      const a=k/40*TAU, x=HOME_FIRE.x+Math.cos(a)*r, z=HOME_FIRE.z+Math.sin(a)*r;
+      if(heightAt(x,z)<0.0){ const bx=HOME_FIRE.x+Math.cos(a)*(r-2.4), bz=HOME_FIRE.z+Math.sin(a)*(r-2.4); if(heightAt(bx,bz)>0.06){ _waterSpot={x:+bx.toFixed(1),z:+bz.toFixed(1)}; break; } }
+    }
+  }
+  return _waterSpot;
+}
+/* what a member would take from the camp store: the same food rules as your plate, scored by hunger, greens and freshness */
+function memberPickStoreFood(m,loose){
+  const n=m.n, starving=n.hunger<20, wantG=n.greens<38;
+  let best=null,bs=-1e9;
+  for(const k of FOOD_KEYS){
+    if((store[k]||0)<=0) continue;
+    const v=FOOD_VAL[k]||0; if(!(v>0)) continue;
+    if(k==='herb'&&!(n.poison>0||n.fever>0)) continue;
+    const fr=SHELF[k]?freshOf(storeFresh,k):1;
+    const bad=MEMBER_BAD_FOOD.indexOf(k)>=0;
+    if(bad&&!starving&&!loose) continue;
+    if(fr<0.3&&!loose&&!starving) continue;
+    let sc=(n.hunger<55?v:v*0.3)+(wantG?(GREENS[k]||0)*1.2:0)+(fr>=0.95?2:0)-(bad?12:0)-(fr<0.6?4:0)-((k==='raw'||k==='fish')?2:0);
+    if(sc>bs){ bs=sc; best=k; }
+  }
+  return best;
+}
+function memberEat(m,k){
+  const n=m.n, v=FOOD_VAL[k]||0, fr=SHELF[k]?freshOf(storeFresh,k):1;
+  n.hunger=Math.min(100,n.hunger+v); n.greens=Math.min(100,n.greens+(GREENS[k]||0));
+  n.bowel=Math.min(100,n.bowel+({berries:6,millet:6,fish:8,cooked:8,raw:12}[k]||6));
+  if(MUSH_EAT[k]){ const me=MUSH_EAT[k]; if(me.hp) m.hp=Math.min(MHP,m.hp+me.hp*0.24); if(me.hurt) m.hp=Math.max(0.5,m.hp-me.hurt*0.24); if(me.fever) n.fever=0; }
+  else if(BUG_EAT[k]){ const be=BUG_EAT[k]; if(be.hp) m.hp=Math.min(MHP,m.hp+be.hp*0.24); if(be.hurt&&(!be.p||Math.random()<be.p)) m.hp=Math.max(0.5,m.hp-be.hurt*0.24); }
+  else if(FRUIT_EAT[k]){ const fe=FRUIT_EAT[k]; if(fe.hp) m.hp=Math.min(MHP,m.hp+fe.hp*0.24); if(fe.t) n.thirst=Math.min(100,n.thirst+fe.t); }
+  else if(k==='herb'){ m.hp=Math.min(MHP,m.hp+2); n.poison=0; n.fever=0; }
+  let risk=0,dmg=0,sev=55;
+  if(k==='raw'){ risk=0.25; dmg=10; sev=65; }
+  else if(k==='fish'){ risk=0.14; dmg=6; }
+  else if(k==='spoiled'){ risk=0.62; dmg=8; sev=80; }
+  else if(k==='deathcap'){ risk=0.7; dmg=22; sev=90; }
+  else if(k==='flyagaric'){ risk=0.55; dmg=14; sev=75; n.fever=Math.max(n.fever,40); }
+  else if(k==='toadstool'){ risk=0.5; dmg=8; }
+  else { const q=MUSH_POISON.find(x=>x.k===k); if(q){ risk=q.p; dmg=q.hp; sev=q.poison||55; if(q.fever) n.fever=Math.max(n.fever,q.fever); } }
+  if(SHELF[k]&&fr<0.45) risk=Math.max(risk,(0.45-fr)*1.1);   /* stale store food sits badly */
+  if(risk>0&&Math.random()<risk){ m.hp=Math.max(0.5,m.hp-dmg*0.24); n.poison=Math.max(n.poison,sev); flash('🤢 '+m.name+' ate '+ITEM_NAME[k]+' from the camp store — food poisoning!',3800); chronicle(m.name+' came down with food poisoning from '+ITEM_NAME[k]+'.'); }
+}
+function memberTakeTool(m,k){
+  if((store[k]||0)>0){ store[k]--; giveMemberTool(m,k,1); flash('🛠️ '+m.name+' takes '+ITEM_NAME[k]+' from the camp tool rack.',3400); chronicle(m.name+' took the '+ITEM_NAME[k]+' from the camp tool rack.'); return true; }
+  const r=RECIPES.find(x=>x.id===k);
+  if(r&&Object.keys(r.need).every(q=>(store[q]||0)>=r.need[q])){
+    for(const q in r.need) store[q]-=r.need[q];
+    giveMemberTool(m,k,1);
+    flash('🛠️ '+m.name+' lashed together a '+ITEM_NAME[k]+' from camp store supplies.',3800);
+    chronicle(m.name+' made a '+ITEM_NAME[k]+' from the camp store.');
+    return true;
+  }
+  m.toolAsk=worldT+90;   /* nothing to arm with yet — keep working and look again later */
+  return false;
+}
+function memberNeedErrand(m,i,dt,night){
+  const n=m.n; if(!n) return false;
+  const sd=D(m.x,m.z,STORE.x,STORE.z);
+  /* 1. nature calls: step away from the fire like a person would */
+  if(!m.relief&&(n.bladder>=86||n.bowel>=86)){
+    const kind=n.bladder>=n.bowel?'urine':'poop';
+    let sp=null;
+    for(let t=0;t<10&&!sp;t++){ const a=0.7+i*1.9+t*0.63, rr=6.5+(t%3)*1.6; const x=HOME_FIRE.x+Math.cos(a)*rr, z=HOME_FIRE.z+Math.sin(a)*rr; if(heightAt(x,z)>0.1&&Math.abs(z-riverZ(x))>5) sp={x:x,z:z}; }
+    m.relief={kind:kind,x:sp?sp.x:m.x,z:sp?sp.z:m.z};
+  }
+  if(m.relief){
+    const rp=m.relief;
+    if(D(m.x,m.z,rp.x,rp.z)>0.5){ walk(m,rp.x,rp.z,2.9,dt,0.3); m.activity='stepping away for a moment'; }
+    else {
+      const lo=rp.kind==='urine'?n.bladder:n.bowel;
+      if(lo>=12) spawnReliefMark(rp.kind,m.x+Math.sin(m.yaw)*0.45,m.z+Math.cos(m.yaw)*0.45);
+      if(rp.kind==='urine'){ n.bladder=0; m.holdU=0; } else { n.bowel=0; m.holdS=0; }
+      m.relief=null;
+    }
+    applyMember(m,dt); return true;
+  }
+  /* 2. illness: herbs from the camp store, or the fire to sweat it out */
+  if(n.poison>0||n.fever>0){
+    if((store.herb||0)>0){
+      if(sd>2.4){ walk(m,STORE.x+(i-2.5)*0.6,STORE.z+1.3,3.0,dt,0.4); m.activity='fetching herbs from the camp store'; applyMember(m,dt); return true; }
+      m.yaw=Math.atan2(STORE.x-m.x,STORE.z-m.z); m.activity='chewing herbs from the camp store'; m.needT=(m.needT||0)+dt;
+      if(m.needT>0.9){ m.needT=0; if((store.herb||0)>0){ store.herb--; n.poison=0; n.fever=0; m.hp=Math.min(MHP,m.hp+2); flash('🌿 '+m.name+' chews an herb from the camp store — the sickness passes.',3400); } }
+    } else { goSit(m,i,dt,HOME_FIRE,2.9); m.activity='sick — resting by the fire'; }
+    applyMember(m,dt); return true;
+  }
+  /* 3. hunger & greens: eat from the camp store */
+  if(n.hunger<42||n.greens<30){
+    const k=memberPickStoreFood(m,false)||memberPickStoreFood(m,true);
+    if(k){
+      if(sd>2.5){ walk(m,STORE.x+(i-2)*0.7,STORE.z+1.2,2.9,dt,0.5); m.activity='going to the camp store for '+ITEM_NAME[k]; }
+      else {
+        m.yaw=Math.atan2(STORE.x-m.x,STORE.z-m.z); m.activity='eating from the camp store'; m.needT=(m.needT||0)+dt;
+        if(m.needT>0.9){ m.needT=0; const k2=(store[k]||0)>0?k:memberPickStoreFood(m,true); if(k2&&(store[k2]||0)>0){ store[k2]--; memberEat(m,k2); if(storeOpen) renderStore(); } }
+      }
+      applyMember(m,dt); return true;
+    }
+  }
+  /* 4. thirst: down to the river bank */
+  if(n.thirst<42){
+    const ws=campWaterSpot();
+    if(ws){
+      const bx=ws.x+(i%3)*0.7, bz=ws.z+(i%2)*0.6;
+      if(D(m.x,m.z,bx,bz)>0.9){ walk(m,bx,bz,3.0,dt,0.6); m.activity='going to the river to drink'; }
+      else { m.activity='drinking at the river'; n.thirst=Math.min(100,n.thirst+45); n.bladder=Math.min(100,n.bladder+10); }
+      applyMember(m,dt); return true;
+    }
+  }
+  /* 5. tools: a hunter wants a spear, a node gatherer wants an axe — from the rack or the store's supplies */
+  if(!m.tool&&worldT>(m.toolAsk||0)&&m.role!=='Child'){
+    const want=m.role==='Hunter'?'spear':(m.role==='Gatherer'&&m.sub==='node'?'axe':null);
+    if(want){
+      const r=RECIPES.find(x=>x.id===want);
+      const fromRack=(store[want]||0)>0;
+      const fromMats=r&&Object.keys(r.need).every(q=>(store[q]||0)>=r.need[q]);
+      if(fromRack||fromMats){
+        if(sd>2.5){ walk(m,STORE.x+(i-2)*0.7,STORE.z+1.2,3.0,dt,0.5); m.activity='going to the camp store for a '+ITEM_NAME[want]; }
+        else { m.yaw=Math.atan2(STORE.x-m.x,STORE.z-m.z); m.activity='looking through the camp store'; m.needT=(m.needT||0)+dt;
+          if(m.needT>0.9){ m.needT=0; memberTakeTool(m,want); if(storeOpen) renderStore(); } }
+        applyMember(m,dt); return true;
+      }
+      m.toolAsk=worldT+45;   /* no spear or axe to be had — ask again later */
+    }
+  }
+  /* 6. cold or worn out in the daytime: sit by the nearest burning fire */
+  if(n.warmth<28) m.warming=true; if(n.warmth>=70) m.warming=false;
+  if(n.rest<18) m.resting=true; if(n.rest>=65) m.resting=false;
+  if(m.warming||m.resting){
+    let f=null,fd=46;
+    for(const q of fires){ if(q.fuel<=0) continue; const d=D(m.x,m.z,q.x,q.z); if(d<fd){ fd=d; f=q; } }
+    if(f){ goSit(m,i,dt,f,2.9); m.activity=m.warming?'warming up by the fire':'resting by the fire'; applyMember(m,dt); return true; }
+    m.warming=false; m.resting=false;
+  }
+  return false;
 }
 
 /* ---------- animals ---------- */
@@ -5036,14 +5341,14 @@ function saveGame(){
       px:+P.x.toFixed(2),pz:+P.z.toFixed(2),pyaw:+P.yaw.toFixed(3),camYaw:+camYaw.toFixed(3),camPitch:+camPitch.toFixed(3),camDist,
       vitals:{hp:+V.hp.toFixed(1),hunger:+V.hunger.toFixed(1),thirst:+V.thirst.toFixed(1),warmth:+V.warmth.toFixed(1),bladder:+V.bladder.toFixed(1),bowel:+V.bowel.toFixed(1),rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},pants:[Math.round(pantsWet),Math.round(pantsSoil),+pantsMold.toFixed(2),+peeMold.toFixed(2)],
       pack:Object.assign({},pack),store:Object.assign({},store),
-      tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?{water:tools.skin.water,max:tools.skin.max}:null},
+      tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?{water:tools.skin.water,max:tools.skin.max}:null,dur:{axe:+tools.dur.axe.toFixed(1),spear:+tools.dur.spear.toFixed(1),torch:+tools.dur.torch.toFixed(1)}},
       respawns,goals:goalsDone.slice(),weather,muted:audioMuted,
       fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(3)},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),fungi:Object.keys(fungiFound),bugs:Object.keys(bugsFound),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
       plots:plots.map(pl=>({x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),crop:pl.crop,plantedAt:pl.plantedAt,grow:+pl.grow.toFixed(3),growAt:+(pl.growAt||0).toFixed(2),ripe:pl.ripe,moist:+pl.moist.toFixed(2),left:pl.left||0,re:pl.re||0,fert:!!pl.fert,home:!!pl.home})),
       fires:fires.map(f=>({x:+f.x.toFixed(2),z:+f.z.toFixed(2),fuel:+f.fuel.toFixed(1),home:!!f.home})),
       huts:huts.map(h=>({x:+h.x.toFixed(2),z:+h.z.toFixed(2),ry:+h.g.rotation.y.toFixed(3),home:!!h.home})),
       stores:STORES.slice(1).map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),
-      band:band.map(m=>({name:m.name,role:m.role,sub:m.sub||null,tunic:m.def.tunic,sash:m.def.sash,skin:m.def.skin,hair:m.def.hair,beard:!!m.def.beard,growFrom:m.growFrom||0,growAt:m.growAt||0,hp:m.hp,down:m.down,x:+m.x.toFixed(2),z:+m.z.toFixed(2),yaw:+m.yaw.toFixed(2),bond:m.bond||0,stay:!!m.stay})),
+      band:band.map(m=>({name:m.name,role:m.role,sub:m.sub||null,tunic:m.def.tunic,sash:m.def.sash,skin:m.def.skin,hair:m.def.hair,beard:!!m.def.beard,growFrom:m.growFrom||0,growAt:m.growAt||0,hp:m.hp,down:m.down,x:+m.x.toFixed(2),z:+m.z.toFixed(2),yaw:+m.yaw.toFixed(2),n:m.n?{hunger:+m.n.hunger.toFixed(1),thirst:+m.n.thirst.toFixed(1),warmth:+m.n.warmth.toFixed(1),rest:+m.n.rest.toFixed(1),greens:+m.n.greens.toFixed(1),bladder:+m.n.bladder.toFixed(1),bowel:+m.n.bowel.toFixed(1),poison:+m.n.poison.toFixed(1),fever:+m.n.fever.toFixed(1)}:null,tool:m.tool?{k:m.tool.k,tier:m.tool.tier,dur:+m.tool.dur.toFixed(0)}:null,wet:+(m.wet||0).toFixed(0),bond:m.bond||0,stay:!!m.stay})),
       tribes:tribes.filter(t=>!t.mine).map(t=>({name:t.name,fx:+t.fire.x.toFixed(2),fz:+t.fire.z.toFixed(2),founded:t.founded||0,store:Object.assign({},t.store),members:t.members.map(m=>({name:m.name,role:m.role,sub:m.sub||null,tunic:m.def.tunic,sash:m.def.sash,skin:m.def.skin,hair:m.def.hair,beard:!!m.def.beard,child:!!m.child}))}))};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));
   }catch(e){}
@@ -5067,6 +5372,9 @@ function loadGame(){
   const numT=v=>typeof v==='number'?v:(v?1:0);
   tools.axe=numT(d.tools&&d.tools.axe); tools.spear=numT(d.tools&&d.tools.spear); tools.torch=numT(d.tools&&d.tools.torch);
   tools.skin=d.tools&&d.tools.skin?{water:d.tools.skin.water,max:d.tools.skin.max}:null;
+  tools.dur.axe=(d.tools&&d.tools.dur&&d.tools.dur.axe!=null)?d.tools.dur.axe:(tools.axe?100:0);
+  tools.dur.spear=(d.tools&&d.tools.dur&&d.tools.dur.spear!=null)?d.tools.dur.spear:(tools.spear?100:0);
+  tools.dur.torch=(d.tools&&d.tools.dur&&d.tools.dur.torch!=null)?d.tools.dur.torch:(tools.torch?100:0);
   respawns=d.respawns||0; if(d.weather&&WXC[d.weather]) weather=d.weather;
   packFresh=(d.fresh&&d.fresh.p)?d.fresh.p:{}; storeFresh=(d.fresh&&d.fresh.s)?d.fresh.s:{}; _lastPack=Object.assign({},pack); _lastStore=Object.assign({},store); spoilWarned=false; packRot=(d.fresh&&d.fresh.rot)||0;
   ailments={poison:(d.ail&&d.ail.poison)||0,fever:(d.ail&&d.ail.fever)||0};
@@ -5111,6 +5419,10 @@ function loadGame(){
     if(m.child){ m.growFrom=sb.growFrom!==undefined?sb.growFrom:worldT; m.growAt=sb.growAt||(worldT+DAY_LEN*1.5); childScale(m); } else m.h.g.scale.setScalar(1);
     setMemberTag(m);
     m.hp=sb.hp; m.down=sb.down||0; m.x=sb.x; m.z=sb.z; m.yaw=sb.yaw||0; m.bond=sb.bond||0; m.stay=!!sb.stay;
+    if(sb.n) m.n=Object.assign(newNeeds(),sb.n);
+    if(m.toolMesh){ m.h.armR.remove(m.toolMesh); m.toolMesh=null; } m.tool=null;
+    if(sb.tool&&sb.tool.k){ giveMemberTool(m,sb.tool.k,sb.tool.tier||1); m.tool.dur=sb.tool.dur!=null?sb.tool.dur:100; }
+    m.wet=sb.wet||0; m.relief=null; m.needT=0; m.holdU=0; m.holdS=0; m.warming=false; m.resting=false; m.toolAsk=0;
     m.task=null; m.carryN=0; m.carryWood=0; m.carryHide=0; m.workT=0; m.att=0; m.moving=false; m.h.sit=m.down>0; m.h.g.rotation.set(0,0,0); }
   goalsDone=GOALS.map((g,i)=>(d.goals&&d.goals[i])||g.done());
   for(const pp of POIS) pp.found=!!poiFound[pp.id];
@@ -5135,6 +5447,7 @@ function begin(){
   P.x=START.x; P.z=START.z; P.yaw=Math.atan2(CAMP.x-P.x,CAMP.z-P.z); P.y=groundH(P.x,P.z);
   camYaw=P.yaw+Math.PI; camPitch=0.26; camDist=11.2;
   placeBandAtFire(); regroupT=4;
+  band.forEach(m=>{ m.n=newNeeds(); m.relief=null; m.wet=0; m.toolAsk=0; m.warming=false; m.resting=false; m.holdU=m.holdS=0; m.needT=0; });
   ensureSpawnHut();
   chronicle('You wake among your band in the Yellow River valley, China.');
   chronicle('Your band of six shares the camp. Gather, hunt, keep the fire.');
@@ -5644,7 +5957,7 @@ window.__ancient={
   paused:()=>paused,
   goals:()=>({active:activeGoal(), done:goalsDone.slice(), list:GOALS.map(g=>g.t), progress:activeGoal()>=0?GOALS[activeGoal()].lbl():'all done'}),
   togglePause:(v)=>togglePause(v),
-  systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(2)},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),packRot:+packRot.toFixed(2),pants:{wet:+pantsWet.toFixed(0),soil:+pantsSoil.toFixed(0),mold:+pantsMold.toFixed(2),peeMold:+peeMold.toFixed(2)},fungi:{found:Object.keys(fungiFound),total:fungiTotal()},pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null}}),
+  systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(2)},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),packRot:+packRot.toFixed(2),pants:{wet:+pantsWet.toFixed(0),soil:+pantsSoil.toFixed(0),mold:+pantsMold.toFixed(2),peeMold:+peeMold.toFixed(2)},fungi:{found:Object.keys(fungiFound),total:fungiTotal()},pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null,dur:{axe:+tools.dur.axe.toFixed(0),spear:+tools.dur.spear.toFixed(0),torch:+tools.dur.torch.toFixed(0)}}}),
   setNeeds:(rest,greens)=>{ if(rest!=null)V.rest=rest; if(greens!=null)V.greens=greens; return true; },
   setAil:(p,f)=>{ ailments.poison=p||0; ailments.fever=f||0; return true; },
   touch:(on)=>{ if(on===undefined) return document.body.classList.contains('touch'); return setTouchMode(on); },
@@ -5665,8 +5978,8 @@ window.__ancient={
     plots:plots.map(pl=>({x:+pl.x.toFixed(1),z:+pl.z.toFixed(1),crop:pl.crop,planted:pl.plantedAt>=0,grow:+pl.grow.toFixed(2),ripe:pl.ripe,moist:+pl.moist.toFixed(2),left:pl.left||0})),
     fires:fires.length,huts:huts.length,treesAlive:trees.filter(t=>t.alive).length,bushes:bushes.length,
     store:Object.assign({},store),pack:Object.assign({},pack),
-    tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:-1}}),
-  band:()=>band.map(m=>({name:m.name,role:m.role,activity:m.activity,x:+m.x.toFixed(2),z:+m.z.toFixed(2),hp:m.hp,down:+m.down.toFixed(1),sit:!!m.h.sit,
+    tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:-1,dur:{axe:+tools.dur.axe.toFixed(0),spear:+tools.dur.spear.toFixed(0),torch:+tools.dur.torch.toFixed(0)}}}),
+  band:()=>band.map(m=>({name:m.name,role:m.role,activity:m.activity,x:+m.x.toFixed(2),z:+m.z.toFixed(2),hp:+m.hp.toFixed(1),down:+m.down.toFixed(1),sit:!!m.h.sit,tool:m.tool?{k:m.tool.k,dur:+m.tool.dur.toFixed(0)}:null,need:m.n?{hunger:+m.n.hunger.toFixed(0),thirst:+m.n.thirst.toFixed(0),warmth:+m.n.warmth.toFixed(0),rest:+m.n.rest.toFixed(0),greens:+m.n.greens.toFixed(0),bladder:+m.n.bladder.toFixed(0),bowel:+m.n.bowel.toFixed(0),poison:+m.n.poison.toFixed(0),fever:+m.n.fever.toFixed(0),wet:+(m.wet||0).toFixed(0)}:null,
     distToCamp:+D(m.x,m.z,CAMP.x,CAMP.z).toFixed(2),distToPlayer:+D(m.x,m.z,P.x,P.z).toFixed(2)})),
   pack:()=>(Object.assign({},pack)),
   store:()=>(Object.assign({},store)),
