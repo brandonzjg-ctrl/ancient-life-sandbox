@@ -1583,11 +1583,45 @@ function maitakeGeo(pal,grass){
 function stinkGeo(pal,skirt,grass){
   const out=[];
   const add=(x,z,h,R)=>{
-    const stalk=new THREE.CylinderGeometry(R*0.32,R*0.55,h*0.78,7); stalk.translate(x,h*0.39,z); out.push({g:stalk.toNonIndexed(),c:pal.stem});
-    const head=new THREE.ConeGeometry(R,h*0.32,9); head.translate(x,h*0.78+h*0.15,z); out.push({g:head.toNonIndexed(),c:pal.cap});
-    if(skirt===2){ const st=new THREE.CylinderGeometry(R*1.05, R*2.9, h*0.48, 10,1,false); st.translate(x,h*0.52,z); out.push({g:st.toNonIndexed(),c:pal.skirt}); }
-    else if(skirt){ const st=new THREE.CylinderGeometry(R*1.2, R*1.9, h*0.2, 10,1,false); st.translate(x,h*0.63,z); out.push({g:st.toNonIndexed(),c:pal.skirt}); }
-    for(let k=0;k<2;k++){ const e=new THREE.SphereGeometry(R*0.5,6,4); e.scale(1,0.62,1); e.translate(x+(k?0.45:-0.35)*R, R*0.22, z+(k?0.3:0.25)*R); out.push({g:e.toNonIndexed(),c:pal.spot}); }
+    /* volva: the egg-like sac the horn pushes out of, with a torn collar */
+    const egg=new THREE.SphereGeometry(R*0.98,9,7); egg.scale(1,1.14,1); egg.translate(x,R*0.5,z); out.push({g:egg.toNonIndexed(),c:pal.stem});
+    const rim=new THREE.TorusGeometry(R*0.6,R*0.13,4,9); rim.rotateX(Math.PI/2); rim.translate(x,R*0.98,z); out.push({g:rim.toNonIndexed(),c:pal.spot});
+    /* hollow spongy stalk: flared at the foot, waisted in the middle, widening again under the cap */
+    const y0=R*0.72, y1=h*0.74, Ls=y1-y0;
+    const prof=[[0.001,y0],[R*0.86,y0],[R*0.82,y0+Ls*0.14],[R*0.68,y0+Ls*0.42],[R*0.62,y0+Ls*0.66],[R*0.72,y0+Ls*0.86],[R*0.92,y1],[0.001,y1]];
+    const stalk=mushLathe(prof,9); stalk.translate(x,0,z); out.push({g:stalk.toNonIndexed(),c:pal.stem});
+    /* the cap: a pointed bell whose lower reach is pitted with the slimy gleba (pal.cap); the very tip stays pale and smooth */
+    const Rc=R*1.22, hc=h*0.27;
+    const capProf=[[0.001,y1+hc*0.02],[Rc*0.78,y1],[Rc*1.02,y1+hc*0.07],[Rc*0.97,y1+hc*0.2],[Rc*0.8,y1+hc*0.42],[Rc*0.56,y1+hc*0.64],[Rc*0.32,y1+hc*0.83],[Rc*0.12,y1+hc*0.95],[0.001,y1+hc]];
+    const cap=mushLathe(capProf,12); cap.translate(x,0,z);
+    {
+      const p=cap.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const px=p.getX(i)-x, pz=p.getZ(i)-z, yf=Math.max(0,Math.min(1,(p.getY(i)-y1)/hc)), th=Math.atan2(pz,px);
+        const k=1+(0.075*Math.sin(th*9+yf*17)+0.035*Math.sin(th*5-yf*23))*Math.sin(Math.PI*Math.min(1,yf*1.05));
+        p.setX(i,x+px*k); p.setZ(i,z+pz*k);
+      }
+      cap.computeVertexNormals();
+    }
+    out.push({g:cap.toNonIndexed(),c:pal.cap});
+    const tipProf=[[Rc*0.42,y1+hc*0.74],[Rc*0.38,y1+hc*0.8],[Rc*0.27,y1+hc*0.9],[Rc*0.12,y1+hc*0.98],[0.001,y1+hc*1.045]];
+    const tip=mushLathe(tipProf,9); tip.translate(x,0,z); out.push({g:tip.toNonIndexed(),c:pal.spot});
+    /* the veil (indusium): skirt=1 a short ragged skirt under the cap, skirt=2 the long lacy net of the bamboo fungus */
+    if(skirt){
+      const sl=skirt===2?h*0.66:h*0.33, rT=Rc*0.84, rB=R*(skirt===2?2.55:2.05), yA=y1-hc*0.03;
+      const sp=skirt===2?[[rB*0.98,-sl],[rB*0.8,-sl*0.68],[rB*0.62,-sl*0.4],[rT*1.12,-sl*0.16],[rT,0]]:[[rB,-sl],[rB*0.86,-sl*0.55],[rT*1.05,-sl*0.18],[rT,0]];
+      const sk=mushLathe(sp,16);
+      const p=sk.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const px=p.getX(i), pz=p.getZ(i), py=p.getY(i), depth=Math.max(0,Math.min(1,-py/sl)), th=Math.atan2(pz,px);
+        const k=1+0.1*Math.sin(th*(skirt===2?8:6)+0.4)*(0.4+depth*0.6)+0.045*Math.sin(th*13+depth*6)*depth;
+        p.setX(i,px*k); p.setZ(i,pz*k); p.setY(i,py-(skirt===2?0.05:0.035)*Math.abs(Math.sin(th*(skirt===2?9:5)))*depth);
+      }
+      sk.computeVertexNormals(); sk.translate(x,yA,z); out.push({g:sk.toNonIndexed(),c:pal.skirt});
+    }
+    /* a couple of unexpanded "eggs" at the foot */
+    const e1=new THREE.SphereGeometry(R*0.5,7,5); e1.scale(1,1.16,1); e1.translate(x+R*0.5,R*0.42,z+R*0.32); out.push({g:e1.toNonIndexed(),c:pal.spot});
+    const e2=new THREE.SphereGeometry(R*0.32,6,4); e2.scale(1,1.18,1); e2.translate(x-R*0.42,R*0.28,z+R*0.36); out.push({g:e2.toNonIndexed(),c:pal.stem});
   };
   add(0,0,0.72,0.17); add(0.3,0.16,0.4,0.1); add(-0.2,0.22,0.3,0.08);
   for(let k=0;k<(grass||0);k++){ const a=hash(k,215,3)*TAU, rr=0.26+hash(k,216,3)*0.26; const g=new THREE.ConeGeometry(0.03,0.1+hash(k,217,3)*0.06,4); g.translate(Math.cos(a)*rr,0.05,Math.sin(a)*rr); out.push({g:g.toNonIndexed(),c:pal.grass}); }
@@ -1684,9 +1718,9 @@ const BEEF_PAL={cols:[0xa8362a,0x8a2a20,0xc25a48],wood:0x5a4632,logR:0.09,grass:
 MUSH.beefsteak=bracketGeo(BEEF_PAL,[[-0.18,0.28,0.09,0.19,0.15,0,0.4],[0.18,0.24,0.09,0.16,-0.15,1,0.4],[-0.06,0.3,0.1,0.13,0.05,2,0.45],[0.1,0.24,-0.09,0.17,Math.PI+0.1,0,0.4]],2);
 const MAIT_PAL={cap:0x8a7a5a,edge:0xc9b890,base:0xd8ccb0,grass:0x4d7c3c};
 MUSH.maitake=maitakeGeo(MAIT_PAL,3);
-const STINK_PAL={cap:0x6b7a3a,stem:0xf0ece0,spot:0xd8d0b8,skirt:0xf4f0e4,grass:0x4d7c3c};
+const STINK_PAL={cap:0x6b7a3a,stem:0xf0ece0,spot:0xd8d0b8,skirt:0xe8e1ce,grass:0x4d7c3c};
 MUSH.stinkhorn=stinkGeo(STINK_PAL,1,3);
-const BAMBOO_PAL={cap:0x7a8a3a,stem:0xf0ece0,spot:0xe8e2cc,skirt:0xf2eedd,grass:0x4d7c3c};
+const BAMBOO_PAL={cap:0x7a8a3a,stem:0xeae4d6,spot:0xe8e2cc,skirt:0xfbf7ea,grass:0x4d7c3c};
 MUSH.bamboofungus=stinkGeo(BAMBOO_PAL,2,3);
 const ESTAR_PAL={cap:0xb09a74,ray:0xc2aa80,ray2:0x9c8760,grass:0x4d7c3c};
 MUSH.earthstar=earthstarGeo(ESTAR_PAL,3);
@@ -1742,7 +1776,7 @@ makeNodeSet({kind:'panthercap',store:'panthercap',yield:{panthercap:1},label:'Pi
 const LCRUST_PAL={cap:0xbfc75a,spot:0x8f9a3c,dot:0xe4e2a6,grass:0x4d7c3c};
 const LLEAF_PAL={cap:0x9ab08a,gill:0xb9c7a0,spot:0x74886a,rock:0x8f8a7f,grass:0x4d7c3c};
 const LBEARD_PAL={cap:0xbcc9ab,gill:0x9aab8c,wood:0x5a4632,grass:0x4d7c3c};
-const WROT_PAL={cap:0xe9e3d0,spot:0xf5f1e3,wood:0x6b553c,wood2:0x5a4632,grass:0x4d7c3c};
+const WROT_PAL={cap:0xe9e3d0,spot:0xf5f1e3,band:0xcdc1a4,wood:0x6b553c,wood2:0x5a4632,grass:0x4d7c3c};
 const BROT_PAL={cap:0x7a5a34,spot:0x94724a,wood:0x5a4632,wood2:0x4c3a2a,grass:0x4d7c3c};
 const FROT_PAL={cap:0xd3dad5,spot:0xf0f2ec,wood:0x5f5548,wood2:0x4c443a,grass:0x4d7c3c};
 const SLIM_PAL={cap:0xe8c23a,gill:0xf2d866,wood:0x5a4a36,wood2:0x4a3c2c,grass:0x4d7c3c};
@@ -1780,11 +1814,47 @@ function beardLichenGeo(pal){
 }
 function rotFungusGeo(pal, mode){
   const out=[];
-  const log=new THREE.CylinderGeometry(0.14,0.16,1.0,8); log.rotateZ(Math.PI/2); log.translate(0,0.14,0); out.push({g:log.toNonIndexed(),c:pal.wood});
+  const log=new THREE.CylinderGeometry(0.15,0.17,1.05,10); log.rotateZ(Math.PI/2); log.translate(0,0.14,0); out.push({g:log.toNonIndexed(),c:pal.wood});
   const log2=new THREE.CylinderGeometry(0.1,0.12,0.7,7); log2.rotateZ(Math.PI/2); log2.rotateY(0.6); log2.translate(0.15,0.32,0.22); out.push({g:log2.toNonIndexed(),c:pal.wood2||pal.wood});
   if(mode==='white'){
-    for(let k=0;k<6;k++){ const R=0.09+hash(k,231,3)*0.06; const shelf=new THREE.CylinderGeometry(R,R*0.6,0.035,8); shelf.rotateX(0.25); shelf.translate(-0.4+k*0.16,0.2+hash(k,232,3)*0.1,0.1+(k%2)*0.12); out.push({g:shelf.toNonIndexed(),c:pal.cap}); }
-    for(let k=0;k<5;k++){ const st=new THREE.BoxGeometry(0.05,0.02,0.22); st.rotateY(hash(k,233,3)*2); st.translate(-0.35+k*0.18,0.29,hash(k,234,3)*0.2-0.05); out.push({g:st.toNonIndexed(),c:pal.spot}); }
+    /* white rot: a pale mycelial crust creeping over the bark, tiered white fan brackets with wavy rims, and white cords threading the wood */
+    const patch=(cx,len,rad,th0,thL,seed,col)=>{
+      const g=new THREE.CylinderGeometry(rad,rad,len,16,5,true,th0,thL); g.rotateZ(Math.PI/2); g.translate(cx,0.14,0);
+      const p=g.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const px=p.getX(i), y=p.getY(i)-0.14, z=p.getZ(i), th=Math.atan2(y,z), f=1+0.055*Math.sin(px*23+th*3+seed)+0.035*Math.sin(px*47-th*5+seed*2);
+        p.setX(i,cx+(px-cx)*(1+0.05*Math.sin(th*8+seed))); p.setY(i,0.14+y*f); p.setZ(i,z*f);
+      }
+      g.computeVertexNormals(); out.push({g:g.toNonIndexed(),c:col});
+    };
+    patch(-0.16,0.52,0.183,Math.PI/2-1.08,2.16,1.3,pal.spot);
+    patch(0.2,0.34,0.185,Math.PI/2-0.85,1.7,4.1,pal.cap);
+    patch(-0.02,0.22,0.188,Math.PI/2-0.4,0.8,2.6,pal.spot);
+    const fan=(x,y,z,ry,R,th,seed,tilt)=>{
+      const ring=(r,dy,c)=>{
+        const g=new THREE.SphereGeometry(r,12,5,0,Math.PI);
+        const p=g.attributes.position;
+        for(let i=0;i<p.count;i++){ const ax=p.getX(i), az=p.getZ(i); if(az<=0.001) continue; const ang=Math.atan2(ax,az), f=1+0.075*Math.sin(ang*8+seed+r*40)+0.04*Math.sin(ang*17-seed); p.setX(i,ax*f); p.setZ(i,az*f); }
+        g.scale(1,th,1); g.computeVertexNormals();
+        if(tilt) g.rotateX(-tilt);
+        g.rotateY(ry); g.translate(x,y+dy,z); out.push({g:g.toNonIndexed(),c});
+      };
+      ring(R,0,pal.cap); ring(R*0.74,R*th*0.5,pal.spot); ring(R*0.5,R*th*0.95,pal.cap); ring(R*0.26,R*th*1.35,pal.band||pal.spot);
+    };
+    fan(-0.34,0.3,-0.02,0.3,0.185,0.18,1,0.3);
+    fan(-0.22,0.305,0.02,-0.5,0.145,0.18,2,0.2);
+    fan(-0.42,0.295,0.03,0.95,0.13,0.17,3,0.35);
+    fan(-0.02,0.31,0.0,0.12,0.21,0.2,4,0.24);
+    fan(0.13,0.31,0.03,-0.62,0.16,0.19,5,0.2);
+    fan(0.32,0.3,-0.02,0.7,0.18,0.18,6,0.28);
+    fan(0.42,0.285,0.05,-1.1,0.13,0.17,7,0.4);
+    fan(-0.3,0.135,0.158,0.1,0.14,0.17,8,0.45);
+    fan(0.18,0.14,0.16,-0.15,0.155,0.17,9,0.4);
+    fan(0.02,0.15,-0.155,Math.PI+0.12,0.15,0.17,10,0.42);
+    fan(0.3,0.14,-0.15,Math.PI-0.1,0.12,0.17,11,0.5);
+    for(let k=0;k<6;k++){ const cx=-0.4+k*0.17+hash(k,283,3)*0.05; const cd=new THREE.BoxGeometry(0.26+hash(k,284,3)*0.18,0.013,0.017+hash(k,285,3)*0.013); cd.rotateY(hash(k,286,3)*0.9-0.45); cd.translate(cx,0.316-(k%2)*0.008,0.02+hash(k,287,3)*0.18-0.09); out.push({g:cd.toNonIndexed(),c:pal.spot}); }
+    for(let k=0;k<8;k++){ const nd=new THREE.SphereGeometry(0.02+hash(k,288,3)*0.014,5,4); nd.translate(-0.46+hash(k,289,3)*0.95,0.31+hash(k,290,3)*0.04,-0.06+hash(k,291,3)*0.12); out.push({g:nd.toNonIndexed(),c:k%2?pal.spot:pal.cap}); }
+    for(const ex of [[-0.532,0.15,0.1],[0.532,0.17,0.105]]){ const rg=new THREE.TorusGeometry(ex[2],0.017,4,10); rg.rotateY(Math.PI/2); rg.translate(ex[0],0.14,0); out.push({g:rg.toNonIndexed(),c:pal.spot}); }
   } else if(mode==='brown'){
     for(let k=0;k<7;k++){ const c=new THREE.BoxGeometry(0.14,0.1+hash(k,241,3)*0.1,0.14); c.rotateY(hash(k,242,3)*2); c.translate(-0.36+k*0.12,0.3+(k%3)*0.05,hash(k,243,3)*0.16-0.02); out.push({g:c.toNonIndexed(),c:k%2?pal.cap:pal.spot}); }
   } else if(mode==='fuzzy'){
@@ -1814,6 +1884,51 @@ function rotCount(){ let n=0; for(const k of ROT_KINDS) n+=pack[k]||0; return n;
 
 /* ---------- fruit trees: apple, pear, orange, lemon, peach, apricot, cherry, kiwi, mulberry, avocado, banana, coconut, walnut, chestnut, peanut ---------- */
 function palmTop(def){ const sh=def.trunkH/5; let px=0,py=0; for(let k=0;k<5;k++){ const t=0.06*(k+1); px+=Math.sin(t)*sh; py+=Math.cos(t)*sh; } return [px,py]; }
+const BAN_OX=0.27, BAN_OZ=0.13;   /* where the banana flower stalk hangs down, relative to the trunk */
+function segGeo(a,b,r1,r2,seg){    /* a tapered cylinder running from point a to point b */
+  const dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2], L=Math.max(0.001,Math.sqrt(dx*dx+dy*dy+dz*dz));
+  const g=new THREE.CylinderGeometry(r2,r1,L,seg||6);
+  g.translate(0,L/2,0);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0), new THREE.Vector3(dx/L,dy/L,dz/L)));
+  g.translate(a[0],a[1],a[2]);
+  return g;
+}
+function bananaLeafGeo(len,hw,elev,droop,seed,ribbon){
+  /* a banana leaf: curling spine (forward +z, up +y), blade folded along the midrib with ragged torn edges */
+  const segs=12, cols=ribbon?[-1,0,1]:[-1,-0.55,0,0.55,1], n=cols.length;
+  const zs=[0], ys=[0];
+  for(let i=0;i<segs;i++){
+    const t=(i+0.5)/segs, th=elev+droop*Math.pow(t,2.1), ds=len/segs;
+    zs.push(zs[i]+Math.cos(th)*ds); ys.push(ys[i]+Math.sin(th)*ds);
+  }
+  const pos=[], idx=[];
+  for(let i=0;i<=segs;i++){
+    const t=i/segs; let w;
+    if(ribbon) w=0.052;
+    else {
+      if(t<0.13) w=hw*0.085; else { const u=(t-0.13)/0.87; w=hw*Math.pow(Math.sin(Math.PI*(0.06+0.88*u)),0.62); if(u>0.86) w*=Math.max(0.05,1-(u-0.86)/0.14*0.95); }
+      if(t<0.05) w=hw*0.04;
+    }
+    for(let j=0;j<n;j++){
+      const a=cols[j]; let ww=w;
+      if(!ribbon && i>2){
+        const h1=hash(i*3+j+seed,137,7), h2=hash(i*5-j+seed,139,7);
+        if(a<0 && h1<0.26) ww*=0.5+0.35*h2;
+        if(a>0 && h2<0.26) ww*=0.5+0.35*h1;
+      }
+      const yy=ribbon?ys[i]+0.014-Math.abs(a)*0.006:ys[i]-Math.abs(a)*w*0.24;
+      pos.push(a*ww,yy,zs[i]);
+    }
+  }
+  for(let i=0;i<segs;i++) for(let j=0;j<n-1;j++){
+    const a=i*n+j, b=(i+1)*n+j, c=i*n+j+1, d=(i+1)*n+j+1;
+    idx.push(a,b,c, b,d,c);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos),3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
 function fruitGeo(def){
   const out=[]; const L=def.leafC, L2=def.leafC2||0x2f6a2e;
   const blob=(x,y,z,rx,ry,rz,c,d)=>{ const g=new THREE.IcosahedronGeometry(1,d===undefined?1:d); g.scale(rx,ry,rz); g.translate(x,y,z); out.push({g:g.toNonIndexed(),c}); };
@@ -1844,15 +1959,31 @@ function fruitGeo(def){
       out.push({g:g.toNonIndexed(),c:k%2?0x3f8a3a:0x357a32});
     }
   } else if(def.shape==='banana'){
-    const g=new THREE.CylinderGeometry(0.13,0.24,def.trunkH,7); g.translate(0,def.trunkH/2,0); out.push({g:g.toNonIndexed(),c:0x7e9150});
-    for(let k=0;k<6;k++){
-      const a=k/6*6.283+0.4, tilt=0.82+(k%2)*0.26;
-      const g2=new THREE.BoxGeometry(0.95,0.07,2.9); g2.translate(0,0,1.45); g2.rotateX(tilt); g2.rotateY(a); g2.translate(0,def.trunkH-0.2,0);
-      out.push({g:g2.toNonIndexed(),c:k%2?0x4d9a3c:0x3f8a30});
-      const g3=new THREE.BoxGeometry(0.7,0.06,1.7); g3.translate(0,0,0.85); g3.rotateX(tilt+0.75); g3.rotateY(a+0.35); g3.translate(0,def.trunkH-0.2,0);
-      out.push({g:g3.toNonIndexed(),c:k%2?0x3f8a30:0x4d9a3c});
+    const TH=def.trunkH;
+    /* pseudostem: tightly rolled leaf sheaths — flared at the foot, slender waist, widening at the crown */
+    const pp=[[0.001,0],[0.31,0.02],[0.26,0.1],[0.22,0.24],[0.19,0.42],[0.175,0.6],[0.2,0.72],[0.185,0.84],[0.2,0.92],[0.13,0.975],[0.001,0.985]];
+    out.push({g:mushLathe(pp.map(p=>[p[0],p[1]*TH]),12).toNonIndexed(),c:0x97a95c});
+    out.push({g:mushLathe([[0.001,0],[0.34,0],[0.31,0.05],[0.24,0.12],[0.22,0.08],[0.001,0.07]],10).toNonIndexed(),c:0x7f914a});
+    /* the leaf crown: outer leaves arch out and droop, inner leaves stand taller */
+    for(let k=0;k<8;k++){
+      const f=k/7, a=k*2.399+0.6;
+      const ln=2.7-0.4*f, elev=-0.24+f*1.08, dr=3.5-f*0.95, hw=0.31-0.035*f;
+      const px=Math.sin(a)*0.09, pz=Math.cos(a)*0.09, py=TH-0.05-f*0.06;
+      const lf=bananaLeafGeo(ln,hw,elev,dr,k*41+7,false); lf.rotateY(a); lf.translate(px,py,pz); out.push({g:lf.toNonIndexed(),c:k%2?L2:L});
+      const rb=bananaLeafGeo(ln,hw,elev,dr,k*41+7,true); rb.rotateY(a); rb.translate(px,py,pz); out.push({g:rb.toNonIndexed(),c:0xa6d06c});
     }
-    blob(0,def.trunkH+0.02,0,0.11,0.24,0.11,0x8a5aa0,0);
+    /* the rolled new leaf (cigar leaf) standing at the heart of the crown */
+    out.push({g:mushLathe([[0.001,TH+0.96],[0.028,TH+0.86],[0.045,TH+0.45],[0.055,TH-0.12],[0.001,TH-0.1]],8).toNonIndexed(),c:0x8cba58});
+    /* the flower stalk droops out from under the leaves and hangs down with the bud at its tip */
+    const p0=[0.02,TH-0.03,0.01], p1=[BAN_OX*0.55,TH-0.2,BAN_OZ*0.55], p2=[BAN_OX,TH-0.52,BAN_OZ], p3=[BAN_OX,TH-0.86,BAN_OZ];
+    out.push({g:segGeo(p0,p1,0.062,0.048,6).toNonIndexed(),c:0x7d9c4c});
+    out.push({g:segGeo(p1,p2,0.048,0.04,6).toNonIndexed(),c:0x7d9c4c});
+    out.push({g:segGeo(p2,p3,0.04,0.036,6).toNonIndexed(),c:0x6f8c44});
+    /* the big maroon bud (the "banana heart") with its bract rings, pointed down */
+    const budY=TH-0.86-0.535;
+    out.push({g:mushLathe([[0.001,0],[0.05,0.07],[0.1,0.19],[0.12,0.31],[0.104,0.42],[0.062,0.5],[0.026,0.53],[0.001,0.535]],11).translate(BAN_OX,budY,BAN_OZ).toNonIndexed(),c:0x6e2b55});
+    for(const br of [[0.19,0.1],[0.3,0.12],[0.41,0.1]]){ const tr=new THREE.TorusGeometry(br[1]*1.02,0.012,4,11); tr.rotateX(Math.PI/2); tr.translate(BAN_OX,budY+br[0],BAN_OZ); out.push({g:tr.toNonIndexed(),c:0x54203f}); }
+    const btip=new THREE.SphereGeometry(0.032,6,4); btip.translate(BAN_OX,budY+0.02,BAN_OZ); out.push({g:btip.toNonIndexed(),c:0x5a2344});
   } else {
     let g=new THREE.CylinderGeometry(def.trunkR*0.72,def.trunkR,def.trunkH,7); g.translate(0,def.trunkH/2,0); out.push({g:g.toNonIndexed(),c:0x5c4330});
     g=new THREE.CylinderGeometry(def.trunkR*1.04,def.trunkR*1.6,0.28,7); g.translate(0,0.14,0); out.push({g:g.toNonIndexed(),c:0x4a3524});
@@ -1875,7 +2006,7 @@ function fruitSpots(def){
     for(let k=0;k<N;k++){ const a=(N===1?0:k/N*6.283+0.4); pts.push([Math.cos(a)*rr,fy,Math.sin(a)*rr]); }
   } else if(def.shape==='pineapple'){ pts.push([0,0.66,0]); }
   else if(def.shape==='palm'){ const t=palmTop(def); for(let k=0;k<N;k++){ const a=k/N*6.283+0.3; pts.push([t[0]+Math.cos(a)*0.5,t[1]-0.32-(k%2)*0.18,Math.sin(a)*0.5]); } }
-  else if(def.shape==='banana'){ pts.push([0.12,def.trunkH-0.3,0.05],[-0.14,def.trunkH-0.48,0.1],[0.02,def.trunkH-0.62,0.14],[0.18,def.trunkH-0.16,-0.1],[-0.2,def.trunkH-0.32,-0.12],[0.02,def.trunkH-0.42,-0.18]); }
+  else if(def.shape==='banana'){ const TH=def.trunkH; for(let k=0;k<6;k++){ const tier=k<3?0:1, a=k*2.094+0.35+tier*1.02, rr=tier?0.235:0.2; pts.push([BAN_OX+Math.cos(a)*rr, TH-0.34-tier*0.27, BAN_OZ+Math.sin(a)*rr]); } }
   else { const R=def.canopyR, ry=def.tall?1.2:1, cy=def.trunkH+R*0.5*ry;
     const blobs=[[0,cy,0,R,R*0.8*ry,R],[R*0.6,cy-R*0.15,R*0.22,R*0.62,R*0.55*ry,R*0.62],[-R*0.56,cy+R*0.06,-R*0.3,R*0.58,R*0.5*ry,R*0.58],[R*0.08,cy+R*0.52*ry,-R*0.46,R*0.5,R*0.42,R*0.5]];
     const clear=(x,y,z)=>{ for(const b of blobs){ const dx=(x-b[0])/b[3], dy=(y-b[1])/b[4], dz=(z-b[2])/b[5]; if(dx*dx+dy*dy+dz*dz<1.12) return false; } return true; };
@@ -1898,7 +2029,7 @@ const FRUIT_DEFS={
   kiwi:{name:'kiwi vine',plural:'kiwis',item:'kiwi',trunkH:1.7,trunkR:0.15,canopyR:1.2,leafC:0x3f7a2e,leafC2:0x326a28,fruitC:0xb98d55,fruitR:0.135,fruitN:6,regrow:170,wood:3,squash:1.25,ok:(x,z,h,dz)=>h>1.2&&h<9&&dz>12},
   mulberry:{name:'mulberry tree',plural:'mulberries',item:'mulberry',trunkH:1.55,trunkR:0.16,canopyR:1.25,leafC:0x4b8f3c,leafC2:0x3c7c32,fruitC:0x7a2a96,fruitR:0.1,fruitN:8,regrow:120,wood:3,bank:true,ok:(x,z,h,dz)=>h>0.8&&h<6.5&&dz>7.5&&dz<30},
   avocado:{name:'avocado tree',plural:'avocados',item:'avocado',trunkH:1.95,trunkR:0.17,canopyR:1.35,leafC:0x2f6f38,leafC2:0x245c2e,fruitC:0x8aa63a,fruitR:0.15,fruitN:5,regrow:190,wood:4,rare:0.6,bank:true,squash:1.3,ok:(x,z,h,dz)=>h>0.8&&h<6.5&&dz>8&&dz<32},
-  banana:{name:'banana plant',plural:'bananas',item:'banana',shape:'banana',trunkH:2.3,trunkR:0.2,canopyR:1.0,leafC:0x4d9a3c,leafC2:0x3f8a30,fruitC:0xf2d040,fruitR:0.13,fruitN:6,regrow:140,wood:2,bank:true,squash:2.0,ok:(x,z,h,dz)=>h>0.8&&h<6&&dz>7.5&&dz<30},
+  banana:{name:'banana plant',plural:'bananas',item:'banana',shape:'banana',trunkH:2.3,trunkR:0.2,canopyR:1.0,leafC:0x4d9a3c,leafC2:0x3f8a30,fruitC:0xf2d040,fruitR:0.11,fruitN:6,regrow:140,wood:2,bank:true,squash:2.2,ok:(x,z,h,dz)=>h>0.8&&h<6&&dz>7.5&&dz<30},
   coconut:{name:'coconut palm',plural:'coconuts',item:'coconut',shape:'palm',trunkH:4.2,trunkR:0.22,canopyR:1.0,leafC:0x3f8a3a,leafC2:0x357a32,fruitC:0x7a5530,fruitR:0.2,fruitN:4,regrow:200,wood:4,rare:0.55,bank:true,ok:(x,z,h,dz)=>h>0.8&&h<6&&dz>7.5&&dz<26},
   walnut:{name:'walnut tree',plural:'walnuts',item:'walnut',trunkH:2.1,trunkR:0.19,canopyR:1.5,leafC:0x4a7f34,leafC2:0x3b6f2c,fruitC:0x9c7642,fruitR:0.15,fruitN:5,regrow:200,wood:5,ok:(x,z,h,dz)=>h>1.0&&h<8.5&&dz>13},
   chestnut:{name:'chestnut tree',plural:'chestnuts',item:'chestnut',trunkH:2.3,trunkR:0.21,canopyR:1.6,leafC:0x3a6f2e,leafC2:0x2e6026,fruitC:0xa85c26,fruitR:0.15,fruitN:5,regrow:210,wood:5,rare:0.45,ok:(x,z,h,dz)=>h>3.0&&h<9.5&&dz>14},

@@ -20,6 +20,10 @@ Every member of your band now has the same needs you do: food, water, warmth, re
 
 **Tools wear out.** Every tool carries a condition percentage (HUD, pack, store): a stone axe about 45 chops, a spear about 33 thrusts, flint versions half again as long and dropping to their stone tier when they fail, a torch about two nights of light. The camp store has a **tool rack** — the store panel's "Tools for the camp" list lets you give your axe, spear or torch to the band (and take one back when you carry none). Hunters take a spear from the rack — or lash one together from the store's wood, flint and fiber — and hit harder with it; gatherers with an axe chop trees for the store's wood between other chores. Members' tools wear out too and they come back to the store for another. The firekeeper burns a rack torch in the fire when there is no wood, and when you already own a tool, villagers keep up to two spares on the rack.
 
+## Plant and fungus shapes
+
+The stinkhorn and the bamboo fungus now come up out of a white egg sac with a torn collar and unopened eggs beside it: a spongy waisted pale stalk, a pointed olive cap pitted with slime and a bare pale tip, and a ragged white veil hanging under the cap (on the bamboo fungus it hangs almost to the ground as a lacy net). The banana plant is rebuilt as a real *Musa*: a pseudostem of rolled leaf sheaths, eight long arching leaves (curling spine, midrib ribbon, torn edges) and a rolled new leaf at the heart, with a drooping stalk under the crown carrying rings of yellow bananas and the big maroon bud at its tip. White rot spreads a lobed pale mycelial crust over a fallen log with tiered white fan brackets on the top and flanks, mycelial cords, white nodules and white rings in the cut ends.
+
 ## Title screen & notes
 
 The game opens on a title screen: **Continue** (when a save exists), **Enter the valley** and **New World**, plus a **Notes & controls →** link. The full how-to-play notes live on their own page, `notes.html` (controls, your band, your body, food/rot/compost, the 58-species fungus guide, fruit trees and the open world), with a back button to the game.
