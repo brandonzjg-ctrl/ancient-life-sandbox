@@ -6,6 +6,18 @@ A single-file Three.js sandbox of Neolithic life in the Yellow River valley, Chi
 You wake with a band of six around a campfire and live off the land: gather, hunt,
 farm, craft, keep a fire alive, found tribes, and explore an endless streaming world.
 
+## Your first morning — the guide
+
+The first time you enter the valley (a new game, or an existing save the first time this version loads it) a **guide card** opens over the fire with the basics in one screen:
+
+- the keys: **WASD** walk, hold **Shift** to run, drag the mouse to look; **E** interact; **F** strike; **C** craft; **I** pack; **R** eat; **T** sip; **V** pee; **B** poop; **X** sit; **Y** crop; **G** field guide; **P** pause
+- the left column: health, food, water, warmth, bladder, bowel, rest, greens and **germs** — red means deal with it
+- food and water: drink at the river with E, eat with R; raw meat, raw fish, river water and spoiled food add germs, cooking and drying take them down
+- the fire (wood with E, cook, X to rest, huts to sleep at night) and the band of six (talk, gift, stock the camp store)
+- dying wakes you again in China with your band around you
+
+`Enter` / `Esc` / `E` or the **Take your first steps** button closes it. Dismissing it sets `localStorage['ancient-guide-seen'] = '1'`, so it opens only once per browser; the pause menu has a **How to play · the basics** button that reopens it, and `__ancient.guide()` / `__ancient.closeGuide()` / `__ancient.guideSeen()` are available for probes. At the 1236×730 game window the card is 605 px tall and fits without scrolling.
+
 ## Without a keyboard (phones & tablets)
 
 On any touch screen a round **movement circle** appears at the bottom-left: drag the golden knob to walk, push it to the rim to run, let go to stop. Drag anywhere else on the screen to turn the camera — one thumb on the circle, the other looking around. Every action has a button at the bottom-right (Strike, Eat, Drink, Craft, Inventory, Use, Pee, Poop, Sit, Field guide) and Fullscreen, Sound and Pause sit at the top-right. The circle stays hidden on keyboard computers; add `?touch=1` to the address to force it on.

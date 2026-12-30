@@ -5,6 +5,15 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### First-morning guide — the basics on your first entry
+- A new `#guide` modal card ("Your first morning · THE BASICS") opens the first time you enter the valley: the keys (WASD + Shift, drag to look, E, F, C, I, R, T, V, B, X, Y, G, P), what the nine bars in the left column mean, how germs come from raw food / river water / spoiled food and how cooking and drying keep them down, keeping the fire alive, the band of six and the camp store, and that dying always wakes you again in China with your band.
+- Opened from `begin()` and `loadGame()` when `localStorage['ancient-guide-seen']` is not set (so a fresh player and an existing save the first time they load this version both get it once). `openGuide()` refuses while `!started || dead` and closes the pause card if it was open; `closeGuide()` hides it and writes the flag. `guideOpen` joins `uiBlocking()` so movement stops while reading, and the keydown handler swallows keys (Enter / Space / E / Esc closes) before they reach the game.
+- Reopen it any time from the pause screen — new **How to play · the basics** button — or `__ancient.guide()`; also `__ancient.closeGuide()`, `__ancient.guideSeen()`.
+- Card styling: `.card.guidecard` 600 px max, `kbd` key caps (first kbd style in the game), a 2-column `.gkeys` grid and `.gtips` bullets. Fits the user's 1236×730 window without scrolling (card 62→668, button bottom 630, scrollHeight 603 = clientHeight 603); at 1600×900 605 px tall; on a 390×844 phone the card scrolls (909 vs 791) with the key grid still readable.
+- Verified headless: fresh begin → guide flex, `uiBlocking()` true; Enter closes and sets the flag; reload → Continue → guide stays hidden; flag cleared + reload → Continue → guide shows again (legacy save path); Esc closes; P → "How to play" → pause closes and guide opens; close → paused false; `errs:[]`. VLM reads the heading, all key rows, bullets, the button and the note.
+
+## 2026-12-30
+
 ### Germ meter clipped on rows with a bond — fixed
 - The band-list germ meter followed the role text inside a single `white-space:nowrap; overflow:hidden` line, so on rows with "bond N" the long role ("Firekeeper bond 1" = 117 px) pushed the 46 px bar and its % past the row's right edge (205 px) and the overflow clipped it — measured in the live window: 5 of 12 rows cut the number, 1 row (Rong, Firekeeper bond 1) lost the bar entirely. That is the "meter doesn't appear".
 - New row layout: `.brow` is a flex line (`display:flex; align-items:center; gap:3px`), `.bact{flex:1 1 0; min-width:0; text-overflow:ellipsis}` so the activity text is the only thing that truncates, and the germ meter is pinned at the right-hand end (`flex:none`). The percentage is now drawn **inside** the bar (`<span class="gb"><i width:N%></i><em>N%</em></span>`, 40×11 px, 8.5 px bold text with a dark text-shadow; `.gb.z` dims the 0% reading) so the number and bar are one 40 px block that always fits. Bond is written compactly as `♥N` (full "bond N" in the row title) to leave room for the activity text.
