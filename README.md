@@ -18,6 +18,25 @@ The first time you enter the valley (a new game, or an existing save the first t
 
 `Enter` / `Esc` / `E` or the **Take your first steps** button closes it. Dismissing it sets `localStorage['ancient-guide-seen'] = '1'`, so it opens only once per browser; the pause menu has a **How to play · the basics** button that reopens it, and `__ancient.guide()` / `__ancient.closeGuide()` / `__ancient.guideSeen()` are available for probes. At the 1236×730 game window the card is 605 px tall and fits without scrolling.
 
+## Trading with the tribes
+
+Any campfire that is not the home fire can be settled: **E** → *Found a new tribe at this fire* plants a tribe of two or three settlers there (one tribe per campfire). Every tribe keeps its own basket (`t.store`) and its own economy:
+
+- **Stock**: a new tribe is seeded with 4–8 goods (berries, fiber, wood, stone, millet, herbs, bamboo, shrooms, seeds, gourd, plus raw meat, fish and cooked food); then `updateTribeStock` adds one item every 12–22 s from what its members produce (Hunter → raw meat / fish / hide, Gatherer-berries → berries, Gatherer-nodes → wood, stone, fiber, bamboo, millet, seeds, Firekeeper → cooked food, dried fish), capped at 30 items with 9 per kind. Existing saves get seeded on the next tick.
+- **Where**: the prompt at a tribe's fire is now *Trade with the NAME — N settlers* (priority 4.5), and a tribe's own store structure (when they build one) reads *Trade at the NAME basket* — both call `openTrade(t)`. Your own camp store is untouched.
+- **The barter screen (`#trade`)**: two columns — your pack (Offer / −) and their basket (Take / −) — each line showing the item's worth (or what they ask). Worth comes from `tradeVal(k)`: `TRADE_VAL` for materials and special fungi (wood 1, stone 1, flint 2, fiber 1, bamboo 1, hide 3, herb 3, truffle/matsutake/morel 6, …), else `round(FOOD_VAL[k]/6)` (berries 2, raw meat 4, fish 4, cooked 8, dried 5, apple 3, gourd 5). They ask `ceil(worth × 1.3)`. The deal line turns green when your offer covers it and **Trade** moves both sides at once; Esc / E / T closes. While open it is part of `uiBlocking()` and swallows keys.
+- **Hooks**: `__ancient.trade(i)` (tribe index, default 1), `closeTrade()`, `tradeSums()`, `tradeAdjust('gp'|'gm'|'tp'|'tm', key)`, `tradeDeal()`, `stockTribe(i)`.
+
+## Stories by the fire
+
+At night, when band members sit around the home fire, they now actually tell the twenty **TALES** in the game (the ten suns, Nuwa mending the sky, the river's gift, the weaver and the herdsman, Shennong tasting the herbs, the dragon in the river of stars, the first grain, the first pot, the great flood, the silk thread, the jade disc, the hare in the moon, the bear mother, the buried seed, the dog who brought grain, the thunder drum, the coal in the pot, the star that fell, the crane's promise, the ancestor's fire).
+
+- `updateStories(dt)` (called from `updateWorld`) waits for night (`isNight()`), a sitter by the fire (`storySitters()`), then calls `tellStory()`: a random non-child member sitting within 7.5 m of `HOME_FIRE` speaks; the same tale never twice running; `storyT = 13` s. Next tale: 9–17 s later if you are sitting within 7 m of the fire, otherwise 28–54 s.
+- **The story card** (`#storybar`, fixed bottom-centre above the prompt) shows `WHO · ROLE — tells an old tale`, the title and the text — only if you are within 12 m of the home fire; walk beyond 13 m and it hides. The tale always goes into the chronicle (`📖 … told the tale of … by the fire.`).
+- **Sound**: while `storyT > 0` `updateAmbient` plays soft band-passed noise syllables (420–840 Hz, 0.07–0.12 s every 0.11–0.28 s, volume falling with distance) so the fire sounds like murmured telling; it respects M (mute).
+- The prompt at the home fire at night offers *Sit by the fire and listen to the stories* (priority 4.2): it sits you down and schedules a tale within 1.5 s.
+- **Hooks**: `__ancient.tellStory()` (forced tale, returns `{who,title,heard}`), `__ancient.story()` (`{t,next,last,tales}`).
+
 ## Without a keyboard (phones & tablets)
 
 On any touch screen a round **movement circle** appears at the bottom-left: drag the golden knob to walk, push it to the rim to run, let go to stop. Drag anywhere else on the screen to turn the camera — one thumb on the circle, the other looking around. Every action has a button at the bottom-right (Strike, Eat, Drink, Craft, Inventory, Use, Pee, Poop, Sit, Field guide) and Fullscreen, Sound and Pause sit at the top-right. The circle stays hidden on keyboard computers; add `?touch=1` to the address to force it on.

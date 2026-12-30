@@ -79,6 +79,14 @@ body.touch #hintline{display:none}
 .btn:disabled{opacity:.38;cursor:default}
 .btn b{color:#f2c47e}
 #flash{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:rgba(20,14,8,.85);border:1px solid rgba(232,179,106,.4);border-radius:12px;padding:8px 16px;font-size:13.5px;z-index:20;opacity:0;transition:opacity .45s;pointer-events:none;max-width:72vw;text-align:center}
+#storybar{position:fixed;left:50%;bottom:148px;transform:translateX(-50%);width:min(560px,86vw);background:rgba(18,13,8,.9);border:1px solid rgba(232,179,106,.42);border-radius:14px;padding:10px 16px 12px;z-index:9;pointer-events:none;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+#storybar.off{display:none}
+#storybar .sear{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#c69b5c;margin-bottom:2px}
+#storybar .stitle{font-family:Georgia,"Times New Roman",serif;font-size:15px;color:#f4cf92;letter-spacing:.04em;margin-bottom:3px}
+#storybar .stxt{font-size:12.5px;line-height:1.55;color:#e2d3ba;font-style:italic}
+body.touch #storybar{bottom:250px}
+#tradedeal{margin-top:10px;font-size:12.5px;color:#d5c6ad;min-height:18px}
+#tradedeal.ok{color:#a8d08a}
 #tags{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
 .tag{position:absolute;transform:translate(-50%,-100%);font-size:10.5px;padding:2px 7px;border-radius:9px;background:rgba(18,12,7,.62);border:1px solid rgba(232,179,106,.2);white-space:nowrap;display:none}
 .tag small{color:#bda983;font-size:9.5px}
@@ -241,6 +249,7 @@ body.touch #hintline{display:none}
 </div>
 
 <div id="flash"></div>
+<div id="storybar" class="off"><div class="sear" id="storyWho"></div><div class="stitle" id="storyTitle"></div><div class="stxt" id="storyTxt"></div></div>
 <div id="tags"></div>
 <div id="alert"></div>
 <div id="vig"></div>
@@ -284,6 +293,31 @@ body.touch #hintline{display:none}
         </div>
       </div>
       <div class="foot">Click <b>1</b> to move one, or <b>All</b> to move everything · <b>Esc</b> to close. The band fills the store as they gather and hunt.</div>
+    </div>
+  </div>
+
+<div id="trade" class="modal hidden">
+    <div class="card craftcard">
+      <div class="crowhead">
+        <div id="tradeHead"><div class="eyebrow">Trade</div><h2>Barter</h2></div>
+        <button id="tradeClose" class="xbtn">Close</button>
+      </div>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+        <div style="flex:1;min-width:230px">
+          <div class="eyebrow">Your pack — what you give</div>
+          <div id="tradegivlist"></div>
+        </div>
+        <div style="flex:1;min-width:230px">
+          <div class="eyebrow" id="tradetakeLbl">Their basket — what you take</div>
+          <div id="tradetakelist"></div>
+        </div>
+      </div>
+      <div id="tradedeal"></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+        <button id="tradeDealBtn" class="bigbtn" style="padding:9px 20px;font-size:14px">Trade</button>
+        <button id="tradeClearBtn" class="btn">Clear</button>
+      </div>
+      <div class="foot">They sell at a third over the worth of what they hand over. <b>Esc</b> or <b>E</b> closes.</div>
     </div>
   </div>
 
@@ -3342,6 +3376,7 @@ function foundTribe(f){
       sash:WANDER_SASHES[Math.floor(Math.random()*WANDER_SASHES.length)],
       skin:WANDER_SKINS[Math.floor(Math.random()*WANDER_SKINS.length)]});
   }
+  stockTribe(t);
   flash('🏕️ You found the '+t.name+' at this fire — '+t.members.length+' settlers gather around it. One tribe per campfire.',5200);
   chronicle('🏕️ The '+t.name+' was founded at a campfire — '+t.members.length+' settlers.');
   updateHUD(); saveGame();
@@ -3372,6 +3407,74 @@ function updateTribes(dt){
       applyMember(m,dt);
     }
   }
+}
+
+/* ---------- the tribes' baskets: each other tribe gathers goods you can trade for ---------- */
+const TRIBE_SEED_GOODS=['berries','berries','fiber','wood','wood','stone','millet','herb','bamboo','shrooms','seeds','gourd','fiber'];
+function stockTribe(t){
+  if(!t||t.mine) return;
+  if(Object.keys(t.store).some(k=>(t.store[k]||0)>0)) return;
+  for(let i=0;i<5;i++){ const k=TRIBE_SEED_GOODS[Math.floor(Math.random()*TRIBE_SEED_GOODS.length)]; t.store[k]=(t.store[k]||0)+(1+Math.floor(Math.random()*3)); }
+  if(Math.random()<0.75) t.store.raw=(t.store.raw||0)+1+Math.floor(Math.random()*2);
+  if(Math.random()<0.6) t.store.fish=(t.store.fish||0)+1;
+  if(Math.random()<0.6) t.store.cooked=(t.store.cooked||0)+1+Math.floor(Math.random()*2);
+}
+let tribeStockT=0;
+function updateTribeStock(dt){
+  tribeStockT-=dt; if(tribeStockT>0) return; tribeStockT=12+Math.random()*10;
+  for(const t of tribes){
+    if(t.mine) continue;
+    stockTribe(t);
+    if(!t.members.length) continue;
+    let tot=0; for(const k in t.store) tot+=t.store[k]||0;
+    if(tot>=30) continue;
+    const pool=[];
+    for(const m of t.members){
+      if(m.role==='Hunter') pool.push('raw','fish','hide');
+      else if(m.role==='Gatherer'&&m.sub==='berry') pool.push('berries','berries');
+      else if(m.role==='Gatherer') pool.push('wood','stone','fiber','bamboo','millet','seeds');
+      else if(m.role==='Firekeeper') pool.push('cooked','cooked','driedFish');
+    }
+    if(!pool.length) pool.push('berries','fiber','wood');
+    const k=pool[Math.floor(Math.random()*pool.length)];
+    if((t.store[k]||0)<9) t.store[k]=(t.store[k]||0)+1;
+  }
+}
+
+/* ---------- stories by the fire: at night your band really tells the old tales ---------- */
+const TALES=[{t:"The Ten Suns",s:"Once ten suns rose together and burned the millet to ash. Hou Yi climbed the great mountain and shot nine of them down; the last one walks the sky alone, and we give thanks each morning that it is gentle."},{t:"Nuwa Mends the Sky",s:"When the sky split and the waters poured through, Nuwa melted five-coloured stones and patched the rent. The dawn is the colour of her stones, and the sky has held ever since."},{t:"The River's Gift",s:"The Yellow River drowned the fields one summer, and when it drew back it left a hand-deep mud of yellow. The elders sowed millet into it and it grew taller than a man. The river takes, and it gives."},{t:"The Weaver and the Herdsman",s:"A herdsman loved a weaver from the sky. When she was carried back across the river of stars, the magpies bridged it for one night in the seventh moon. Look up in autumn and you may see the two of them meet again."},{t:"Shennong Tastes the Herbs",s:"Shennong ate every plant once, to learn which fed and which poisoned. He found the tea leaf that clears a mouthful of poison, and with it he tasted his way through the valley. That is why we know which herbs to pick."},{t:"The Dragon in the River of Stars",s:"The dragon of the great river swims in the sky at night — the white band of stars is its body. When the dragon drinks, the floods come; when it sleeps, the rain is gentle."},{t:"The First Grain",s:"A hungry child let one grain of millet fall into the dirt beside the hut. The family grumbled — but the next summer a whole patch stood up where it had fallen. No one scolds a child for dropping grain."},{t:"The First Pot",s:"The first potter pulled a clay bowl out of her fire by accident. It was hard, it held water, and it rang like a bell when she tapped it. Now every family marks its pot with a cord pressed into the wet clay."},{t:"The Great Flood",s:"Gun heaped earth for nine years to dam the river and the river broke it every time. His son Yu cut channels instead and let the water run where it wished. The valley has kept its fields since. Some work is done by yielding."},{t:"The Silk Thread",s:"Lei Zu was boiling water when a worm dropped into it from a mulberry branch. She caught the thread that floated free and pulled, and it went on and on. Now we spin it, and the cloth is softer than the evening."},{t:"The Jade Disc",s:"They say the jade disc in the old burial was made to be held up to the moon, so the ancestors could see it from below. That is why we lay our dead with their good things, their faces to the east."},{t:"The Hare in the Moon",s:"Look at the moon and you will see the hare with its pestle. It pounds the medicine of long life for those still on the earth, and it is never quite done — which is why we also must one day go."},{t:"The Bear Mother",s:"The elders of our line tell that they came from a bear who wore a woman's face. She taught us to dig roots and to carry our young on our backs. When the cold takes someone we say the bear has called them home."},{t:"The Buried Seed",s:"A grandfather told his grandson: I am going to sleep in the ground, and in the spring you will see what I planted. When the boy was grown, the millet on the burial mound stood taller than any field. Say your ancestors' names at harvest."},{t:"The Dog Who Brought Grain",s:"A dog ran through tall grass by the river and came back with seeds in his coat. The people combed them out and planted them, and rice grew. That is why the dog eats first at a feast."},{t:"The Thunder Drum",s:"The thunder is an old woman beating a hide drum in the clouds to call the rain. When the storm walks off to the north, she has finished — the fields drink, and we sleep."},{t:"The Coal in the Pot",s:"Fire is carried from hearth to hearth in a clay pot with a slow coal inside. A house whose fire dies must beg a coal from a neighbour, which is why no one lets the fire go, and why neighbours are kin."},{t:"The Star That Fell",s:"One night a star fell into the field behind the rise and lay there hissing, red as a coal. The hunters ringed the place with stones and would not go near it for a year. When they came back it was only a black stone."},{t:"The Crane's Promise",s:"A hunter cut a crane free of his net and carried her to the water. That night the crane walked in his dream and showed him where the fish ran. Every spring the first crane flying north is fed with grain at the bank."},{t:"The Ancestor's Fire",s:"When the smoke leans toward you at the fire, the ancestors are leaning in to hear the talk. Sit straight, toss the first bite to the flames, and tell them a good story."}];
+let storyT=0, storyNext=0, storyLast=-1;
+function storySitters(){
+  return band.filter(m=>(m.down||0)<=0&&m.role!=='Child'&&Math.hypot(m.x-HOME_FIRE.x,m.z-HOME_FIRE.z)<7.5);
+}
+function tellStory(){
+  const t=tribes[0]; if(!t||!t.members.length) return null;
+  const sitting_=storySitters();
+  const pool=sitting_.length?sitting_:t.members.filter(m=>m.role!=='Child');
+  const who=pool.length?pool[Math.floor(Math.random()*pool.length)]:t.members[0];
+  if(!who) return null;
+  let i0=Math.floor(Math.random()*TALES.length);
+  if(i0===storyLast&&TALES.length>1) i0=(i0+1+Math.floor(Math.random()*(TALES.length-1)))%TALES.length;
+  storyLast=i0; const tale=TALES[i0];
+  storyT=13;
+  const hear=Math.hypot(P.x-HOME_FIRE.x,P.z-HOME_FIRE.z)<12;
+  if(hear){
+    $('storyWho').textContent=who.name+' · '+who.role+' — tells an old tale';
+    $('storyTitle').textContent=tale.t;
+    $('storyTxt').textContent=tale.s;
+    $('storybar').classList.remove('off');
+  } else $('storybar').classList.add('off');
+  chronicle('📖 '+who.name+' told the tale of '+tale.t+' by the fire.');
+  return {who:who.name,title:tale.t,heard:hear};
+}
+function updateStories(dt){
+  if(storyT>0){ storyT-=dt; if(storyT<=0||Math.hypot(P.x-HOME_FIRE.x,P.z-HOME_FIRE.z)>13) $('storybar').classList.add('off'); }
+  if(dead||!isNight()) return;
+  if(storyT>0||worldT<storyNext) return;
+  if(!storySitters().length){ storyNext=worldT+8; return; }
+  tellStory();
+  const atFire=sitting&&Math.hypot(P.x-HOME_FIRE.x,P.z-HOME_FIRE.z)<7;
+  storyNext=worldT+(atFire?9+Math.random()*8:28+Math.random()*26);
 }
 function clearOtherTribes(){
   for(let i=tribes.length-1;i>0;i--){ const t=tribes[i]; for(const m of t.members) scene.remove(m.h.g); tribes.splice(i,1); }
@@ -3962,14 +4065,16 @@ function computePrompt(){
     else add(f.x,f.z,3.3,3,'Warm your hands at the fire',()=>flash('🔥 The fire crackles. Warmth returns to your fingers.'));
     const tt=tribeAtFire(f);
     if(!tt&&!f.home&&f.fuel>0) add(f.x,f.z,3.3,4.4,'Found a new tribe at this fire (1 tribe per campfire)',()=>foundTribe(f));
-    else if(tt&&!tt.mine) add(f.x,f.z,3.3,1.2,'The '+tt.name+' — '+tt.members.length+' settlers keep this fire',()=>flash('🏕️ '+tt.name+' — '+tt.members.length+' settlers. One tribe per campfire.'));
+    else if(tt&&!tt.mine) add(f.x,f.z,3.3,4.5,'Trade with the '+tt.name+' — '+tt.members.length+' settlers',()=>openTrade(tt));
+    if(f===HOME_FIRE&&isNight()&&storySitters().length) add(f.x,f.z,3.3,4.2,'Sit by the fire and listen to the stories',()=>{ if(!sitting) toggleSit(); storyNext=worldT+1.5; flash('🔥 You settle by the fire — your band tells the old tales.'); });
   }
   for(const st of STORES){
     if(Math.hypot(P.x-st.x,P.z-st.z)>=3.0) continue;
-    const tr=st.tribe||tribes[0], ts=tr.store||store, nm=tr.mine?'the camp store':tr.name+' store';
+    const tr=st.tribe||tribes[0], ts=tr.store||store;
+    if(!tr.mine){ add(st.x,st.z,3.0,3.2,'Trade at the '+tr.name+' basket',()=>openTrade(tr)); continue; }
     const have=DEPOSIT_KEYS.some(k=>(pack[k]||0)>0)||Object.keys(ts).some(k=>ts[k]>0);
-    if(have) add(st.x,st.z,3.0,3.2,'Open '+nm+' — deposit & take',()=>openStore(st));
-    else add(st.x,st.z,3.0,2.5,'Open '+nm+' (empty)',()=>openStore(st));
+    if(have) add(st.x,st.z,3.0,3.2,'Open the camp store — deposit & take',()=>openStore(st));
+    else add(st.x,st.z,3.0,2.5,'Open the camp store (empty)',()=>openStore(st));
   }
   for(const p of POIS){ if(p.found) continue; if(Math.hypot(P.x-p.x,P.z-p.z)>3.4) continue;
     const lb={cairn:'Examine the standing stones',hearth:'Search the old hearth',midden:'Sift the bone midden',pictograph:'Study the painted rock'}[p.type];
@@ -4135,6 +4240,73 @@ let storeOpen=false, curStore=store, curStoreTribe=null;
 function openStore(st){ if(dead) return; if(!st) st=STORE; curStoreTribe=(st&&st.tribe)||tribes[0]; curStore=curStoreTribe.store||store; storeOpen=true; storeEl.classList.remove('hidden'); renderStore(); }
 function closeStore(){ if(!storeOpen) return; storeOpen=false; storeEl.classList.add('hidden'); }
 function toggleStore(){ storeOpen?closeStore():openStore(); }
+
+/* ---------- trade with the other tribes: a barter screen at their fire or basket ---------- */
+let tradeOpen=false, tradeTribe=null, tradeGive={}, tradeTake={};
+const TRADE_VAL={wood:1,stone:1,flint:2,fiber:1,bamboo:1,hide:3,compost:1,herb:3,spoiled:1,
+  seeds:1,wheatSeed:1,riceSeed:1,gourdSeed:1,beanSeed:1,shrooms:2,toadstool:1,
+  truffle:6,matsutake:6,morel:6,porcini:5,maitake:5,lionsmane:4,reishi:4,magic:4,glowcap:2,
+  deathcap:1,flyagaric:1,earthstar:1,earthball:1,stinkhorn:1,falsemorel:2,panthercap:1,webcap:1,rollrim:1};
+function tradeVal(k){ if(TRADE_VAL[k]!==undefined) return TRADE_VAL[k]; if(FOOD_VAL[k]!==undefined) return Math.max(1,Math.round(FOOD_VAL[k]/6)); return 2; }
+function tradeSums(){
+  let gv=0,tv=0,gn=0,tn=0;
+  for(const k in tradeGive){ const n=tradeGive[k]|0; if(n>0){ gv+=n*tradeVal(k); gn+=n; } }
+  for(const k in tradeTake){ const n=tradeTake[k]|0; if(n>0){ tv+=n*tradeVal(k); tn+=n; } }
+  return {gv:gv,tv:tv,gn:gn,tn:tn,need:Math.ceil(tv*1.3)};
+}
+function openTrade(t){
+  if(dead||!t||t.mine) return;
+  stockTribe(t);
+  tradeTribe=t; tradeGive={}; tradeTake={}; tradeOpen=true;
+  $('trade').classList.remove('hidden'); renderTrade();
+}
+function closeTrade(){ if(!tradeOpen) return; tradeOpen=false; tradeTribe=null; tradeGive={}; tradeTake={}; $('trade').classList.add('hidden'); }
+function renderTrade(){
+  const t=tradeTribe; if(!t) return;
+  $('tradeHead').innerHTML='<div class="eyebrow">Trade · '+t.members.length+' settler'+(t.members.length===1?'':'s')+'</div><h2>'+t.name+'</h2>';
+  $('tradetakeLbl').textContent='The '+t.name+' — what you take';
+  let h='';
+  for(const k of DEPOSIT_KEYS){ const n=pack[k]||0; if(n<=0) continue; const sel=tradeGive[k]||0;
+    h+='<div class="rrow"><div class="rmain"><div class="rname">'+ITEM_NAME[k]+' ×'+(n-sel)+' <span class="muted">· worth '+tradeVal(k)+'</span></div></div>'+
+      (sel>0?'<button class="btn craftbtn" data-a="gm" data-k="'+k+'">−</button>':'')+
+      '<button class="btn craftbtn" data-a="gp" data-k="'+k+'"'+(sel>=n?' disabled':'')+'>'+(sel>0?'Offer ('+sel+')':'Offer')+'</button></div>';
+  }
+  $('tradegivlist').innerHTML=h||'<div class="muted" style="padding:8px 0">Your pack is empty — there is nothing to offer.</div>';
+  h='';
+  for(const k of DEPOSIT_KEYS){ const n=(t.store[k]||0); if(n<=0||k==='spoiled') continue; const sel=tradeTake[k]||0;
+    h+='<div class="rrow"><div class="rmain"><div class="rname">'+ITEM_NAME[k]+' ×'+(n-sel)+' <span class="muted">· they ask '+Math.ceil(tradeVal(k)*1.3)+'</span></div></div>'+
+      (sel>0?'<button class="btn craftbtn" data-a="tm" data-k="'+k+'">−</button>':'')+
+      '<button class="btn craftbtn" data-a="tp" data-k="'+k+'"'+(sel>=n?' disabled':'')+'>'+(sel>0?'Take ('+sel+')':'Take')+'</button></div>';
+  }
+  $('tradetakelist').innerHTML=h||'<div class="muted" style="padding:8px 0">Their basket is empty — give them a day to gather.</div>';
+  const s=tradeSums(), d=$('tradedeal'); let msg, ok=false;
+  if(s.tn===0&&s.gn===0) msg='Pick what you want from their basket, then offer goods from your pack to pay for it.';
+  else if(s.tn===0) msg='You offer '+s.gv+' worth. Now pick what you want from them.';
+  else if(s.gn===0) msg='They ask '+s.need+' worth for that. Offer goods from your pack.';
+  else if(s.gv<s.need) msg='They want '+s.need+' worth; you offer '+s.gv+'. Add more, or take less.';
+  else { ok=true; msg='They accept: you give '+s.gv+' worth, you get '+s.tv+' worth.'+(s.gv>s.tv?' (their margin +'+(s.gv-s.tv)+')':''); }
+  d.textContent=msg; d.className=ok?'ok':'';
+  $('tradeDealBtn').disabled=!ok;
+}
+function tradeAdjust(a,k){
+  const t=tradeTribe; if(!t) return;
+  if(a==='gp'){ const n=pack[k]||0; tradeGive[k]=Math.min(n,(tradeGive[k]||0)+1); }
+  else if(a==='gm'){ tradeGive[k]=(tradeGive[k]||0)-1; if(tradeGive[k]<=0) delete tradeGive[k]; }
+  else if(a==='tp'){ const n=t.store[k]||0; tradeTake[k]=Math.min(n,(tradeTake[k]||0)+1); }
+  else if(a==='tm'){ tradeTake[k]=(tradeTake[k]||0)-1; if(tradeTake[k]<=0) delete tradeTake[k]; }
+  renderTrade();
+}
+function tradeDeal(){
+  const t=tradeTribe; if(!t) return;
+  const s=tradeSums(); if(s.tn===0||s.gn===0||s.gv<s.need) return;
+  const gave=[], got=[];
+  for(const k in tradeGive){ const n=tradeGive[k]; if(n>0){ pack[k]=(pack[k]||0)-n; t.store[k]=(t.store[k]||0)+n; gave.push(ITEM_NAME[k]+' x'+n); } }
+  for(const k in tradeTake){ const n=tradeTake[k]; if(n>0){ t.store[k]=(t.store[k]||0)-n; if(t.store[k]<=0) delete t.store[k]; pack[k]=(pack[k]||0)+n; got.push(ITEM_NAME[k]+' x'+n); } }
+  tradeGive={}; tradeTake={};
+  flash('🤝 You give '+gave.join(', ')+' — you get '+got.join(', ')+'.',4200);
+  chronicle('🤝 Traded with the '+t.name+': gave '+gave.join(', ')+', got '+got.join(', ')+'.');
+  updatePack(); renderTrade();
+}
 let invOpen=false;
 function renderInv(){
   let h='', any=0;
@@ -4505,7 +4677,7 @@ function updateWeather(dt){
 
 /* ---------- audio (procedural Web Audio, no files) ---------- */
 let AC=null, masterG=null, audioMuted=false, windG=null, rainG=null, riverG=null;
-const _ambT={chirp:2,cricket:2,howl:20,crackle:0.3};
+const _ambT={chirp:2,cricket:2,howl:20,crackle:0.3,voice:0};
 function noiseBuffer(sec){ const b=AC.createBuffer(1,Math.floor(AC.sampleRate*sec),AC.sampleRate); const d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return b; }
 function initAudio(){
   if(AC){ if(AC.state==='suspended') AC.resume(); return; }
@@ -4584,6 +4756,10 @@ function updateAmbient(dt){
   if(nightF<0.35&&_ambT.chirp<=0){ _ambT.chirp=4+Math.random()*8; const f=2200+Math.random()*900; tone(f,0.12,'sine',0.03,f*1.35); tone(f*1.2,0.1,'sine',0.025,f*0.85,0.14); }
   if(nightF>0.45&&_ambT.cricket<=0){ _ambT.cricket=1.5+Math.random()*3; for(let k=0;k<3;k++) tone(4200,0.04,'sine',0.018,0,k*0.09); }
   if(nightF>0.6&&_ambT.howl<=0){ _ambT.howl=25+Math.random()*30; SFX.howl(); }
+  if(storyT>0){
+    const sd=Math.hypot(P.x-HOME_FIRE.x,P.z-HOME_FIRE.z);
+    if(sd<11){ _ambT.voice-=dt; if(_ambT.voice<=0){ _ambT.voice=0.11+Math.random()*0.17; noiseBurst(0.07+Math.random()*0.05,'bandpass',420+Math.random()*420,Math.max(0.006,0.03*(1-sd/11))); } }
+  }
   if(_ambT.crackle<=0){
     _ambT.crackle=0.12+Math.random()*0.5;
     for(const f of fires){ if(f.fuel>0){ const d=Math.hypot(f.x-P.x,f.z-P.z); if(d<8){ noiseBurst(0.04,'highpass',1600,Math.max(0.01,0.06*(1-d/8))); break; } } }
@@ -4634,7 +4810,7 @@ function closeGuide(){
   if(!guideOpen) return;
   guideOpen=false; guideEl.classList.add('hidden'); markGuideSeen();
 }
-function uiBlocking(){ return craftOpen||storeOpen||invOpen||fungiOpen||guideOpen||dead; }
+function uiBlocking(){ return craftOpen||storeOpen||invOpen||fungiOpen||guideOpen||tradeOpen||dead; }
 function pushOut(x,z,r){
   for(const o of obstacles){
     if(o.tree&&!o.tree.alive) continue;
@@ -4720,7 +4896,7 @@ function ensureSpawnHut(){
 function newWorld(){
   worldT=0; gameT=START_T; day=1; prevNight=false; dead=false; deathCause=''; respawns=0;
   goalsDone=[]; paused=false; pauseEl.classList.add('hidden');
-  resetSkills(); resetBlueprints(); fungiFound={}; bugsFound={}; clearBugs(); if(fungiOpen) closeFungi(); resetAilments(); freshReset(); wet=0; fishStock=1; eventT=55+Math.random()*40; lastSeason=seasonIdx(1);
+  resetSkills(); resetBlueprints(); fungiFound={}; bugsFound={}; clearBugs(); if(fungiOpen) closeFungi(); if(tradeOpen) closeTrade(); storyT=0; storyNext=0; storyLast=-1; $('storybar').classList.add('off'); resetAilments(); freshReset(); wet=0; fishStock=1; eventT=55+Math.random()*40; lastSeason=seasonIdx(1);
   clearRacks(); clearSnares(); clearComposts(); poiFound={}; for(const p of POIS) p.found=false;
   clearOtherTribes();
   /* clear everything the player built and every leftover from the old world */
@@ -5555,13 +5731,14 @@ addEventListener('keydown',e=>{
   if(e.repeat) return;
   if(!started){ if(e.code==='Enter'||e.code==='Space'||e.code==='KeyE'||e.key==='e'||e.key==='E'){ try{ if(continueInfo()) loadGame(); else begin(); }catch(err){} } return; }
   if(guideOpen){ if(e.code==='Escape'||e.code==='Enter'||e.code==='Space'||e.code==='KeyE'||e.code==='NumpadEnter') closeGuide(); return; }
+  if(tradeOpen){ if(e.code==='Escape'||e.code==='KeyE'||e.code==='KeyT') closeTrade(); return; }
   if(e.code==='KeyP'){ togglePause(); return; }
   if(paused){ if(e.code==='Escape'||e.code==='Enter'||e.code==='Space') togglePause(false); return; }
   if(dead){ if(e.code==='Enter') respawn(); return; }
   /* Menus: Esc closes every menu, and the key that opened a menu closes it again.
      Chrome swallows Esc while the page is fullscreen and an open menu blocks movement,
      so without these a menu would trap the keyboard. */
-  if(e.code==='Escape'){ closeCraft(); closeStore(); closeInv(); closeGift(); closeFungi(); return; }
+  if(e.code==='Escape'){ closeCraft(); closeStore(); closeInv(); closeGift(); closeFungi(); closeTrade(); return; }
   if(craftOpen){ if(e.code==='KeyC'||e.code==='KeyE'||e.code==='KeyI') closeCraft(); return; }
   if(invOpen){ if(e.code==='KeyI'||e.code==='KeyE') closeInv(); return; }
   if(storeOpen){ if(e.code==='KeyE') closeStore(); return; }
@@ -5609,7 +5786,7 @@ $('newWorldBtn').addEventListener('click',()=>{ try{ localStorage.removeItem(SAV
 $('continueBtn').addEventListener('click',()=>{ loadGame(); });
 $('deathNewWorldBtn').addEventListener('click',()=>{ newWorld(); if(!started) begin(); });
 $('btnPause').addEventListener('click',()=>togglePause());
-resumeBtn.addEventListener('click',()=>togglePause(false)); $('guideCloseBtn').addEventListener('click',()=>closeGuide()); $('guidePauseBtn').addEventListener('click',()=>openGuide());
+resumeBtn.addEventListener('click',()=>togglePause(false)); $('guideCloseBtn').addEventListener('click',()=>closeGuide()); $('guidePauseBtn').addEventListener('click',()=>openGuide()); $('trade').addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; tradeAdjust(b.dataset.a,b.dataset.k); }); $('tradeClose').addEventListener('click',()=>closeTrade()); $('tradeDealBtn').addEventListener('click',()=>tradeDeal()); $('tradeClearBtn').addEventListener('click',()=>{ tradeGive={}; tradeTake={}; renderTrade(); });
 $('btnStrike').addEventListener('click',()=>strike());
 $('btnEat').addEventListener('click',()=>eat());
 $('btnDrink').addEventListener('click',()=>drink());
@@ -5743,6 +5920,7 @@ function loadGame(){
   paused=false; pauseEl.classList.add('hidden');
   regroupT=0;
   updateHUD(); updatePack();
+  if(tradeOpen) closeTrade();
   flash('🌿 Welcome back — Day '+day+' in the Yellow River valley.',4200);
   chronicle('You continue your life in China — Day '+day+'.');
   if(!guideSeen()) openGuide();
@@ -5763,6 +5941,7 @@ function begin(){
   placeBandAtFire(); regroupT=4;
   band.forEach(m=>{ m.n=newNeeds(); m.relief=null; m.wet=0; m.toolAsk=0; m.warming=false; m.resting=false; m.holdU=m.holdS=0; m.needT=0; });
   ensureSpawnHut();
+  storyT=0; storyNext=0; storyLast=-1; if($('storybar')) $('storybar').classList.add('off');
   chronicle('You wake among your band in the Yellow River valley, China.');
   chronicle('Your band of six shares the camp. Gather, hunt, keep the fire.');
   flash('🌅 Day 1 — you wake in China with your band around you.',4200);
@@ -5780,7 +5959,7 @@ function updateWorld(dt){
   if(!dead) updatePlayer(dt);
   updateBand(dt);
   updateStrangers(dt);
-  updateTribes(dt);
+  updateTribes(dt); updateTribeStock(dt); updateStories(dt);
   updateVillagerCraft(dt);
   updatePuffs(dt);
   updateAnimals(dt);
@@ -6275,6 +6454,14 @@ window.__ancient={
   guide:()=>{ openGuide(); return guideOpen; },
   closeGuide:()=>{ closeGuide(); return guideOpen; },
   guideSeen:()=>guideSeen(),
+  trade:(i)=>{ openTrade(tribes[i===undefined?1:i]); return tradeOpen; },
+  closeTrade:()=>{ closeTrade(); return tradeOpen; },
+  tradeSums:()=>tradeSums(),
+  tradeAdjust:(a,k)=>tradeAdjust(a,k),
+  tradeDeal:()=>{ tradeDeal(); return tradeOpen; },
+  stockTribe:(i)=>{ stockTribe(tribes[i]); return JSON.parse(JSON.stringify(tribes[i].store)); },
+  tellStory:()=>tellStory(),
+  story:()=>({t:+storyT.toFixed(1), next:+(storyNext-worldT).toFixed(1), last:storyLast, tales:TALES.length}),
   systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0),germFever:+germFever.toFixed(0),germs:+V.germs.toFixed(1),nausea:+nauseaT.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(2)},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),packRot:+packRot.toFixed(2),pants:{wet:+pantsWet.toFixed(0),soil:+pantsSoil.toFixed(0),mold:+pantsMold.toFixed(2),peeMold:+peeMold.toFixed(2)},fungi:{found:Object.keys(fungiFound),total:fungiTotal()},pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null,dur:{axe:+tools.dur.axe.toFixed(0),spear:+tools.dur.spear.toFixed(0),torch:+tools.dur.torch.toFixed(0)}}}),
   setNeeds:(rest,greens)=>{ if(rest!=null)V.rest=rest; if(greens!=null)V.greens=greens; return true; },
   setAil:(p,f)=>{ ailments.poison=p||0; ailments.fever=f||0; return true; },
