@@ -553,7 +553,8 @@ function discoverBP(id){
 function updateDiscovery(){ for(const b of BLUEPRINTS){ if(!blueprints[b.id]&&b.check()) discoverBP(b.id); } }
 
 /* ---------- food spoilage ---------- */
-const SHELF={berries:140,raw:100,fish:110,cooked:230,lotus:240,shrooms:170,toadstool:150,chanterelle:140,shiitake:170,puffball:120,morel:140,glowcap:380,herb:900,millet:1200,wheat:1200,rice:1200,gourd:700,beans:900,bamboo:600,seeds:3000,wheatSeed:3000,riceSeed:3000,gourdSeed:3000,beanSeed:3000,oyster:150,chicken:160,woodear:140,lionsmane:130,truffle:600,flyagaric:190,crustlichen:420,leaflichen:340,beardlichen:380,apple:220,pear:170,orange:200,lemon:280,peach:120,apricot:120,cherry:90,kiwi:140,mulberry:70,banana:110,avocado:90,coconut:420,walnut:900,chestnut:620,peanut:720,mango:120,grapes:80,strawberry:60,honeydew:130,melon:130,pineapple:200,plum:110,lettuce:90,tomato:90,almond:1200,lychee:70,fig:70,olive:400,jujube:300,pomegranate:220,persimmon:120,hazelnut:1000,porcini:110,baybolete:100,slipperyjack:90,russula:100,milkcap:100,matsutake:140,blewit:90,amethyst:80,hedgehog:110,hornofplenty:130,honeyfungus:110,enoki:70,teatree:110,maitake:100,earthstar:500,earthball:200,stinkhorn:90,bamboofungus:90,coral:90,cauliflower:110,snowear:90,witchesbutter:100,orangepile:90,shaggymane:45,inkcap:40,jackolantern:130,falsemorel:110,rollrim:120,sulfurtuft:130,webcap:140,magic:120,turkeytail:600,reishi:1200,dryadsaddle:100,beefsteak:80,panthercap:150,butterfly:40,moth:40,honeybee:60,bumblebee:60,dragonfly:50,grasshopper:70,cricket:70,cicada:60,ant:40,termite:50,ladybird:45,beetle:70,stagbeetle:70,caterpillar:50,earthworm:35,snail:60,mantis:50,stickinsect:45,dungbeetle:55,fly:35,mosquito:30,spider:45};
+/* shelf life in DAYS — one day is DAY_LEN (200 s): the quickest things (bugs, soft fruit) keep a day, grains, nuts and seeds four */
+const SHELF={berries:2,raw:1.78,fish:1.85,cooked:2.33,lotus:2.35,shrooms:2.13,toadstool:2.05,chanterelle:2,shiitake:2.13,puffball:1.9,morel:2,glowcap:2.65,herb:3.22,millet:3.4,wheat:3.4,rice:3.4,gourd:3.05,beans:3.22,bamboo:2.95,seeds:4,wheatSeed:4,riceSeed:4,gourdSeed:4,beanSeed:4,oyster:2.05,chicken:2.09,woodear:2,lionsmane:1.96,truffle:2.95,flyagaric:2.2,crustlichen:2.72,leaflichen:2.58,beardlichen:2.65,apple:2.3,pear:2.13,orange:2.24,lemon:2.46,peach:1.9,apricot:1.9,cherry:1.72,kiwi:2,mulberry:1.55,banana:1.85,avocado:1.72,coconut:2.72,walnut:3.22,chestnut:2.97,peanut:3.07,mango:1.9,grapes:1.64,strawberry:1.45,honeydew:1.96,melon:1.96,pineapple:2.24,plum:1.85,lettuce:1.72,tomato:1.72,almond:3.4,lychee:1.55,fig:1.55,olive:2.69,jujube:2.5,pomegranate:2.3,persimmon:1.9,hazelnut:3.28,porcini:1.85,baybolete:1.78,slipperyjack:1.72,russula:1.78,milkcap:1.78,matsutake:2,blewit:1.72,amethyst:1.64,hedgehog:1.85,hornofplenty:1.96,honeyfungus:1.85,enoki:1.55,teatree:1.85,maitake:1.78,earthstar:2.83,earthball:2.24,stinkhorn:1.72,bamboofungus:1.72,coral:1.72,cauliflower:1.85,snowear:1.72,witchesbutter:1.78,orangepile:1.72,shaggymane:1.26,inkcap:1.19,jackolantern:1.96,falsemorel:1.85,rollrim:1.9,sulfurtuft:1.96,webcap:2,magic:1.9,turkeytail:2.95,reishi:3.4,dryadsaddle:1.78,beefsteak:1.64,panthercap:2.05,butterfly:1.19,moth:1.19,honeybee:1.45,bumblebee:1.45,dragonfly:1.33,grasshopper:1.55,cricket:1.55,cicada:1.45,ant:1.19,termite:1.33,ladybird:1.26,beetle:1.55,stagbeetle:1.55,caterpillar:1.33,earthworm:1.1,snail:1.45,mantis:1.33,stickinsect:1.26,dungbeetle:1.39,fly:1.1,mosquito:1,spider:1.26};
 let packFresh={}, storeFresh={}, _lastPack={}, _lastStore={}, spoilWarned=false, spoilT=0, packRot=0;
 function freshOf(map,k){ return map[k]===undefined?1:map[k]; }
 function freshReset(){ packFresh={}; storeFresh={}; _lastPack={}; _lastStore={}; spoilWarned=false; packRot=0; }
@@ -567,11 +568,11 @@ function updateSpoilage(dt){
     const n=pack[k]||0, l=_lastPack[k]||0;
     if(n>l){ const f=freshOf(packFresh,k); packFresh[k]=((l>0?l:0)*f+(n-l))/n; } else if(n===0) packFresh[k]=1;
     _lastPack[k]=n;
-    if(n>0) packFresh[k]=Math.max(0,freshOf(packFresh,k)-dt/(SHELF[k]*ph));
+    if(n>0) packFresh[k]=Math.max(0,freshOf(packFresh,k)-dt/(SHELF[k]*DAY_LEN*ph));
     const sn=store[k]||0, sl=_lastStore[k]||0;
     if(sn>sl){ const f=freshOf(storeFresh,k); storeFresh[k]=((sl>0?sl:0)*f+(sn-sl))/sn; } else if(sn===0) storeFresh[k]=1;
     _lastStore[k]=sn;
-    if(sn>0) storeFresh[k]=Math.max(0,freshOf(storeFresh,k)-dt/(SHELF[k]*heat));
+    if(sn>0) storeFresh[k]=Math.max(0,freshOf(storeFresh,k)-dt/(SHELF[k]*DAY_LEN*heat));
   }
   for(const k in SHELF){
     if((pack[k]||0)>0&&freshOf(packFresh,k)<=0.03){
@@ -3892,7 +3893,7 @@ function renderInv(){
   for(const g of groups){
     let rows='';
     for(const k of g[1]){ const n=pack[k]||0; if(n<=0) continue; any++;
-      rows+='<div class="rrow"><div class="rmain"><div class="rname">'+(ITEM_NAME[k]||k)+' <span class="muted">×'+n+'</span>'+(SHELF[k]?' <span class="muted">· '+freshTxt(freshOf(packFresh,k))+'</span>':'')+'</div></div></div>'; }
+      rows+='<div class="rrow"><div class="rmain"><div class="rname">'+(ITEM_NAME[k]||k)+' <span class="muted">×'+n+'</span>'+(SHELF[k]?' <span class="muted">· '+freshTxt(freshOf(packFresh,k))+' · keeps ~'+SHELF[k].toFixed(1)+' d</span>':'')+'</div></div></div>'; }
     if(rows) h+='<div class="eyebrow" style="margin-top:8px">'+g[0]+'</div>'+rows;
   }
   const tl=[]; if(tools.axe) tl.push(toolName('axe').toLowerCase()); if(tools.spear) tl.push(toolName('spear').toLowerCase()); if(tools.torch) tl.push('torch'); if(tools.skin) tl.push('waterskin ('+tools.skin.water+'/'+tools.skin.max+' sips)');

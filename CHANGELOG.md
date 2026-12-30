@@ -2,6 +2,15 @@
 
 A record of what changed in the game (`index.html`). Newest first.
 
+
+## 2026-12-29
+
+### Food spoils slower — 1 to 4 days
+- **Shelf lives are now kept in days** (1 day = `DAY_LEN`, 200 s) instead of seconds: `SHELF` holds days from **1.0** (mosquito, fly, ant, earthworm, the softest berries) to **4.0** (seeds, millet, wheat, rice). Each value is a log-scale remap of the old seconds, so the old order is unchanged — berries 2.0 d, raw meat 1.78 d, fish 1.85 d, cooked 2.33 d, lotus 2.35 d, cherry 1.72 d, strawberry 1.45 d, apple 2.3 d, pear 2.13 d, walnut 3.22 d, almond 3.4 d, chestnut 2.97 d, millet 3.4 d, seeds 4.0 d, glowcap 2.65 d, truffle 2.95 d — roughly 3–10× slower than before.
+- `updateSpoilage()` now uses `SHELF[k]*DAY_LEN`, so the modifiers still stack on top: summer ×1.55, autumn ×0.85, winter ×0.45, rain ×0.8, a fire within 6 m ×1.4, and pack rot ×(1+rot×0.9). The camp store uses the same day-based clock (without the fire / pack-rot terms).
+- The inventory list now shows each food's shelf life beside its freshness: "berries ×6 · 100% fresh · keeps ~2.0 d".
+- Verified headless: `SHELF` 123 keys, min 1, max 4; one simulated day (200 × 1 s ticks, spring, clear, no fire) takes berries 1.00→0.50, raw meat →0.438, strawberry →0.31, cooked →0.571, millet →0.706, seeds →0.75, store berries →0.50; two days spoils the berries, strawberries and raw meat into `spoiled`; 10 s of real time → 0.9774 fresh vs 0.975 expected; winter heat 0.45; save/load keeps freshness; `spoilPack()` still spoils; inventory rows show "keeps ~2.0 d"; `errs()` [].
+
 ## 2026-12-29
 
 ### Bug fixes: save safety, band tags, New World reset, wanderers, wolf text, food count
