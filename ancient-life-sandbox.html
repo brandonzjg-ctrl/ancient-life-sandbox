@@ -32,19 +32,19 @@ canvas#c{position:fixed;inset:0;display:block;touch-action:none}
 #bandpanel .ptitle .muted{font-size:14px;letter-spacing:0}
 #bandpanel .brow{font-size:12.5px}
 .muted{color:#9c8d76;font-weight:400;letter-spacing:0}
-.brow{font-size:11.5px;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brow b{color:#f4e6cc}
-.brole{color:#b9a17c}
-.bact{color:#cfc0a6}
+.brow{font-size:11.5px;line-height:1.55;white-space:nowrap;overflow:hidden;display:flex;align-items:center;gap:3px}
+.brow b{color:#f4e6cc;flex:none}
+.brole{color:#b9a17c;flex:none}
+.bact{color:#cfc0a6;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brow.down{color:#c96b5a;opacity:.85}
-.bdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#7fbf62;margin-right:5px;vertical-align:1px}
+.bdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#7fbf62;margin-right:1px;vertical-align:1px;flex:none}
 .brow.down .bdot{background:#c0503e}
-.brow .gb{display:inline-block;width:46px;height:8px;border-radius:4px;background:rgba(255,255,255,.17);overflow:hidden;vertical-align:-1px;margin:0 0 0 6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.24)}
-.brow .gb i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#7d57b4,#c3a6ea);transition:width .2s linear}
-.brow .gb.lo{box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),0 0 0 1.5px rgba(255,140,70,.95)}
-.brow .gb.fv{box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),0 0 0 1.5px #ff3d22}
-.brow .gbn{display:inline-block;font-size:10.5px;line-height:1;color:#cbb4ef;margin-left:3px;font-weight:700;letter-spacing:0}
-.brow .gbn.z{color:#8e7e69;font-weight:400}
+.brow .gb{position:relative;display:inline-block;width:40px;height:11px;border-radius:6px;background:rgba(255,255,255,.17);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);flex:none}
+.brow .gb i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#7d57b4,#c3a6ea);transition:width .2s linear}
+.brow .gb em{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:8.5px;line-height:1;font-weight:700;letter-spacing:0;color:#f6f1ff;text-shadow:0 0 3px rgba(0,0,0,.85),0 0 1px rgba(0,0,0,.9)}
+.brow .gb.z em{color:#a99a84;text-shadow:none;font-weight:400}
+.brow .gb.lo{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 0 0 1.5px rgba(255,140,70,.95)}
+.brow .gb.fv{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 0 0 1.5px #ff3d22}
 #packchips{display:flex;flex-wrap:wrap;gap:4px}
 .chip{background:rgba(255,255,255,.08);border-radius:8px;padding:1px 6px;font-size:11.5px;white-space:nowrap}
 #mappanel{position:fixed;right:12px;top:12px;width:198px;z-index:6;padding:8px}
@@ -3773,7 +3773,7 @@ function updateHUD(){
   for(const m of band){
     const ok=m.down<=0; if(ok) alive++;
     const mg=m.n?clamp(m.n.germs||0,0,100):0;
-    html+='<div class="brow'+(ok?'':' down')+'"><span class="bdot"></span><b>'+m.name+'</b> <span class="brole">'+(m.role==='Child'?'Your child':m.role)+(m.bond>0?' bond '+m.bond:'')+'</span><span class="gb'+(mg>=GERM.wet?' lo':'')+(m.germFever>0?' fv':'')+'" title="Germs '+Math.round(mg)+'%"><i style="width:'+mg.toFixed(0)+'%"></i></span><b class="gbn'+(mg<1?' z':'')+'">'+Math.round(mg)+'%</b> <span class="bact">— '+(m.down>0?'down — resting ('+Math.ceil(m.down)+'s)':m.activity)+memberNeedFlags(m)+'</span></div>';
+    html+='<div class="brow'+(ok?'':' down')+'"><span class="bdot"></span><b>'+m.name+'</b> <span class="brole" title="'+(m.role==='Child'?'Your child':m.role)+(m.bond>0?' · bond '+m.bond:'')+'">'+(m.role==='Child'?'Your child':m.role)+(m.bond>0?' ♥'+m.bond:'')+'</span> <span class="bact">— '+(m.down>0?'down — resting ('+Math.ceil(m.down)+'s)':m.activity)+memberNeedFlags(m)+'</span><span class="gb'+(mg<1?' z':'')+(mg>=GERM.wet?' lo':'')+(m.germFever>0?' fv':'')+'" title="Germs '+Math.round(mg)+'%"><i style="width:'+mg.toFixed(0)+'%"></i><em>'+Math.round(mg)+'%</em></span></div>';
   }
   bandlistEl.innerHTML=html; bandcountEl.textContent=alive+'/'+band.length;
   updateAlerts(); updateGoalsUI();
