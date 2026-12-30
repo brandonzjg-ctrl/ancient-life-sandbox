@@ -5,6 +5,14 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### A short, reliable link
+- The public address `https://brandonzjg-ctrl.github.io/ancient-life-sandbox/` is now reachable through two short links made with the shorteners' own APIs: **https://tinyurl.com/ancientlifegame** (primary — tinyurl links never expire) and **https://is.gd/ancientlife** (shorter).
+- The title screen footer now reads "Play online or share: tinyurl.com/ancientlifegame" (opens in a new tab), and `notes.html` lists both short links beside the full address — so there is no need to copy the `127.0.0.1:57701/index.html?v=…` address-bar link, which only ever works on this computer.
+- `link-qr.png` (repo root and Desktop) is a QR code for the short link; the Desktop also has `Ancient Life (short link).url`.
+- Verified: `curl -I` on both short links → 301 to `https://brandonzjg-ctrl.github.io/ancient-life-sandbox/`; following → 200 with the full game (447,026 bytes with this change); title screen DOM contains the link; `errs()` [].
+
+## 2026-12-30
+
 ### The band lives by your rules · camp tool rack · tools wear out
 - **Every band member has your needs now.** `addBandMember()` gives each member `m.n` = hunger, thirst, warmth, rest, greens, bladder, bowel, poison, fever (+ `m.wet`), and `tickMemberNeeds()` drains them with the player's own rates and modifiers: hunger 100/430·fx.hunger, thirst 100/340·fx.thirst, bladder 100/150, bowel 100/240, greens 100/1500, rest −0.16 walking / +1.1 sitting (+2.2 at a fire), warmth +7/9 by a fire, night loss 1.35·(1+0.22·wind)·(wet>40?1.35)·fx.cold, rain soaking +10/s vs fire drying −22/s. Health (24-point member scale, ×0.24 of the player's) drains 1.0/1.2/1.4 per s at 0 hunger/thirst/warmth, 0.3/s while poisoned, and regenerates 0.55/s when fed, watered, warm, rested and well — the player's exact rules, proportionally.
 - **Needs drive behaviour** (`memberNeedErrand()`): members walk to the camp store and take what they need — best food by hunger/greens/freshness (`memberPickStoreFood`/`memberEat` reuse `EAT_ORDER`/`FOOD_VAL`, `GREENS`, `MUSH_EAT`, `MUSH_POISON`, `FRUIT_EAT`, `BUG_EAT` and the raw/fish/spoiled poison risks; stale store food adds risk), an herb for sickness, or water at the river bank (`campWaterSpot()`); sit by the nearest burning fire when cold or worn out; step away from the fire at 86% bladder/bowel (leaving `spawnReliefMark` puddles/piles behind), with an 8-second hold count and an accident past 100% (−1.5 hp, wet pants); and when their health reaches 0 they **collapse** (`collapseMember()`) and are carried back to the fire — revive at hp 24 with needs partly recovered. The toilet/illness/accident rules are covered.

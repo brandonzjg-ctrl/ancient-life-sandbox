@@ -1,6 +1,6 @@
 # Ancient Life Sandbox
 
-**Play in your browser:** <https://brandonzjg-ctrl.github.io/ancient-life-sandbox/> — or open `ancient-life-sandbox.html` (single file, works offline).
+**Play in your browser — short link:** <https://tinyurl.com/ancientlifegame> (or <https://is.gd/ancientlife>; full address <https://brandonzjg-ctrl.github.io/ancient-life-sandbox/>, QR in `link-qr.png`) — or open `ancient-life-sandbox.html` (single file, works offline).
 
 A single-file Three.js sandbox of Neolithic life in the Yellow River valley, China.
 You wake with a band of six around a campfire and live off the land: gather, hunt,
