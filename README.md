@@ -6,6 +6,10 @@ A single-file Three.js sandbox of Neolithic life in the Yellow River valley, Chi
 You wake with a band of six around a campfire and live off the land: gather, hunt,
 farm, craft, keep a fire alive, found tribes, and explore an endless streaming world.
 
+## Without a keyboard (phones & tablets)
+
+On any touch screen a round **movement circle** appears at the bottom-left: drag the golden knob to walk, push it to the rim to run, let go to stop. Drag anywhere else on the screen to turn the camera — one thumb on the circle, the other looking around. Every action has a button at the bottom-right (Strike, Eat, Drink, Craft, Inventory, Use, Pee, Poop, Sit, Field guide) and Fullscreen, Sound and Pause sit at the top-right. The circle stays hidden on keyboard computers; add `?touch=1` to the address to force it on.
+
 ## The bug family
 
 22 bugs live around you — butterflies, moths, honeybees, bumblebees, dragonflies, grasshoppers, crickets, cicadas, ants, termites, ladybirds, beetles, stag beetles, caterpillars, earthworms, snails, praying mantises, stick insects, dung beetles, flies, mosquitoes and spiders. They come out by day, dusk, night or rain, gather at bushes, dung, compost, deadwood and the river, flutter, hop, crawl, roll, sway or swarm. Walk up and press E to catch one; they go in your pack (most are food — grasshoppers, crickets and cicadas are best; ladybirds are bitter; raw snails, flies and spiders can poison you; bees and spiders can sting when caught) and are recorded in the field guide's new **Bugs** tab (G → Fungi 58 / Bugs 22). Mosquitoes at dusk/night bite unless you stay near a fire.

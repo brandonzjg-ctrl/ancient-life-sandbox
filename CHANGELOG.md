@@ -1,8 +1,18 @@
 # Changelog — Ancient Life Sandbox
 
 A record of what changed in the game (`index.html`). Newest first.
+
+## 2026-12-29
+
+### A movement circle for devices without a keyboard
+- **A round touch joystick** now appears at the bottom-left on any touch device (`any-pointer: coarse`, `maxTouchPoints`, or `?touch=1` in the address): a bevelled ring with arrow marks, a golden knob and a **Move** label. Drag the knob to walk — the offset is analog (a nudge is slow, half-way is a walk), push it to the rim to **run** (the `Shift` sprint), let go to stop. It walks relative to the camera and never turns it.
+- **Two thumbs**: the drag-look handler now tracks `pointerId`, so you can hold the circle with one finger and drag anywhere on the world with the other to turn the camera. Releasing the circle no longer ends a camera drag or counts as a tap-strike.
+- **Touch buttons**: the action bar gained **E Use** (runs the prompt) and **G Field guide**, so catching, interacting and the guide are reachable without a keyboard; the prompt line is still tappable. On narrow screens the action grid switches to two columns — 10 buttons — and Fullscreen / Sound / Pause move under the map instead of running off the left edge.
+- **Phone layout fixes**: `body.touch` hides the keyboard hint line and the log, lifts the prompt above the buttons (196 px), and the HUD column and map shrink (`zoom:.8`) on ≤560 px screens; short landscape screens (≤520 px tall) place the circle to the right of the HUD column and keep the prompt clear. Verified with emulated touch at 390×780 and 780×390: no overlaps, circle clear of the panel column, prompt clear of the buttons.
+- On a desktop with a keyboard the circle stays hidden (`display:none`) unless you pass `?touch=1`; `__ancient.touch(true/false)` and `__ancient.joy()` are exposed for testing. The notes page (notes.html) gained a "Playing without a keyboard" section.
 Controls: W A S D walk · Shift run · drag to look · E interact · F strike · C craft ·
 I inventory · R eat · T sip · V pee · B poop · X sit · Y crop · P pause · H fullscreen · Esc close.
+Touch: the movement circle bottom-left · drag elsewhere to look · action buttons bottom-right.
 
 ## 2026-12-28
 

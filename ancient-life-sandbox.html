@@ -49,6 +49,24 @@ canvas#c{position:fixed;inset:0;display:block;touch-action:none}
 #prompt{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(26,19,11,.86);border:1px solid rgba(232,179,106,.55);border-radius:12px;padding:8px 14px;font-size:13.5px;cursor:pointer;z-index:8;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #prompt .key{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:6px;background:#e8b36a;color:#2a1c0c;font-weight:700;font-size:12px;padding:0 5px}
 #actions{position:fixed;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,auto);gap:6px;z-index:7}
+/* --- touch: the movement circle (shown on devices without a keyboard) --- */
+#stick{position:fixed;left:18px;bottom:20px;width:136px;height:136px;border-radius:50%;background:radial-gradient(circle at 50% 42%,rgba(44,32,18,.42),rgba(18,12,7,.6));border:1.5px solid rgba(232,179,106,.5);box-shadow:0 8px 24px rgba(0,0,0,.45),inset 0 0 26px rgba(232,179,106,.12);z-index:9;display:none;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+body.touch #stick{display:block}
+#stick .knob{position:absolute;left:50%;top:50%;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#f6d7a0,#d29a4d 62%,#96662c);box-shadow:0 5px 14px rgba(0,0,0,.55),inset 0 -3px 8px rgba(90,50,10,.45);transform:translate(-50%,-50%);pointer-events:none;transition:transform .1s ease-out}
+#stick.on{border-color:rgba(244,207,146,.95);box-shadow:0 8px 24px rgba(0,0,0,.45),inset 0 0 30px rgba(232,179,106,.28)}
+#stick.on .knob{transition:none}
+#stick .arr{position:absolute;font-size:11px;color:rgba(240,216,170,.5);pointer-events:none;line-height:1}
+#stick .arr.up{left:50%;top:9px;transform:translateX(-50%)}
+#stick .arr.dn{left:50%;bottom:9px;transform:translateX(-50%) rotate(180deg)}
+#stick .arr.lf{left:10px;top:50%;transform:translateY(-50%) rotate(-90deg)}
+#stick .arr.rt{right:10px;top:50%;transform:translateY(-50%) rotate(90deg)}
+#stick .sticklbl{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#b7a487;white-space:nowrap;pointer-events:none}
+body.touch #log{display:none}
+body.touch #prompt{bottom:100px}
+body.touch #hintline{display:none}
+@media (max-width:620px){ #btnFs{right:10px!important;top:144px!important} #btnMute{right:10px!important;top:182px!important} #btnPause{right:10px!important;top:220px!important} }
+@media (max-width:560px){ #stick{width:116px;height:116px;left:10px;bottom:18px} #stick .knob{width:48px;height:48px} #actions{grid-template-columns:repeat(2,auto);gap:5px} #actions .btn{padding:6px 8px;font-size:11px} body.touch #prompt{bottom:196px} #leftcol{zoom:.8} #mappanel{zoom:.8} }
+@media (max-height:520px){ #stick{left:256px;bottom:12px;width:112px;height:112px} #stick .knob{width:48px;height:48px} body.touch #prompt{bottom:176px} }
 .btn{background:rgba(24,17,10,.82);border:1px solid rgba(232,179,106,.38);color:#f1e6d4;border-radius:10px;padding:7px 11px;font-size:12px;cursor:pointer;font-family:inherit}
 .btn:hover:not(:disabled){background:rgba(72,50,26,.92)}
 .btn:disabled{opacity:.38;cursor:default}
@@ -198,9 +216,17 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   <button class="btn" id="btnDrink"><b>T</b> Drink</button>
   <button class="btn" id="btnCraft"><b>C</b> Craft</button>
   <button class="btn" id="btnInv"><b>I</b> Inventory</button>
+  <button class="btn" id="btnUse"><b>E</b> Use</button>
   <button class="btn" id="btnPee"><b>V</b> Pee</button>
   <button class="btn" id="btnPoop"><b>B</b> Poop</button>
   <button class="btn" id="btnSit"><b>X</b> Sit</button>
+  <button class="btn" id="btnGuide"><b>G</b> Field guide</button>
+</div>
+
+<div id="stick" aria-label="Move">
+  <span class="arr up">▲</span><span class="arr dn">▼</span><span class="arr lf">◀</span><span class="arr rt">▶</span>
+  <div class="knob"></div>
+  <span class="sticklbl">Move</span>
 </div>
 
 <div id="flash"></div>
@@ -4289,6 +4315,30 @@ function toggleMute(){
 
 /* ---------- player ---------- */
 const keys={};
+/* ---------- touch controls: the movement circle for devices without a keyboard ----------
+   A ring with a knob: drag the knob to walk, push it to the rim to run, let go to stop.
+   Deliberately plain pointer events, so a mouse can drag it too (it is only shown on touch devices). */
+const joy={x:0,y:0,on:false,run:false};
+const IS_TOUCH=!!((window.matchMedia&&matchMedia('(any-pointer: coarse)').matches)||(navigator.maxTouchPoints||0)>0||('ontouchstart' in window));
+function resetJoy(){ joy.x=0;joy.y=0;joy.on=false;joy.run=false; const el=document.getElementById('stick'); if(el){ el.classList.remove('on'); const k=el.querySelector('.knob'); if(k) k.style.transform='translate(-50%,-50%)'; } }
+function setTouchMode(on){ document.body.classList.toggle('touch',!!on); if(!on) resetJoy(); return document.body.classList.contains('touch'); }
+if(IS_TOUCH||/[?&]touch=1/.test(location.search)) setTouchMode(true);
+(function(){
+  const el=document.getElementById('stick'); if(!el) return;
+  const knob=el.querySelector('.knob'); let pid=null;
+  function upd(e){
+    const r=el.getBoundingClientRect(), R=r.width*0.33, cx=r.left+r.width/2, cy=r.top+r.height/2;
+    let dx=e.clientX-cx, dy=e.clientY-cy; const d=Math.hypot(dx,dy); if(d>R){ dx=dx/d*R; dy=dy/d*R; }
+    const nx=dx/R, ny=-dy/R, mag=Math.hypot(nx,ny);
+    if(mag<0.14){ joy.x=0; joy.y=0; joy.run=false; } else { joy.x=nx; joy.y=ny; joy.run=mag>0.92; }
+    joy.on=true;
+    if(knob) knob.style.transform='translate(-50%,-50%) translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px)';
+  }
+  el.addEventListener('pointerdown',e=>{ if(!started||paused||dead||uiBlocking()||sitting) return; pid=e.pointerId; try{el.setPointerCapture(pid);}catch(err){} el.classList.add('on'); upd(e); e.preventDefault(); e.stopPropagation(); });
+  el.addEventListener('pointermove',e=>{ if(pid===null||e.pointerId!==pid) return; upd(e); e.preventDefault(); });
+  function end(e){ if(pid===null||(e&&e.pointerId!==undefined&&e.pointerId!==pid)) return; pid=null; resetJoy(); }
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); el.addEventListener('lostpointercapture',end);
+})();
 function uiBlocking(){ return craftOpen||storeOpen||invOpen||fungiOpen||dead; }
 function pushOut(x,z,r){
   for(const o of obstacles){
@@ -4305,13 +4355,15 @@ function updatePlayer(dt){
     const f=keys['KeyW']||keys['ArrowUp'], b=keys['KeyS']||keys['ArrowDown'], l=keys['KeyA']||keys['ArrowLeft'], r=keys['KeyD']||keys['ArrowRight'];
     const fx=-Math.sin(camYaw), fz=-Math.cos(camYaw), rx=-fz, rz=fx;
     if(f){mx+=fx;mz+=fz;} if(b){mx-=fx;mz-=fz;} if(r){mx+=rx;mz+=rz;} if(l){mx-=rx;mz-=rz;}
+    if(joy.on){ mx+=rx*joy.x+fx*joy.y; mz+=rz*joy.x+fz*joy.y; }
   }
   const ml=Math.hypot(mx,mz); let moving=false;
   if(ml>0.01){
+    const mag=Math.min(1,ml);
     mx/=ml; mz/=ml;
     const h0=heightAt(P.x,P.z);
-    const canRun=(keys['ShiftLeft']||keys['ShiftRight'])&&V.rest>15, tired=V.rest<15?0.78:1;
-    const spd=5.0*(canRun?1.42:1)*tired*(h0<0?0.55:1);
+    const canRun=(keys['ShiftLeft']||keys['ShiftRight']||(joy.on&&joy.run))&&V.rest>15, tired=V.rest<15?0.78:1;
+    const spd=5.0*(canRun?1.42:1)*tired*(h0<0?0.55:1)*mag;
     let nx=P.x+mx*spd*dt, nz=P.z+mz*spd*dt;
     nx=clamp(nx,-1400,1400); nz=clamp(nz,-1400,1400);
     const o=pushOut(nx,nz,0.55); P.x=o.x; P.z=o.z;
@@ -4914,17 +4966,18 @@ addEventListener('keyup',e=>{ keys[e.code]=false; });
 addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });
 let drag=null;
 const cvs=renderer.domElement;
-cvs.addEventListener('pointerdown',e=>{ if(!started) return; drag={x:e.clientX,y:e.clientY,moved:0,t:performance.now()}; try{cvs.setPointerCapture(e.pointerId);}catch(err){} });
+cvs.addEventListener('pointerdown',e=>{ if(!started) return; drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:0,t:performance.now()}; try{cvs.setPointerCapture(e.pointerId);}catch(err){} });
 addEventListener('pointermove',e=>{
-  if(!drag) return;
+  if(!drag||e.pointerId!==drag.id) return;
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY; drag.moved+=Math.abs(dx)+Math.abs(dy);
   if(!dead){ camYaw-=dx*0.0048; camPitch=clamp(camPitch+dy*0.0032,0.08,1.05); }
 });
 addEventListener('pointerup',e=>{
-  if(!drag) return;
+  if(!drag||e.pointerId!==drag.id) return;
   const quick=drag.moved<6&&performance.now()-drag.t<350; drag=null;
   if(quick&&started&&!dead&&!craftOpen) strike();
 });
+addEventListener('pointercancel',e=>{ if(drag&&e.pointerId===drag.id) drag=null; });
 cvs.addEventListener('contextmenu',e=>e.preventDefault());
 cvs.addEventListener('wheel',e=>{ if(!started) return; camDist=clamp(camDist+e.deltaY*0.012,4.6,18); e.preventDefault(); },{passive:false});
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveGame(); });
@@ -4944,6 +4997,8 @@ $('btnCraft').addEventListener('click',()=>toggleCraft());
 $('btnPee').addEventListener('click',()=>pee());
 $('btnPoop').addEventListener('click',()=>poop());
 $('btnSit').addEventListener('click',()=>toggleSit());
+$('btnUse').addEventListener('click',()=>{ if(!started||paused||dead||uiBlocking()||sitting) return; interact(); });
+$('btnGuide').addEventListener('click',()=>{ if(!started||paused||dead) return; if(uiBlocking()&&!fungiOpen) return; toggleFungi(); });
 function lockKbd(){
   /* Keyboard Lock: while the page is fullscreen this hands Esc (and the other keys) to the game
      instead of letting Chrome leave fullscreen on a tap of Esc. Hold Esc ~2 s to leave fullscreen. */
@@ -5589,6 +5644,8 @@ window.__ancient={
   systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(2)},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),packRot:+packRot.toFixed(2),pants:{wet:+pantsWet.toFixed(0),soil:+pantsSoil.toFixed(0),mold:+pantsMold.toFixed(2),peeMold:+peeMold.toFixed(2)},fungi:{found:Object.keys(fungiFound),total:fungiTotal()},pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null}}),
   setNeeds:(rest,greens)=>{ if(rest!=null)V.rest=rest; if(greens!=null)V.greens=greens; return true; },
   setAil:(p,f)=>{ ailments.poison=p||0; ailments.fever=f||0; return true; },
+  touch:(on)=>{ if(on===undefined) return document.body.classList.contains('touch'); return setTouchMode(on); },
+  joy:()=>({x:+joy.x.toFixed(2),y:+joy.y.toFixed(2),on:joy.on,run:!!joy.run}),
   learn:(id)=>discoverBP(id),
   fireEvent:()=>{ eventT=0; return true; },
   exploreAll:()=>{ let n=0; for(const p of POIS.slice()) if(!p.found){ explorePoi(p); n++; } return n; },
