@@ -5,6 +5,10 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### A fever no longer paints the screen red
+- The germ-fever alert row was `crit` whenever germs ≥ 60%, so a fever put a red banner pulsing at 0.62 s at the top of the screen; `germFever>0` also lit the red edge vignette (`#vig.on`) and `vr-germs` flashed `crit` (`vcrt`) for the whole 140 s. All three are gone for fever: `ALERTS` germ-fever entry is `crit:()=>false` (amber row, 1.15 s pulse), `updateAlerts()`'s `vig` condition drops `germFever>0` (still fires for hp<36, hunger/thirst<10, warmth<12, rest<8, greens<8, poison, nausea), and `vr-germs` is `crit` only while `nauseaT>0` (the rough-gut heave).
+- Verified headless: germs 70 + germFever 60 → alert row `alertrow` (1.15 s), `vig` off, `#vr-germs` class `vrow thin low`; real onset at germs 65 → germFever 140, same calm state; LOW FOOD 5% / HEALTH 10% still `alertrow crit` with `vig` on; plain `ailments.fever` unchanged (plain row, no vig); rough gut + `nauseaT` still crit + vig; errs [].
+
 ### Trading with the other tribes, and stories told by the fire
 - **Trade with a tribe**: founding a tribe seeds its basket (`stockTribe`: 4–8 goods + raw meat/fish/cooked food), and `updateTribeStock` (every 12–22 s, cap 30 items / 9 per kind) adds what its members produce — hunters meat, fish, hide; berry gatherers berries; node gatherers wood, stone, fiber, bamboo, millet, seeds; firekeepers cooked food and dried fish. Old saves get seeded on the first tick.
 - **Where to trade**: the prompt at a tribe's fire is *Trade with the NAME — N settlers* (priority 4.5) and a tribe's own store reads *Trade at the NAME basket*; both open the new `#trade` barter card. The band's own camp store is unchanged.

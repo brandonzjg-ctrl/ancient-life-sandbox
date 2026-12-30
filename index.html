@@ -3829,7 +3829,7 @@ const ALERTS=[
   {low:()=>V.germs>=GERM.wet&&V.germs<GERM.gut&&germFever<=0, crit:()=>false, txt:()=>'GERMS '+Math.round(V.germs)+'% — wet stools; eat clean food and keep your hands clean'},
   {low:()=>V.germs>=GERM.gut&&V.germs<GERM.fever&&germFever<=0, crit:()=>false, txt:()=>'ROUGH GUT '+Math.round(V.germs)+'% — nausea comes in waves'},
   {low:()=>nauseaT>0, crit:()=>false, txt:()=>'NAUSEA — your gut heaves; the screen sways until it passes'},
-  {low:()=>germFever>0, crit:()=>V.germs>=GERM.fever, txt:()=>'GERM FEVER '+Math.ceil(germFever)+'s — it cannot be cured; it must burn itself out'},
+  {low:()=>germFever>0, crit:()=>false, txt:()=>'GERM FEVER '+Math.ceil(germFever)+'s — it cannot be cured; it must burn itself out'},
   {low:()=>packRot>0.6, crit:()=>packRot>=0.99, txt:()=>'ROT GROWING IN YOUR PACK — dump the spoiled food in a compost heap'},
   {low:()=>wet>60, crit:()=>false, txt:()=>'SOAKED '+Math.round(wet)+'% — dry off by a fire'},
 ];
@@ -3840,7 +3840,7 @@ function updateAlerts(){
     for(const a of ALERTS){ if(!a.low()) continue; h+='<div class="alertrow'+(a.crit()?' crit':'')+'">⚠ '+a.txt()+'</div>'; }
   }
   if(h!==alertHTML){ alertHTML=h; alertEl.innerHTML=h; alertEl.classList.toggle('on',!!h); }
-  const vig=!dead&&started&&(V.hp<36||V.hunger<10||V.thirst<10||V.warmth<12||V.rest<8||V.greens<8||ailments.poison>0||germFever>0||nauseaT>0);
+  const vig=!dead&&started&&(V.hp<36||V.hunger<10||V.thirst<10||V.warmth<12||V.rest<8||V.greens<8||ailments.poison>0||nauseaT>0);   /* a fever alone never paints the screen red */
   if(vig!==vigOn){ vigOn=vig; vigEl.classList.toggle('on',vig); }
 }
 
@@ -3898,7 +3898,7 @@ function updateHUD(){
   setBar('b-hp',V.hp,'vr-hp',28,16); setBar('b-hunger',V.hunger,'vr-hunger',20,10); setBar('b-thirst',V.thirst,'vr-thirst',20,10); setBar('b-warmth',V.warmth,'vr-warmth',24,12); setBar('b-greens',V.greens,'vr-greens',18,8); setBar('b-rest',V.rest,'vr-rest',18,8);
   $('b-bladder').style.width=clamp(V.bladder,0,100).toFixed(1)+'%'; $('vr-bladder').classList.toggle('low',V.bladder>=80); $('vr-bladder').classList.toggle('crit',V.bladder>=97);
   $('b-bowel').style.width=clamp(V.bowel,0,100).toFixed(1)+'%'; $('vr-bowel').classList.toggle('low',V.bowel>=80); $('vr-bowel').classList.toggle('crit',V.bowel>=97);
-  $('b-germs').style.width=clamp(V.germs,0,100).toFixed(1)+'%'; $('vr-germs').classList.toggle('low',V.germs>=GERM.wet); $('vr-germs').classList.toggle('crit',germFever>0||nauseaT>0);
+  $('b-germs').style.width=clamp(V.germs,0,100).toFixed(1)+'%'; $('vr-germs').classList.toggle('low',V.germs>=GERM.wet); $('vr-germs').classList.toggle('crit',nauseaT>0);   /* a germ fever keeps the row calm; only the gut heave flashes it */
   const tl=[];
   if(tools.axe) tl.push(toolName('axe').toLowerCase()+' '+toolPct('axe')+'%'); if(tools.spear) tl.push(toolName('spear').toLowerCase()+' '+toolPct('spear')+'%'); if(tools.torch) tl.push('torch '+toolPct('torch')+'%'); if(tools.skin) tl.push('waterskin '+tools.skin.water+'/'+tools.skin.max);
   toolsEl.textContent=tl.length?tl.join('  '):'No tools yet — press C to craft';
