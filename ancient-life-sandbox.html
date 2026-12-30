@@ -21,6 +21,7 @@ canvas#c{position:fixed;inset:0;display:block;touch-action:none}
 #b-warmth{background:linear-gradient(90deg,#d8602f,#ffb24a)}
 #b-bladder{background:linear-gradient(90deg,#d8b43a,#f0d96a)}
 #b-bowel{background:linear-gradient(90deg,#7a4a24,#a87a3e)}
+#b-germs{background:linear-gradient(90deg,#6f4b9e,#b99be0)}
 .vrow.low .vic{animation:blink .7s infinite alternate}
 .vrow.low .vbar{box-shadow:0 0 0 1.5px rgba(255,90,60,.75)}
 @keyframes blink{to{opacity:.35}}
@@ -180,6 +181,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     <div class="vrow thin" id="vr-rest"><span class="vic">Rest</span><div class="vbar"><i id="b-rest"></i></div></div>
     <div class="vrow" id="vr-bladder"><span class="vic">Bladder</span><div class="vbar"><i id="b-bladder"></i></div></div>
     <div class="vrow" id="vr-bowel"><span class="vic">Bowel</span><div class="vbar"><i id="b-bowel"></i></div></div>
+    <div class="vrow thin" id="vr-germs"><span class="vic">Germs</span><div class="vbar"><i id="b-germs"></i></div></div>
     <div id="tools"></div>
     <div id="hintline">W forward · S back · A/D sideways · drag to look · E interact · F strike · C craft · I inventory · R eat · T sip · V pee · B poop · X sit · G field guide · P pause</div>
   </div>
@@ -493,7 +495,7 @@ const DAY_LEN=200, START_T=0.28;
 let worldT=0, gameT=START_T, day=1, started=false, dead=false, respawns=0, deathCause='';
 let dayF=1, nightF=0, prevNight=false, strikeCd=0, craftOpen=false, regroupT=0;
 let camYaw=2.79, camPitch=0.26, camDist=11.2;
-const V={hp:100,hunger:100,thirst:100,warmth:100,bladder:0,bowel:0,rest:100,greens:70};
+const V={hp:100,hunger:100,thirst:100,warmth:100,bladder:0,bowel:0,rest:100,greens:70,germs:0};
 let holdBladder=0, holdBowel=0, reliefT=0, reliefCd=0, sitting=false;
 let pantsWet=0, pantsSoil=0;   /* accident state: wet patch / pile of poop, in seconds left on the pants */
 let pantsMold=0, moldDropT=0;  /* mold (rot) growing on the mess in the pants: 0..1, and timer between rot drops into the pack */
@@ -629,7 +631,14 @@ function updateSpoilage(dt){
 /* ---------- ailments: risk & reward ---------- */
 const AIL_MAX={poison:95,fever:130};
 let ailments={poison:0,fever:0};
-function resetAilments(){ ailments={poison:0,fever:0}; }
+/* germs: a meter of its own (V.germs). At GERM.wet the stools turn wet — the bowel fills fast and
+   gives almost no warning. At GERM.fever the immune system flares into a rough fever that cannot
+   be cured (no herb, salve or sleep clears it): it only burns out once the germs fall. The fever
+   tires you and makes you sleepy. */
+const GERM={wet:35,fever:60};
+let germFever=0, germWetOn=false, germDozeT=0;
+function resetAilments(){ ailments={poison:0,fever:0}; germFever=0; germWetOn=false; germDozeT=0; }
+function addGerms(n){ V.germs=clamp(V.germs+n,0,100); return V.germs; }
 function addAilment(kind,secs){
   ailments[kind]=Math.min(AIL_MAX[kind]||120,Math.max(ailments[kind]||0,secs));
   flash(kind==='poison'?'🤢 Food poisoning! You are losing health — chew an herb (R) or make a healing salve.':'🤒 A fever takes hold — sleep in a hut or chew an herb.',4800);
@@ -3606,7 +3615,7 @@ const RECIPES=[
   {id:'compost',ic:'♻️',name:'Compost Heap',tier:2,need:{spoiled:4,wood:1},bp:'compost',desc:'A stone-ringed heap of spoiled food: it rots into compost — work 1 compost into a farm plot for 35% faster growth and +2 at harvest.',make(){ placeCompost(P.x+Math.sin(P.yaw)*2.6,P.z+Math.cos(P.yaw)*2.6,0,0); }},
   {id:'rack',ic:'🪜',name:'Drying Rack',tier:2,need:{wood:4,fiber:3},bp:'drying',desc:'Hang raw meat and fish to dry — dried food keeps for days.',make(){ placeRack(P.x+Math.sin(P.yaw)*2.6,P.z+Math.cos(P.yaw)*2.6,0,P.yaw); }},
   {id:'snare',ic:'🪤',name:'Rabbit Snare',tier:2,need:{wood:1,fiber:3},bp:'snaring',desc:'A snare before you — catches a rabbit into your pack every minute or so.',make(){ placeSnare(P.x+Math.sin(P.yaw)*2.2,P.z+Math.cos(P.yaw)*2.2); }},
-  {id:'salve',ic:'🌿',name:'Healing Salve',tier:2,need:{herb:2,fiber:1},bp:'herbalism',desc:'Crush herbs into a salve: cures food poisoning and fever, +15 health.',make(){ const had=cureAilments(); V.hp=Math.min(100,V.hp+15); flash('🌿 You crush herbs into a salve'+(had?' — ailments cured':'')+' (+15 health).'); }},
+  {id:'salve',ic:'🌿',name:'Healing Salve',tier:2,need:{herb:2,fiber:1},bp:'herbalism',desc:'Crush herbs into a salve: cures food poisoning and fever, +15 health.',make(){ const had=cureAilments(); V.hp=Math.min(100,V.hp+15); flash('🌿 You crush herbs into a salve'+(had?' — ailments cured':'')+(germFever>0?' — but the germ fever holds on':'')+' (+15 health).'); }},
 ];
 function canCraft(r){ for(const k in r.need){ if((pack[k]||0)<r.need[k]) return false; } return true; }
 
@@ -3636,6 +3645,8 @@ const ALERTS=[
   {low:()=>V.rest<18, crit:()=>V.rest<8, txt:()=>'EXHAUSTED '+Math.round(V.rest)+'% — sit (X) or sleep in a hut'},
   {low:()=>ailments.poison>0, crit:()=>ailments.poison>10, txt:()=>'FOOD POISONING — chew an herb (R) or make a healing salve'},
   {low:()=>ailments.fever>0, crit:()=>false, txt:()=>'FEVER — sleep in a hut or chew an herb (R)'},
+  {low:()=>V.germs>=GERM.wet&&germFever<=0, crit:()=>false, txt:()=>'GERMS '+Math.round(V.germs)+'% — wet stools; eat clean food and keep your hands clean'},
+  {low:()=>germFever>0, crit:()=>V.germs>=GERM.fever, txt:()=>'GERM FEVER '+Math.ceil(germFever)+'s — it cannot be cured; it must burn itself out'},
   {low:()=>packRot>0.6, crit:()=>packRot>=0.99, txt:()=>'ROT GROWING IN YOUR PACK — dump the spoiled food in a compost heap'},
   {low:()=>wet>60, crit:()=>false, txt:()=>'SOAKED '+Math.round(wet)+'% — dry off by a fire'},
 ];
@@ -3646,7 +3657,7 @@ function updateAlerts(){
     for(const a of ALERTS){ if(!a.low()) continue; h+='<div class="alertrow'+(a.crit()?' crit':'')+'">⚠ '+a.txt()+'</div>'; }
   }
   if(h!==alertHTML){ alertHTML=h; alertEl.innerHTML=h; alertEl.classList.toggle('on',!!h); }
-  const vig=!dead&&started&&(V.hp<36||V.hunger<10||V.thirst<10||V.warmth<12||V.rest<8||V.greens<8||ailments.poison>0);
+  const vig=!dead&&started&&(V.hp<36||V.hunger<10||V.thirst<10||V.warmth<12||V.rest<8||V.greens<8||ailments.poison>0||germFever>0);
   if(vig!==vigOn){ vigOn=vig; vigEl.classList.toggle('on',vig); }
 }
 
@@ -3704,6 +3715,7 @@ function updateHUD(){
   setBar('b-hp',V.hp,'vr-hp',28,16); setBar('b-hunger',V.hunger,'vr-hunger',20,10); setBar('b-thirst',V.thirst,'vr-thirst',20,10); setBar('b-warmth',V.warmth,'vr-warmth',24,12); setBar('b-greens',V.greens,'vr-greens',18,8); setBar('b-rest',V.rest,'vr-rest',18,8);
   $('b-bladder').style.width=clamp(V.bladder,0,100).toFixed(1)+'%'; $('vr-bladder').classList.toggle('low',V.bladder>=80); $('vr-bladder').classList.toggle('crit',V.bladder>=97);
   $('b-bowel').style.width=clamp(V.bowel,0,100).toFixed(1)+'%'; $('vr-bowel').classList.toggle('low',V.bowel>=80); $('vr-bowel').classList.toggle('crit',V.bowel>=97);
+  $('b-germs').style.width=clamp(V.germs,0,100).toFixed(1)+'%'; $('vr-germs').classList.toggle('low',V.germs>=GERM.wet); $('vr-germs').classList.toggle('crit',germFever>0);
   const tl=[];
   if(tools.axe) tl.push(toolName('axe').toLowerCase()+' '+toolPct('axe')+'%'); if(tools.spear) tl.push(toolName('spear').toLowerCase()+' '+toolPct('spear')+'%'); if(tools.torch) tl.push('torch '+toolPct('torch')+'%'); if(tools.skin) tl.push('waterskin '+tools.skin.water+'/'+tools.skin.max);
   toolsEl.textContent=tl.length?tl.join('  '):'No tools yet — press C to craft';
@@ -4057,8 +4069,8 @@ function renderInv(){
   let sh2=''; for(const s of SKILL_DEFS){ const st=skills[s.id]||{xp:0,lvl:0}; const prev=st.lvl?SKILL_XP[st.lvl-1]:0, next=st.lvl>=SKILL_XP.length?st.xp:SKILL_XP[st.lvl]; const pct=st.lvl>=SKILL_XP.length?100:Math.round(100*(st.xp-prev)/Math.max(1,next-prev));
     sh2+='<div class="skrow"><span class="skname">'+s.name+'</span><div class="skbar"><i style="width:'+clamp(pct,0,100)+'%"></i></div><span class="sklv">Lv '+st.lvl+'</span></div>'; }
   h+='<div class="eyebrow" style="margin-top:10px">Skills</div>'+sh2;
-  const ai=[]; if(ailments.poison>0) ai.push('food poisoning ('+Math.ceil(ailments.poison)+'s)'); if(ailments.fever>0) ai.push('fever ('+Math.ceil(ailments.fever)+'s)');
-  if(ai.length) h+='<div class="eyebrow" style="margin-top:10px">Ailments</div><div class="rrow"><div class="rmain"><div class="rname">'+ai.join(' · ')+'</div><div class="rdesc">Chew an herb (R), sleep in a hut, or make a healing salve at the workshop.</div></div></div>';
+  const ai=[]; if(ailments.poison>0) ai.push('food poisoning ('+Math.ceil(ailments.poison)+'s)'); if(ailments.fever>0) ai.push('fever ('+Math.ceil(ailments.fever)+'s)'); if(germFever>0) ai.push('germ fever ('+Math.ceil(germFever)+'s — cannot be cured)'); if(V.germs>=GERM.wet) ai.push('wet stools (germs '+Math.round(V.germs)+'%)');
+  if(ai.length) h+='<div class="eyebrow" style="margin-top:10px">Ailments</div><div class="rrow"><div class="rmain"><div class="rname">'+ai.join(' · ')+'</div><div class="rdesc">Chew an herb (R), sleep in a hut, or make a healing salve at the workshop. A germ fever cannot be cured — eat clean food and let the germs fall.</div></div></div>';
   invListEl.innerHTML=(any||tl.length)?h:'<div class="muted" style="padding:8px 0">Your pack is empty.</div>';
 }
 function openInv(){ if(dead) return; invOpen=true; invEl.classList.remove('hidden'); renderInv(); }
@@ -4103,13 +4115,14 @@ storeEl.addEventListener('click',e=>{
 });
 $('storeClose').addEventListener('click',closeStore);
 
-function drinkRiver(){ V.thirst=Math.min(100,V.thirst+45); V.bladder=Math.min(100,V.bladder+10); let s='💧 You drink cool river water (+45 thirst)'; if(tools.skin){ tools.skin.water=tools.skin.max; s+=' · waterskin filled'; } flash(s); updatePack(); }
+function drinkRiver(){ V.thirst=Math.min(100,V.thirst+45); V.bladder=Math.min(100,V.bladder+10); addGerms(4); let s='💧 You drink cool river water (+45 thirst)'; if(tools.skin){ tools.skin.water=tools.skin.max; s+=' · waterskin filled'; } flash(s); updatePack(); }
 function sleepHut(){
   if(!isNight()){ flash('You only sleep at night.'); return; }
   const delta=((0.27-gameT)%1+1)%1||1; worldT+=delta*DAY_LEN;
   V.warmth=100; V.hp=Math.min(100,V.hp+25); V.rest=100; V.greens=Math.min(100,V.greens+8); wet=0;
   const curedFever=ailments.fever>0; ailments.fever=0;
-  flash('😴 You sleep until dawn…'+(curedFever?' the fever has broken.':'')); chronicle('You slept until dawn.');
+  const heldGerm=germFever>0;   /* a germ fever is not cured by sleep */
+  flash('😴 You sleep until dawn…'+(curedFever?' the fever has broken.':'')+(heldGerm?' The germ fever still burns — sleep does not cure it.':'')); chronicle('You slept until dawn.');
 }
 const MUSH_EAT={
  porcini:{hp:3,txt:'🍄 You eat porcini — nutty and meaty'},
@@ -4162,6 +4175,7 @@ function eat(){
   for(const [k,v] of EAT_ORDER){
     if(pack[k]>0){
       pack[k]--;
+      { let gk=(k==='raw'?22:k==='fish'?14:0); if(pantsSoil>0||pantsWet>0) gk+=9; if(gk) addGerms(gk); }   /* raw meat/fish, filthy hands */
       V.hunger=Math.min(100,V.hunger+v); V.greens=Math.min(100,V.greens+(GREENS[k]||0));
       V.bowel=Math.min(100,V.bowel+({berries:6,millet:6,fish:8,cooked:8,raw:12}[k]||6));
       if(k==='dried'){ flash('🍖 You eat dried meat (+'+v+' hunger) — it keeps for days.'); }
@@ -4183,7 +4197,7 @@ function eat(){
       else if(k==='beardlichen'){ V.hp=Math.min(100,V.hp+6); ailments.fever=0; flash('🪶 You chew the beard lichen — bitter, but it settles a fever (+'+v+' hunger, +6 health)'); }
       else if(k==='puffball'){ V.bladder=Math.min(100,V.bladder+4); flash('🍄 You eat the puffball (+'+v+' hunger)'); }
       else if(k==='glowcap'){ glowT=worldT+120; flash('💠 You eat the glowcap — the dark softens around you (+'+v+' hunger, night eyes for 2 min)'); }
-      else if(k==='herb'){ V.hp=Math.min(100,V.hp+8); const cured=cureAilments(); flash('🌿 You chew the herbs (+'+v+' hunger, +8 health'+(cured?', ailments cured':'')+')'); }
+      else if(k==='herb'){ V.hp=Math.min(100,V.hp+8); const cured=cureAilments(); flash('🌿 You chew the herbs (+'+v+' hunger, +8 health'+(cured?', ailments cured':'')+(germFever>0?', but the germ fever holds on':'')+')'); }
       else if(k==='raw'&&Math.random()<0.25){ V.hp=Math.max(1,V.hp-10); ailments.poison=Math.max(ailments.poison,65); chronicle('You came down with food poisoning.'); flash('🤢 Raw meat makes you queasy — food poisoning! (−10 health) · +'+v+' hunger',3800); }
       else if(k==='fish'&&Math.random()<0.14){ V.hp=Math.max(1,V.hp-6); ailments.poison=Math.max(ailments.poison,55); chronicle('You came down with food poisoning.'); flash('🤢 Raw fish sat badly — food poisoning! (−6 health) · +'+v+' hunger',3800); }
       else flash('🍽️ You eat '+ITEM_NAME[k]+' (+'+v+' hunger)');
@@ -4191,7 +4205,7 @@ function eat(){
     }
   }
   if(pack.spoiled>0){
-    pack.spoiled--; V.hunger=Math.min(100,V.hunger+14);
+    pack.spoiled--; V.hunger=Math.min(100,V.hunger+14); addGerms(30);
     if(Math.random()<0.62){ V.hp=Math.max(1,V.hp-8); ailments.poison=Math.max(ailments.poison,80); chronicle('You came down with food poisoning.'); flash('🤢 The spoiled food poisons you — food poisoning! Chew an herb (R) to cure it.',4200); }
     else flash('🤢 You choke down the spoiled food (+14 hunger).');
     updatePack(); return;
@@ -4223,7 +4237,7 @@ function eat(){
 function drink(){
   if(dead) return;
   SFX.drink();
-  if(tools.skin&&tools.skin.water>0){ tools.skin.water--; V.thirst=Math.min(100,V.thirst+35); V.bladder=Math.min(100,V.bladder+7); flash('🫗 You sip from your waterskin (+35 thirst · '+tools.skin.water+' left)'); updatePack(); }
+  if(tools.skin&&tools.skin.water>0){ tools.skin.water--; V.thirst=Math.min(100,V.thirst+35); V.bladder=Math.min(100,V.bladder+7); addGerms(2); flash('🫗 You sip from your waterskin (+35 thirst · '+tools.skin.water+' left)'); updatePack(); }
   else if(tools.skin) flash('Your waterskin is empty — fill it at the river (E).');
   else flash('No waterskin — drink at the river (E), or craft a waterskin (C).');
 }
@@ -4264,7 +4278,7 @@ function accident(kind){
   V.hp-=6;
   /* the mess stays in the pants: a dark wet patch, or a pile of poop — nothing is dropped on the ground */
   if(isU){ V.bladder=0; holdBladder=0; pantsWet=240; peeMold=0; peeDropT=0; updatePantsFx(); flash('🚽 You could not hold it — you wet your pants! (−6 health)',3600); chronicle('You wet your pants.'); }
-  else { V.bowel=0; holdBowel=0; pantsSoil=300; pantsMold=0; moldDropT=0; updatePantsFx(); flash('💩 You could not hold it — a pile of poop, right in your pants! (−6 health)',3800); chronicle('You pooped your pants.'); }
+  else { const wst=V.germs>=GERM.wet; V.bowel=0; holdBowel=0; pantsSoil=wst?360:300; pantsMold=0; moldDropT=0; addGerms(10); updatePantsFx(); flash(wst?'💩 You could not hold it — wet stools, right in your pants! (−6 health)':'💩 You could not hold it — a pile of poop, right in your pants! (−6 health)',3800); chronicle(wst?'You pooped your pants (wet stools).':'You pooped your pants.'); }
   updatePantsFx();
   if(V.hp<=0) die('accident');
 }
@@ -4279,10 +4293,12 @@ function pee(){
 function poop(){
   if(dead||craftOpen) return;
   if(reliefCd>0) return;
-  if(V.bowel<18){ flash('💩 Not yet — your stomach is calm.'); return; }
+  const wetSt=V.germs>=GERM.wet;   /* wet stools: you can go early, long before the bowel is full */
+  if(V.bowel<(wetSt?8:18)){ flash('💩 Not yet — your stomach is calm.'); return; }
   reliefCd=1.6; reliefT=1.6; spawnReliefMark('poop');
   V.bowel=0; holdBowel=0;
-  flash('💩 You relieve yourself.'); chronicle('You pooped.');
+  if(wetSt){ addGerms(-6); flash('💩 You relieve yourself — wet stools.'); chronicle('You pooped (wet stools).'); }
+  else { flash('💩 You relieve yourself.'); chronicle('You pooped.'); }
 }
 function updateReliefMarks(dt){
   for(let i=reliefMarks.length-1;i>=0;i--){
@@ -4541,7 +4557,7 @@ function updatePlayer(dt){
     const mag=Math.min(1,ml);
     mx/=ml; mz/=ml;
     const h0=heightAt(P.x,P.z);
-    const canRun=(keys['ShiftLeft']||keys['ShiftRight']||(joy.on&&joy.run))&&V.rest>15, tired=V.rest<15?0.78:1;
+    const canRun=(keys['ShiftLeft']||keys['ShiftRight']||(joy.on&&joy.run))&&V.rest>15&&germFever<=0, tired=(V.rest<15||germFever>0)?0.78:1;
     const spd=5.0*(canRun?1.42:1)*tired*(h0<0?0.55:1)*mag;
     let nx=P.x+mx*spd*dt, nz=P.z+mz*spd*dt;
     nx=clamp(nx,-1400,1400); nz=clamp(nz,-1400,1400);
@@ -4609,7 +4625,7 @@ function newWorld(){
   for(let i=plots.length-1;i>=0;i--){ const pl=plots[i]; if(pl.home) continue; for(const sl of pl.slots) hideSlot(sl); for(const m of (pl.meshes||[])) scene.remove(m); if(pl.waterDisc) scene.remove(pl.waterDisc); plots.splice(i,1); }
   for(const w of [...strangers]){ scene.remove(w.h.g); if(w.tagEl&&w.tagEl.parentNode) w.tagEl.parentNode.removeChild(w.tagEl); }
   strangers.length=0; nextWanderAt=55; glowT=0; sitting=false; reliefT=0; reliefCd=0;
-  V.hp=100; V.hunger=100; V.thirst=100; V.warmth=100; V.bladder=0; V.bowel=0; holdBladder=0; holdBowel=0; V.rest=100; V.greens=70; pantsWet=0; pantsSoil=0; pantsMold=0; moldDropT=0; peeMold=0; peeDropT=0; updatePantsFx();
+  V.hp=100; V.hunger=100; V.thirst=100; V.warmth=100; V.bladder=0; V.bowel=0; V.germs=0; holdBladder=0; holdBowel=0; V.rest=100; V.greens=70; pantsWet=0; pantsSoil=0; pantsMold=0; moldDropT=0; peeMold=0; peeDropT=0; updatePantsFx();
   for(const k in pack) pack[k]=0;
   Object.assign(pack,{wood:1,fiber:1,berries:2,seeds:3,wheatSeed:2,riceSeed:2,gourdSeed:1,beanSeed:2});
   for(const k in store) store[k]=0;
@@ -4637,7 +4653,7 @@ function respawn(){
   if(!dead){ flash('You are alive — no need to respawn.'); return; }
   respawns++;
   SFX.respawn();
-  dead=false; sitting=false; V.hp=100; V.hunger=Math.max(V.hunger,75); V.thirst=Math.max(V.thirst,75); V.warmth=100; V.rest=Math.max(V.rest,70); V.greens=Math.max(V.greens,45); cureAilments(); wet=Math.min(wet,30); pantsWet=0; pantsSoil=0; pantsMold=0; moldDropT=0; peeMold=0; peeDropT=0; updatePantsFx();
+  dead=false; sitting=false; V.hp=100; V.hunger=Math.max(V.hunger,75); V.thirst=Math.max(V.thirst,75); V.warmth=100; V.rest=Math.max(V.rest,70); V.greens=Math.max(V.greens,45); cureAilments(); germFever=0; V.germs=0; wet=Math.min(wet,30); pantsWet=0; pantsSoil=0; pantsMold=0; moldDropT=0; peeMold=0; peeDropT=0; updatePantsFx();
   warnHunger=warnThirst=warnWarmth=false; critHunger=critThirst=critWarmth=critHp=false; warnRest=warnGreens=false;
   const target=0.27; let delta=((target-gameT)%1+1)%1; if(delta<0.02) delta+=1; worldT+=delta*DAY_LEN;
   gameT=(START_T+worldT/DAY_LEN)%1; day=dayOf(worldT); prevNight=isNight();
@@ -4681,10 +4697,10 @@ function updateVitals(dt){
   V.hunger=Math.max(0,V.hunger-dt*(100/430)*fx.hunger);
   V.thirst=Math.max(0,V.thirst-dt*(100/340)*fx.thirst);
   V.bladder=Math.min(100,V.bladder+dt*100/150);
-  V.bowel=Math.min(100,V.bowel+dt*100/240);
+  V.bowel=Math.min(100,V.bowel+dt*100/240*(V.germs>=GERM.wet?2.0:1));   /* wet stools: the gut fills twice as fast */
   /* layered needs: rest (sitting / sleeping) and greens (variety) */
   const movingAny=!!(keys['KeyW']||keys['KeyS']||keys['KeyA']||keys['KeyD']||keys['ArrowUp']||keys['ArrowDown']||keys['ArrowLeft']||keys['ArrowRight']);
-  const runningAny=movingAny&&!!(keys['ShiftLeft']||keys['ShiftRight'])&&V.rest>15;
+  const runningAny=movingAny&&!!(keys['ShiftLeft']||keys['ShiftRight'])&&V.rest>15&&germFever<=0;
   if(sitting) V.rest=Math.min(100,V.rest+(nearFire?2.2:1.1)*dt);
   else V.rest=Math.max(0,V.rest-dt*(runningAny?0.27:0.115));
   V.greens=Math.max(0,V.greens-dt*100/1500);
@@ -4728,7 +4744,23 @@ function updateVitals(dt){
     }
   }
   if(V.bladder>=100){ if(holdBladder<=0){ holdBladder=8; flash('🚽 Your bladder is bursting — pee (V) or you will not hold it!'); } holdBladder-=dt; if(holdBladder<=0){ holdBladder=0; accident('bladder'); if(dead) return; } }
-  if(V.bowel>=100){ if(holdBowel<=0){ holdBowel=8; flash('💩 Your stomach is rumbling — poop (B) or you will not hold it!'); } holdBowel-=dt; if(holdBowel<=0){ holdBowel=0; accident('bowel'); if(dead) return; } }
+  const wetStools=V.germs>=GERM.wet, bowelLim=wetStools?66:100;
+  if(V.bowel>=bowelLim){ if(holdBowel<=0){ holdBowel=wetStools?3.5:8; flash(wetStools?'💩 Wet stools — almost no warning: poop (B) NOW!':'💩 Your stomach is rumbling — poop (B) or you will not hold it!',wetStools?3600:2600); } holdBowel-=dt; if(holdBowel<=0){ holdBowel=0; accident('bowel'); if(dead) return; } }
+  /* germs: from raw or spoiled food, river water and dirty hands. Well fed and rested, the body clears them. */
+  const cleanGut=V.hunger>45&&V.thirst>35&&V.rest>25;
+  V.germs=Math.max(0,V.germs-dt*(cleanGut?100/520:100/1400));
+  if(V.germs>=GERM.wet&&!germWetOn){ germWetOn=true; flash('🦠 Germs are taking hold — your stools turn wet. Your gut will give you very little warning: poop (B) the moment you feel it.',4800); chronicle('The germs settled in: wet stools.'); }
+  if(V.germs<GERM.wet&&germWetOn){ germWetOn=false; flash('🌿 Your gut settles — the germs are clearing.',3600); }
+  if(germFever>0){
+    germFever=Math.max(0,germFever-dt);
+    V.rest=Math.max(0,V.rest-dt*0.24);          /* the fever tires you out */
+    V.thirst=Math.max(0,V.thirst-dt*0.10);      /* and sweats the water out of you */
+    germDozeT-=dt; if(germDozeT<=0){ germDozeT=16+Math.random()*14; flash('😪 You nod off on your feet for a moment…',2200); }
+    if(germFever===0){
+      if(V.germs>=GERM.fever-5){ germFever=50; flash('🌡️ The fever eases a little, then flares again — the germs are still in you.',4200); }
+      else { flash('🌡️ The fever finally breaks. You feel wrung out but clear-headed.',4400); chronicle('The germ fever broke.'); }
+    }
+  } else if(V.germs>=GERM.fever){ germFever=140; germDozeT=8; flash('🌡️ Your immune system flares — a rough fever takes hold. No herb, salve or sleep will cure it; it must burn itself out.',5600); chronicle('A germ fever took hold.'); }
   /* ailments: food poisoning & fever drain you until cured (herbs / salve / sleep) */
   if(ailments.poison>0){ ailments.poison=Math.max(0,ailments.poison-dt); V.hp-=0.3*dt; V.hunger=Math.max(0,V.hunger-dt*0.07); if(V.hp<=0){ die('poison'); return; } }
   if(ailments.fever>0){ ailments.fever=Math.max(0,ailments.fever-dt); V.thirst=Math.max(0,V.thirst-dt*0.13); }
@@ -4737,7 +4769,7 @@ function updateVitals(dt){
   if(V.thirst<=0){ dmg+=1.2*dt; cause='thirst'; }
   if(V.warmth<=0){ dmg+=1.4*dt; cause='cold'; }
   if(dmg>0){ V.hp-=dmg; if(V.hp<=0){ die(cause||'exhaustion'); return; } }
-  else if(V.hunger>50&&V.thirst>40&&V.warmth>25&&V.rest>15&&V.greens>15&&ailments.poison<=0&&ailments.fever<=0) V.hp=Math.min(100,V.hp+0.55*dt);
+  else if(V.hunger>50&&V.thirst>40&&V.warmth>25&&V.rest>15&&V.greens>15&&ailments.poison<=0&&ailments.fever<=0&&germFever<=0) V.hp=Math.min(100,V.hp+0.55*dt);
   if(V.hunger<20&&!warnHunger){ warnHunger=true; flash('⚠️ HUNGRY — Food is down to '+Math.round(V.hunger)+'%. Eat something (R).',4400); }
   if(V.hunger>32) warnHunger=false;
   if(V.hunger<10&&!critHunger){ critHunger=true; flash('❌ STARVING — you are losing health! Eat now (R).',5800); }
@@ -5480,11 +5512,11 @@ function saveGame(){
   try{
     const d={v:1,worldT:+worldT.toFixed(2),gameT:+gameT.toFixed(4),day,
       px:+P.x.toFixed(2),pz:+P.z.toFixed(2),pyaw:+P.yaw.toFixed(3),camYaw:+camYaw.toFixed(3),camPitch:+camPitch.toFixed(3),camDist,
-      vitals:{hp:+V.hp.toFixed(1),hunger:+V.hunger.toFixed(1),thirst:+V.thirst.toFixed(1),warmth:+V.warmth.toFixed(1),bladder:+V.bladder.toFixed(1),bowel:+V.bowel.toFixed(1),rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},pants:[Math.round(pantsWet),Math.round(pantsSoil),+pantsMold.toFixed(2),+peeMold.toFixed(2)],
+      vitals:{hp:+V.hp.toFixed(1),hunger:+V.hunger.toFixed(1),thirst:+V.thirst.toFixed(1),warmth:+V.warmth.toFixed(1),bladder:+V.bladder.toFixed(1),bowel:+V.bowel.toFixed(1),rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1),germs:+V.germs.toFixed(1)},pants:[Math.round(pantsWet),Math.round(pantsSoil),+pantsMold.toFixed(2),+peeMold.toFixed(2)],
       pack:Object.assign({},pack),store:Object.assign({},store),
       tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?{water:tools.skin.water,max:tools.skin.max}:null,dur:{axe:+tools.dur.axe.toFixed(1),spear:+tools.dur.spear.toFixed(1),torch:+tools.dur.torch.toFixed(1)}},
       respawns,goals:goalsDone.slice(),weather,muted:audioMuted,
-      fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(3)},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),fungi:Object.keys(fungiFound),bugs:Object.keys(bugsFound),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
+      fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(3)},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1),germFever:+germFever.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),fungi:Object.keys(fungiFound),bugs:Object.keys(bugsFound),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
       plots:plots.map(pl=>({x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),crop:pl.crop,plantedAt:pl.plantedAt,grow:+pl.grow.toFixed(3),growAt:+(pl.growAt||0).toFixed(2),ripe:pl.ripe,moist:+pl.moist.toFixed(2),left:pl.left||0,re:pl.re||0,fert:!!pl.fert,home:!!pl.home})),
       fires:fires.map(f=>({x:+f.x.toFixed(2),z:+f.z.toFixed(2),fuel:+f.fuel.toFixed(1),home:!!f.home})),
       huts:huts.map(h=>({x:+h.x.toFixed(2),z:+h.z.toFixed(2),ry:+h.g.rotation.y.toFixed(3),home:!!h.home})),
@@ -5519,6 +5551,7 @@ function loadGame(){
   respawns=d.respawns||0; if(d.weather&&WXC[d.weather]) weather=d.weather;
   packFresh=(d.fresh&&d.fresh.p)?d.fresh.p:{}; storeFresh=(d.fresh&&d.fresh.s)?d.fresh.s:{}; _lastPack=Object.assign({},pack); _lastStore=Object.assign({},store); spoilWarned=false; packRot=(d.fresh&&d.fresh.rot)||0;
   ailments={poison:(d.ail&&d.ail.poison)||0,fever:(d.ail&&d.ail.fever)||0};
+  germFever=(d.ail&&d.ail.germFever)||0; germWetOn=V.germs>=GERM.wet; germDozeT=0;
   resetSkills(); if(d.skills) for(const id in skills){ if(d.skills[id]){ skills[id].xp=d.skills[id].xp||0; skills[id].lvl=d.skills[id].lvl||0; } }
   blueprints={}; for(const b of (d.bp||[])) blueprints[b]=true;
   fungiFound={}; for(const fk of (d.fungi||[])) fungiFound[fk]=true; bugsFound={}; for(const bk of (d.bugs||[])) bugsFound[bk]=true; clearBugs();
@@ -6098,9 +6131,11 @@ window.__ancient={
   paused:()=>paused,
   goals:()=>({active:activeGoal(), done:goalsDone.slice(), list:GOALS.map(g=>g.t), progress:activeGoal()>=0?GOALS[activeGoal()].lbl():'all done'}),
   togglePause:(v)=>togglePause(v),
-  systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(2)},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),packRot:+packRot.toFixed(2),pants:{wet:+pantsWet.toFixed(0),soil:+pantsSoil.toFixed(0),mold:+pantsMold.toFixed(2),peeMold:+peeMold.toFixed(2)},fungi:{found:Object.keys(fungiFound),total:fungiTotal()},pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null,dur:{axe:+tools.dur.axe.toFixed(0),spear:+tools.dur.spear.toFixed(0),torch:+tools.dur.torch.toFixed(0)}}}),
+  systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0),germFever:+germFever.toFixed(0),germs:+V.germs.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(2)},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),packRot:+packRot.toFixed(2),pants:{wet:+pantsWet.toFixed(0),soil:+pantsSoil.toFixed(0),mold:+pantsMold.toFixed(2),peeMold:+peeMold.toFixed(2)},fungi:{found:Object.keys(fungiFound),total:fungiTotal()},pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null,dur:{axe:+tools.dur.axe.toFixed(0),spear:+tools.dur.spear.toFixed(0),torch:+tools.dur.torch.toFixed(0)}}}),
   setNeeds:(rest,greens)=>{ if(rest!=null)V.rest=rest; if(greens!=null)V.greens=greens; return true; },
   setAil:(p,f)=>{ ailments.poison=p||0; ailments.fever=f||0; return true; },
+  setGerms:(n)=>{ V.germs=clamp(n||0,0,100); germWetOn=V.germs>=GERM.wet; return V.germs; },
+  setGermFever:(s)=>{ germFever=s||0; return germFever; },
   touch:(on)=>{ if(on===undefined) return document.body.classList.contains('touch'); return setTouchMode(on); },
   joy:()=>({x:+joy.x.toFixed(2),y:+joy.y.toFixed(2),on:joy.on,run:!!joy.run}),
   learn:(id)=>discoverBP(id),
@@ -6110,7 +6145,8 @@ window.__ancient={
   state:()=>({started,dead,paused,respawns,worldT:+worldT.toFixed(2),gameT:+gameT.toFixed(3),day,phase:phaseName(),night:isNight(),weather,weatherIcon:WX_ICON[weather],raining:isRaining(),
     player:{x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),yaw:+P.yaw.toFixed(2),sitting},
     cam:{yaw:+camYaw.toFixed(2),pitch:+camPitch.toFixed(2),dist:camDist},
-    vitals:{hp:+V.hp.toFixed(1),hunger:+V.hunger.toFixed(1),thirst:+V.thirst.toFixed(1),warmth:+V.warmth.toFixed(1),bladder:+V.bladder.toFixed(1),bowel:+V.bowel.toFixed(1),rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},
+    vitals:{hp:+V.hp.toFixed(1),hunger:+V.hunger.toFixed(1),thirst:+V.thirst.toFixed(1),warmth:+V.warmth.toFixed(1),bladder:+V.bladder.toFixed(1),bowel:+V.bowel.toFixed(1),rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1),germs:+V.germs.toFixed(1)},
+    germFever:+germFever.toFixed(1),
     spawn:{country:'China',region:'Yellow River valley',camp:{x:CAMP.x,z:CAMP.z},alwaysChina:true},
     death:{dead,cause:deathCause}}),
   stats:()=>({started,dead,respawns,band:band.length,bandAlive:band.filter(m=>m.down<=0).length,
