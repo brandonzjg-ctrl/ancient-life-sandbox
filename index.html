@@ -2437,7 +2437,8 @@ function placeHut(x,z,ry){
 }
 /* home camp: fire, three huts, store basket, woodpile, drying rack, millet plots */
 const HOME_FIRE=placeFire(CAMP.x,CAMP.z,110); HOME_FIRE.home=true;
-[60,120,180].forEach(deg=>{ const a=deg*Math.PI/180; const x=CAMP.x+Math.cos(a)*10.3, z=CAMP.z+Math.sin(a)*10.3; placeHut(x,z,Math.atan2(CAMP.x-x,CAMP.z-z)); });
+[60,120,180].forEach(deg=>{ const a=deg*Math.PI/180; const x=CAMP.x+Math.cos(a)*10.3, z=CAMP.z+Math.sin(a)*10.3; const h=placeHut(x,z,Math.atan2(CAMP.x-x,CAMP.z-z)); h.home=true; });
+function isHomeHutSpot(x,z){ for(const deg of [60,120,180]){ const a=deg*Math.PI/180; if(Math.hypot(x-(CAMP.x+Math.cos(a)*10.3),z-(CAMP.z+Math.sin(a)*10.3))<0.4) return true; } return false; }
 function addStoreBasket(x,z){ // store basket
   const gy=heightAt(x,z); const g=new THREE.Group(); g.position.set(x,gy,z);
   const bk=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.44,0.62,10),matc(0xc19a58)); bk.position.y=0.31; g.add(bk);
@@ -2544,8 +2545,8 @@ function makePlot(x,z,crop){
   const topY=crop==='rice'?-0.14:gy+0.12;            /* paddy mud is raised to just below the water plane */
   const soilH=Math.max(0.18,topY-(gy-0.06));
   const soil=B(2.3,soilH,1.6,crop==='rice'?0x4d3c2c:0x5a4632); soil.position.set(x,topY-soilH/2,z); scene.add(soil);
-  if(crop!=='rice'){ const furrow=B(2.3,0.06,0.14,0x473726); furrow.position.set(x,topY+0.01,z); scene.add(furrow); }
-  const p={x,z,gy:topY-0.06,crop,plantedAt:-1,grow:0,growAt:0,ripe:false,moist:1,waterCd:0,left:0,re:0,fert:false,slots:[]};
+  const p={x,z,gy:topY-0.06,crop,plantedAt:-1,grow:0,growAt:0,ripe:false,moist:1,waterCd:0,left:0,re:0,fert:false,slots:[],meshes:[soil]};
+  if(crop!=='rice'){ const furrow=B(2.3,0.06,0.14,0x473726); furrow.position.set(x,topY+0.01,z); scene.add(furrow); p.meshes.push(furrow); }
   const cnt=CROP_PARTS[crop];
   for(let r=0;r<3;r++) for(let c=0;c<5;c++){
     const sl={x:x-0.88+c*0.44, z:z-0.5+r*0.5, k:plotSeedK++, idx:{}};
@@ -2559,12 +2560,14 @@ function makePlot(x,z,crop){
   }
   plots.push(p); return p;
 }
-makePlot(CAMP.x+11.4,CAMP.z-5.5,'millet');
-makePlot(CAMP.x+11.4,CAMP.z-2.6,'wheat');
-makePlot(CAMP.x+11.4,CAMP.z+0.3,'gourd');
-makePlot(CAMP.x-11.5,CAMP.z-3.0,'beans');
-makePlot(CAMP.x-11.5,CAMP.z+0.2,'millet');
-makePlot(-4,riverZ(-4)-5.4,'rice');
+makePlot(CAMP.x+11.4,CAMP.z-5.5,'millet').home=true;
+makePlot(CAMP.x+11.4,CAMP.z-2.6,'wheat').home=true;
+makePlot(CAMP.x+11.4,CAMP.z+0.3,'gourd').home=true;
+makePlot(CAMP.x-11.5,CAMP.z-3.0,'beans').home=true;
+makePlot(CAMP.x-11.5,CAMP.z+0.2,'millet').home=true;
+makePlot(-4,riverZ(-4)-5.4,'rice').home=true;
+const HOME_PLOT_SPOTS=[[CAMP.x+11.4,CAMP.z-5.5],[CAMP.x+11.4,CAMP.z-2.6],[CAMP.x+11.4,CAMP.z+0.3],[CAMP.x-11.5,CAMP.z-3.0],[CAMP.x-11.5,CAMP.z+0.2],[-4,riverZ(-4)-5.4]];
+function isHomePlot(x,z){ return HOME_PLOT_SPOTS.some(s=>Math.abs(s[0]-x)<0.4&&Math.abs(s[1]-z)<0.4); }
 
 /* ---------- per-crop plant builders: sprout -> leafy stems -> ripe heads/fruit ---------- */
 function layWheat(p,sl,sc,grow,ripe){
@@ -3038,6 +3041,7 @@ function inviteStranger(w,k){
   pack[k]--; updatePack(); SFX.gift();
   const i=strangers.indexOf(w); if(i>=0) strangers.splice(i,1);
   if(w.tagEl&&w.tagEl.parentNode) w.tagEl.parentNode.removeChild(w.tagEl);
+  scene.remove(w.h.g);
   const m=addBandMember({name:w.name,role:w.role,sub:w.sub,tunic:w.def.tunic,sash:w.def.sash,skin:w.def.skin,hair:w.def.hair,beard:false});
   m.x=w.x; m.z=w.z; m.yaw=w.yaw; m.bond=1; m.stay=false; m.h.sit=false; m.task=null; m.activity='new to the band';
   flash('🤝 '+w.name+' joins your band as a '+w.role+' — you share '+ITEM_ICON[k]+' '+ITEM_NAME[k]+'. ('+band.length+' in the band)',4400);
@@ -3124,7 +3128,7 @@ function updateTribes(dt){
 }
 function clearOtherTribes(){
   for(let i=tribes.length-1;i>0;i--){ const t=tribes[i]; for(const m of t.members) scene.remove(m.h.g); tribes.splice(i,1); }
-  for(const t of tribes) t.members.forEach(m=>{ if(m.tagEl&&m.tagEl.parentNode) m.tagEl.parentNode.removeChild(m.tagEl); });
+  /* tribes[0].members is the band, so never strip tagEl here — the band's name tags stay in the page */
 }
 
 /* ---------- villagers craft too: they spend surplus from their tribe's store ---------- */
@@ -3393,7 +3397,7 @@ function updateWolf(w,dt){
   let spd=0;
   if(tgt){
     if(td>1.9){ const dx=tgt.x-w.x,dz=tgt.z-w.z,l=Math.hypot(dx,dz)||1; spd=6.4; w.x+=dx/l*spd*dt; w.z+=dz/l*spd*dt; w.yaw=Math.atan2(dx,dz); }
-    else { w.yaw=Math.atan2(tgt.x-w.x,tgt.z-w.z); w.atk-=dt; if(w.atk<=0&&tw){ w.atk=1.4; if(tw==='P') damagePlayer(8,'wolf'); else hurtMember(tw,4); } }
+    else { w.yaw=Math.atan2(tgt.x-w.x,tgt.z-w.z); w.atk-=dt; if(w.atk<=0&&tw){ w.atk=1.4; if(tw==='P') damagePlayer(8,'wolf'); else hurtMember(tw,4,'wolf'); } }
   } else {
     let prey=null,pd=11;
     for(const d of deer){ if(d.alive){ const dd=D(d.x,d.z,w.x,w.z); if(dd<pd){pd=dd;prey=d;} } }
@@ -3482,7 +3486,7 @@ function updateAlerts(){
 
 /* ---------- goals: a guiding chain of objectives for the player ---------- */
 const GREENS={berries:10,gourd:14,beans:14,herb:22,lotus:12,millet:6,wheat:6,rice:6,bamboo:12,shrooms:4,morel:5,chanterelle:5,shiitake:5,glowcap:4,puffball:3,fish:3,cooked:2,raw:1,dried:1,driedFish:1,oyster:6,chicken:6,woodear:6,lionsmane:5,truffle:4,flyagaric:1,crustlichen:4,leaflichen:5,beardlichen:4,apple:6,pear:5,orange:8,lemon:6,peach:4,apricot:4,cherry:4,kiwi:10,mulberry:8,banana:5,avocado:6,coconut:3,walnut:4,chestnut:5,peanut:4,mango:6,grapes:6,strawberry:5,honeydew:6,melon:6,pineapple:8,plum:5,lettuce:22,tomato:8,almond:4,lychee:5,fig:6,olive:6,jujube:5,pomegranate:6,persimmon:8,hazelnut:4,porcini:5,baybolete:5,slipperyjack:4,russula:5,milkcap:5,matsutake:5,blewit:5,amethyst:4,hedgehog:5,hornofplenty:5,honeyfungus:5,enoki:4,teatree:5,maitake:5,earthstar:2,earthball:0,stinkhorn:1,bamboofungus:5,coral:5,cauliflower:5,snowear:4,witchesbutter:4,orangepile:3,shaggymane:4,inkcap:4,jackolantern:1,falsemorel:1,rollrim:1,sulfurtuft:1,webcap:1,magic:3,turkeytail:3,reishi:3,dryadsaddle:4,beefsteak:4,panthercap:1,butterfly:2,moth:2,honeybee:4,bumblebee:4,dragonfly:4,grasshopper:5,cricket:5,cicada:5,ant:2,termite:3,ladybird:1,beetle:4,stagbeetle:4,caterpillar:4,earthworm:2,snail:4,mantis:4,stickinsect:3,dungbeetle:2,fly:1,mosquito:1,spider:2};
-const FOOD_KEYS=['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle','crustlichen','leaflichen','beardlichen','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','butterfly','moth','honeybee','bumblebee','dragonfly','grasshopper','cricket','cicada','ant','termite','ladybird','beetle','stagbeetle','caterpillar','earthworm','snail','mantis','stickinsect','dungbeetle','fly','mosquito','spider'];
+const FOOD_KEYS=['berries','millet','wheat','rice','gourd','beans','raw','fish','cooked','apple','pear','orange','lemon','peach','apricot','cherry','kiwi','mulberry','banana','avocado','coconut','walnut','chestnut','peanut','mango','grapes','strawberry','honeydew','melon','pineapple','plum','lettuce','tomato','almond','lychee','fig','olive','jujube','pomegranate','persimmon','hazelnut','dried','driedFish','spoiled','bamboo','lotus','shrooms','toadstool','herb','chanterelle','shiitake','puffball','glowcap','morel','deathcap','oyster','chicken','flyagaric','lionsmane','woodear','truffle','crustlichen','leaflichen','beardlichen','porcini','baybolete','slipperyjack','russula','milkcap','matsutake','blewit','amethyst','hedgehog','hornofplenty','honeyfungus','enoki','teatree','maitake','earthstar','stinkhorn','bamboofungus','coral','cauliflower','snowear','witchesbutter','orangepile','shaggymane','inkcap','magic','turkeytail','reishi','dryadsaddle','beefsteak','butterfly','moth','honeybee','bumblebee','dragonfly','grasshopper','cricket','cicada','ant','termite','ladybird','beetle','stagbeetle','caterpillar','earthworm','snail','mantis','stickinsect','dungbeetle','fly','mosquito','spider'];
 function storeFood(){ let n=0; for(const k of FOOD_KEYS) n+=(store[k]||0); return n; }
 function plantedPlots(){ let n=0; for(const pl of plots) if(pl.plantedAt>=0) n++; return n; }
 const GOALS=[
@@ -4387,7 +4391,7 @@ function updateCamera(){
 /* ---------- vitals / death / respawn ---------- */
 let warnHunger=false, warnThirst=false, warnWarmth=false, critHunger=false, critThirst=false, critWarmth=false, critHp=false, warnRest=false, warnGreens=false;
 const CAUSE_TEXT={hunger:'Hunger took you.',thirst:'Thirst took you.',cold:'The cold took you.',poison:'Food poisoning took you.',boar:'A boar gored you.',wolf:'A wolf pack took you.',accident:'You were found lying in your own mess.'};
-function damagePlayer(dmg,cause){ if(dead) return; V.hp-=dmg; flash('💥 A boar rams you! −'+dmg+' health',1800); if(V.hp<=0) die(cause); }
+function damagePlayer(dmg,cause){ if(dead) return; V.hp-=dmg; flash(cause==='wolf'?'🐺 A wolf bites you! −'+dmg+' health':'💥 A boar rams you! −'+dmg+' health',1800); if(V.hp<=0) die(cause); }
 function die(cause){
   if(dead) return;
   dead=true; deathCause=cause||'exhaustion'; V.hp=0; SFX.death();
@@ -4414,6 +4418,13 @@ function newWorld(){
   resetSkills(); resetBlueprints(); fungiFound={}; bugsFound={}; clearBugs(); if(fungiOpen) closeFungi(); resetAilments(); freshReset(); wet=0; fishStock=1; eventT=55+Math.random()*40; lastSeason=seasonIdx(1);
   clearRacks(); clearSnares(); clearComposts(); poiFound={}; for(const p of POIS) p.found=false;
   clearOtherTribes();
+  /* clear everything the player built and every leftover from the old world */
+  for(let i=fires.length-1;i>=0;i--){ const f=fires[i]; if(f.home) continue; scene.remove(f.group); const oi=obstacles.findIndex(o=>Math.abs(o.x-f.x)<0.01&&Math.abs(o.z-f.z)<0.01&&o.r===0.85); if(oi>=0) obstacles.splice(oi,1); fires.splice(i,1); }
+  for(const h of [...huts]) if(!h.home) removeHut(h);
+  for(let i=STORES.length-1;i>=1;i--){ const st=STORES[i]; if(st.g) scene.remove(st.g); const oi=obstacles.findIndex(o=>Math.abs(o.x-st.x)<0.01&&Math.abs(o.z-st.z)<0.01&&o.r===0.75); if(oi>=0) obstacles.splice(oi,1); STORES.splice(i,1); }
+  for(let i=plots.length-1;i>=0;i--){ const pl=plots[i]; if(pl.home) continue; for(const sl of pl.slots) hideSlot(sl); for(const m of (pl.meshes||[])) scene.remove(m); if(pl.waterDisc) scene.remove(pl.waterDisc); plots.splice(i,1); }
+  for(const w of [...strangers]){ scene.remove(w.h.g); if(w.tagEl&&w.tagEl.parentNode) w.tagEl.parentNode.removeChild(w.tagEl); }
+  strangers.length=0; nextWanderAt=55; glowT=0; sitting=false; reliefT=0; reliefCd=0;
   V.hp=100; V.hunger=100; V.thirst=100; V.warmth=100; V.bladder=0; V.bowel=0; holdBladder=0; holdBowel=0; V.rest=100; V.greens=70; pantsWet=0; pantsSoil=0; pantsMold=0; moldDropT=0; peeMold=0; peeDropT=0; updatePantsFx();
   for(const k in pack) pack[k]=0;
   Object.assign(pack,{wood:1,fiber:1,berries:2,seeds:3,wheatSeed:2,riceSeed:2,gourdSeed:1,beanSeed:2});
@@ -4730,10 +4741,10 @@ function updateBand(dt){
     applyMember(m,dt);
   }
 }
-function hurtMember(m,dmg){
+function hurtMember(m,dmg,cause){
   if(m.down>0) return;
   m.hp=Math.max(0,m.hp-dmg);
-  if(m.hp<=0){ m.down=24; m.h.sit=false; m.task=null; m.carryN=0; m.carryWood=0; m.carryHide=0; flash('🩸 '+m.name+' was gored by a boar — the band will carry them back.',3600); chronicle(m.name+' was gored by a boar.'); }
+  if(m.hp<=0){ m.down=24; m.h.sit=false; m.task=null; m.carryN=0; m.carryWood=0; m.carryHide=0; const wolf=cause==='wolf'; flash((wolf?'🐺 '+m.name+' was bitten by a wolf':'🩸 '+m.name+' was gored by a boar')+' — the band will carry them back.',3600); chronicle(m.name+(wolf?' was bitten by a wolf.':' was gored by a boar.')); }
 }
 
 /* ---------- animals ---------- */
@@ -4925,7 +4936,7 @@ addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(AC&&AC.state==='suspended'&&!paused) AC.resume();
   if(e.repeat) return;
-  if(!started){ if(e.code==='Enter'||e.code==='Space'){ begin(); } else if(e.code==='KeyE'||e.key==='e'||e.key==='E'){ try{ if(__ancient&&__ancient.hasSave()) loadGame(); else begin(); }catch(err){ begin(); } } return; }
+  if(!started){ if(e.code==='Enter'||e.code==='Space'||e.code==='KeyE'||e.key==='e'||e.key==='E'){ try{ if(continueInfo()) loadGame(); else begin(); }catch(err){} } return; }
   if(e.code==='KeyP'){ togglePause(); return; }
   if(paused){ if(e.code==='Escape'||e.code==='Enter'||e.code==='Space') togglePause(false); return; }
   if(dead){ if(e.code==='Enter') respawn(); return; }
@@ -5027,9 +5038,9 @@ function saveGame(){
       tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?{water:tools.skin.water,max:tools.skin.max}:null},
       respawns,goals:goalsDone.slice(),weather,muted:audioMuted,
       fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(3)},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1)},skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),fungi:Object.keys(fungiFound),bugs:Object.keys(bugsFound),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
-      plots:plots.map(pl=>({x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),crop:pl.crop,plantedAt:pl.plantedAt,grow:+pl.grow.toFixed(3),growAt:+(pl.growAt||0).toFixed(2),ripe:pl.ripe,moist:+pl.moist.toFixed(2),left:pl.left||0,re:pl.re||0,fert:!!pl.fert})),
+      plots:plots.map(pl=>({x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),crop:pl.crop,plantedAt:pl.plantedAt,grow:+pl.grow.toFixed(3),growAt:+(pl.growAt||0).toFixed(2),ripe:pl.ripe,moist:+pl.moist.toFixed(2),left:pl.left||0,re:pl.re||0,fert:!!pl.fert,home:!!pl.home})),
       fires:fires.map(f=>({x:+f.x.toFixed(2),z:+f.z.toFixed(2),fuel:+f.fuel.toFixed(1),home:!!f.home})),
-      huts:huts.map(h=>({x:+h.x.toFixed(2),z:+h.z.toFixed(2),ry:+h.g.rotation.y.toFixed(3)})),
+      huts:huts.map(h=>({x:+h.x.toFixed(2),z:+h.z.toFixed(2),ry:+h.g.rotation.y.toFixed(3),home:!!h.home})),
       stores:STORES.slice(1).map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),
       band:band.map(m=>({name:m.name,role:m.role,sub:m.sub||null,tunic:m.def.tunic,sash:m.def.sash,skin:m.def.skin,hair:m.def.hair,beard:!!m.def.beard,growFrom:m.growFrom||0,growAt:m.growAt||0,hp:m.hp,down:m.down,x:+m.x.toFixed(2),z:+m.z.toFixed(2),yaw:+m.yaw.toFixed(2),bond:m.bond||0,stay:!!m.stay})),
       tribes:tribes.filter(t=>!t.mine).map(t=>({name:t.name,fx:+t.fire.x.toFixed(2),fz:+t.fire.z.toFixed(2),founded:t.founded||0,store:Object.assign({},t.store),members:t.members.map(m=>({name:m.name,role:m.role,sub:m.sub||null,tunic:m.def.tunic,sash:m.def.sash,skin:m.def.skin,hair:m.def.hair,beard:!!m.def.beard,child:!!m.child}))}))};
@@ -5067,13 +5078,13 @@ function loadGame(){
   for(const sp of (d.plots||[])){
     let pl=plots.find(q=>Math.abs(q.x-sp.x)<0.1&&Math.abs(q.z-sp.z)<0.1);
     if(!pl) pl=makePlot(sp.x,sp.z,sp.crop);
-    pl.crop=sp.crop; pl.plantedAt=sp.plantedAt; pl.grow=sp.grow; pl.growAt=sp.growAt; pl.ripe=sp.ripe; pl.moist=sp.moist; pl.left=sp.left||0; pl.re=sp.re||0; pl.fert=!!sp.fert; if(pl.crop==='beans'&&pl.plantedAt>=0&&!pl.left) pl.left=rollLives(CROPS.beans); refreshPlot(pl); }
+    pl.crop=sp.crop; pl.plantedAt=sp.plantedAt; pl.grow=sp.grow; pl.growAt=sp.growAt; pl.ripe=sp.ripe; pl.moist=sp.moist; pl.left=sp.left||0; pl.re=sp.re||0; pl.fert=!!sp.fert; if(sp.home||isHomePlot(pl.x,pl.z)) pl.home=true; if(pl.crop==='beans'&&pl.plantedAt>=0&&!pl.left) pl.left=rollLives(CROPS.beans); refreshPlot(pl); }
   for(let i=fires.length-1;i>=0;i--){ const f=fires[i];
     if(f.home){ const sf=(d.fires||[]).find(q=>q.home); if(sf) f.fuel=sf.fuel; }
     else { scene.remove(f.group); const oi=obstacles.findIndex(o=>Math.abs(o.x-f.x)<0.01&&Math.abs(o.z-f.z)<0.01&&o.r===0.85); if(oi>=0) obstacles.splice(oi,1); fires.splice(i,1); } }
   for(const sf of (d.fires||[])){ if(!sf.home){ const f=placeFire(sf.x,sf.z,sf.fuel,true); } }
   for(const h of [...huts]) removeHut(h);
-  for(const sh of (d.huts||[])) placeHut(sh.x,sh.z,sh.ry);
+  for(const sh of (d.huts||[])){ const h=placeHut(sh.x,sh.z,sh.ry); if(sh.home||isHomeHutSpot(h.x,h.z)) h.home=true; }
   if(!huts.length) ensureSpawnHut();
   for(let i=STORES.length-1;i>0;i--){ const st=STORES[i]; if(st.g) scene.remove(st.g); const oi=obstacles.findIndex(o=>Math.abs(o.x-st.x)<0.01&&Math.abs(o.z-st.z)<0.01&&o.r===0.75); if(oi>=0) obstacles.splice(oi,1); STORES.splice(i,1); }
   for(const ss of (d.stores||[])){ if(Math.hypot(ss.x-STORE.x,ss.z-STORE.z)>0.6) addStore(ss.x,ss.z); }

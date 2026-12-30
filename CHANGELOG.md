@@ -4,6 +4,14 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-29
 
+### Bug fixes: save safety, band tags, New World reset, wanderers, wolf text, food count
+- **Enter/Space at the title screen now Continue** an existing save instead of calling `begin()` and deleting it; they take the same path as `E` and the Continue / Enter the valley buttons.
+- **Band name tags stay on screen.** `clearOtherTribes()` was stripping every band member's `.tag` element at start, load and New World (its members are `tribes[0].members`); that loop is gone.
+- **New World really resets the valley**: player-built fires, huts, stores and farm patches are removed from the scene with their collision obstacles, wanderers are cleared (models + tags), and `nextWanderAt`, `sitting`, the relief timers and `glowT` reset. Home camp structures are marked `home` (saved, and re-identified by position on old saves) so the three home huts and six home plots always stay.
+- **Inviting a wanderer removes their old model** from the scene, so no frozen duplicate is left standing where they were.
+- **Wolf attacks say wolf**: "🐺 A wolf bites you!" and "was bitten by a wolf" instead of the boar lines; `hurtMember` takes the attacker as an optional cause.
+- **Camp-store food goals count fruit once**: `FOOD_KEYS` had 32 fruit keys listed twice, doubling every fruit toward "Put 10 food in the camp store" and "Thrive".
+
 ### A movement circle for devices without a keyboard
 - **A round touch joystick** now appears at the bottom-left on any touch device (`any-pointer: coarse`, `maxTouchPoints`, or `?touch=1` in the address): a bevelled ring with arrow marks, a golden knob and a **Move** label. Drag the knob to walk — the offset is analog (a nudge is slow, half-way is a walk), push it to the rim to **run** (the `Shift` sprint), let go to stop. It walks relative to the camera and never turns it.
 - **Two thumbs**: the drag-look handler now tracks `pointerId`, so you can hold the circle with one finger and drag anywhere on the world with the other to turn the camera. Releasing the circle no longer ends a camera drag or counts as a tap-strike.
