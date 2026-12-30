@@ -5,6 +5,15 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### Rough gut, nausea, toadstools and clean cooking
+- **Rough gut** (germs ≥ `GERM.gut` = 48, below the fever): `germGutOn` entry flash/chronicle, `germHeaveT` 5–10 s on entry then 18–34 s; each heave sets `nauseaT` 7–12 s and flashes "A wave of nausea…". Alert `ROUGH GUT N% — nausea comes in waves` and (while `nauseaT>0`) `NAUSEA — your gut heaves; the screen sways until it passes`; the GERMS alert now only shows between 35 and 48%. Inventory Ailments adds `rough gut` / `nausea (Ns)`.
+- **Nausea screen sway** in `updateCamera()`: after `lookAt`, while `nauseaT>0`, camera position jitters on three sine frequencies scaled by `camDist*0.035*k` and the camera rolls ±0.16 rad (≈9°) + pitches ±0.05 rad — the "after you spin" vertigo; measured roll range 0.317 rad against a 0.0000 baseline, camera x range 0.78 m, back to zero when it ends. `vig` vignette also on while nauseous, `#vr-germs` crit while nauseous.
+- **Toadstools**: `eat()` `pack.toadstool` branch — 80% chance (`badGut`) of `addGerms(26)` + `nauseaT` 14–22 s on top of the 50% food-poisoning roll; both flashes mention the rough gut.
+- **Cooking/drying cleans**: `cooked` branch in `eat()` gives `addGerms(-6)` ("cooked through, clean and safe"), `dried` and `driedFish` give `addGerms(-8)`; `cookAtFire()` flash now says the heat kills the germs. (Tested: 30 → 24 / 22 / 22.)
+- Persistence: `ail.nausea` saved/restored; `respawn()` clears `nauseaT`/`germGutOn`; `resetAilments()` clears both + `germHeaveT`; state/systems expose `nausea`; hook `setNausea(s)`.
+- Verified headless: toadstool 400-trial stats 79% germs / 79% nausea / 51% poison; rough gut triggers on 58 → flash at 15 ticks (7.5 s), nauseaT 12, both alerts present; save→newWorld→load nausea 17; die→respawn 0; camera roll 9.2° max; errs [].
+- notes.html: Skills paragraph (how to read the Hunting level under I) + Germs bullet extended (rough gut, nausea, toadstools, clean cooking).
+
 ### Germs: wet stools and a fever that cannot be cured
 - New vital **`V.germs`** (0–100), HUD row `#vr-germs` / `#b-germs` (violet bar under Bowel; `.low` from 35%, `.crit` during the fever), `GERM={wet:35,fever:60}`, `addGerms(n)`, `germFever` (seconds), `germWetOn`, `germDozeT`.
 - **Sources**: `eat()` — raw meat +22, raw fish +14, and +9 for any food eaten while `pantsSoil>0||pantsWet>0` (dirty hands); spoiled food +30; `drinkRiver()` +4; waterskin sip (`drink()`) +2; `accident('bowel')` +10. **Recovery** in `updateVitals`: −100/520 per s when `V.hunger>45 && V.thirst>35 && V.rest>25`, else −100/1400 per s.
