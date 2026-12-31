@@ -5,6 +5,11 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### Boot guard + more share links
+- If the page cannot start (WebGL missing/blocked, a script failed to load) the title screen now shows why and greys out Begin instead of being silently dead (`window.__bootErr`, a capture-phase `error` listener, `#bootmsg` banner; skipped once the overlay is hidden so late errors never cover a running game).
+- Title screen share line now lists both short links: `is.gd/ancientlife` and `tinyurl.com/ancientlifegame`.
+- Verified: guard shows the WebGL banner and disables Begin on a simulated context error; game still boots cleanly with WebGL (errs []).
+
 ### Pee and poop removed
 - Deleted the whole bladder/bowel feature: `V.bladder`/`V.bowel` (fills, alerts, HUD bars), hold timers + `accident()`, `pee()`/`poop()` and their `KeyV`/`KeyB` handlers and `#btnPee`/`#btnPoop` buttons, `pantsFx`/`updatePantsFx`, `pantsWet`/`pantsSoil`/`pantsMold`/`peeMold` (+ their mold drops), `spawnReliefMark`/`reliefMarks`/`updateReliefMarks`/`nearPoop`, the SFX, the band's `bladder`/`bowel` needs, `memberAccident`, the relief errand (`m.relief`) and `holdU`/`holdS`.
 - HUD: `#vr-bladder` and `#vr-bowel` rows + CSS gone; hint line, touch button row, guide key row (`X` alone), guide meter list and the "dirty pants" germ tip updated; `__ancient.pee`/`poop`/`marks` hooks removed, `setVitals(hp,hunger,thirst,warmth)`.

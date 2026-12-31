@@ -407,11 +407,34 @@ body.touch #storybar{bottom:250px}
     <div class="titlefoot">
       <a id="notesLink" class="btn notelink" href="notes.html">Notes &amp; controls →</a>
       <span class="muted">The notes live on their own page.</span>
-      <span class="muted">Play online or share: <a href="https://tinyurl.com/ancientlifegame" target="_blank" rel="noopener" style="color:#e8b36a;text-decoration:underline">tinyurl.com/ancientlifegame</a></span>
+      <span class="muted">Play online or share: <a href="https://is.gd/ancientlife" target="_blank" rel="noopener" style="color:#e8b36a;text-decoration:underline">is.gd/ancientlife</a> · <a href="https://tinyurl.com/ancientlifegame" target="_blank" rel="noopener" style="color:#e8b36a;text-decoration:underline">tinyurl.com/ancientlifegame</a></span>
     </div>
     <div class="foot">When you respawn, you always wake in <b>China</b> — with your band around you.</div>
   </div>
 </div>
+
+<script>
+/* boot guard: if the game cannot start (no WebGL, a script failed to load) say so on the title screen instead of leaving a dead Begin button */
+(function(){
+  window.__bootErr=function(msg){
+    try{
+      var ov=document.getElementById('overlay');
+      if(ov&&getComputedStyle(ov).display==='none') return;   /* already playing: a late error is not a boot failure */
+      var el=document.getElementById('bootmsg');
+      if(!el){ el=document.createElement('div'); el.id='bootmsg';
+        el.style.cssText='position:fixed;left:50%;bottom:6%;transform:translateX(-50%);max-width:min(560px,88vw);background:#2a1a12;border:1px solid #b98a4a;color:#f3e6c8;padding:12px 18px;border-radius:10px;font:14px/1.5 system-ui,Segoe UI,sans-serif;text-align:center;z-index:99999;box-shadow:0 8px 30px #000a';
+        (ov||document.body).appendChild(el); }
+      el.innerHTML=msg;
+      var b=document.getElementById('beginBtn'); if(b){ b.disabled=true; b.style.opacity='.4'; }
+    }catch(e){}
+  };
+  window.addEventListener('error',function(e){
+    var m=(e&&(e.message||''))||'';
+    if(/webgl|context/i.test(m)) window.__bootErr('This device could not start the 3D view — WebGL is unavailable or blocked.<br>Open the link in Chrome or Firefox on a computer (with hardware acceleration on), or on a device that supports WebGL.');
+    else if(m) window.__bootErr('The game could not start: '+m.replace(/[<>&]/g,'').slice(0,140));
+  },true);
+})();
+</script>
 
 <script>
 'use strict';

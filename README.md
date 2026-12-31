@@ -60,6 +60,12 @@ A new **Germs** meter sits under Greens in the HUD. Raw meat (+22), raw fish (+1
 - **Goals**: new goal at index 4 ("Tame a wild animal — stand close and offer it berries (E)"); `loadGame` shifts an 8-entry `d.goals` by one for saves from before the goal existed.
 - Hooks: `__ancient.pets()`, `__ancient.offer()` (offers a berry to the nearest wild animal within 3.4 m), `__ancient.slaughterPet()` (nearest tame adult within 3.4 m, no confirmation).
 
+## Share links and the boot guard
+
+- Links: **https://is.gd/ancientlife** (primary) and https://tinyurl.com/ancientlifegame (mirror) both redirect to https://brandonzjg-ctrl.github.io/ancient-life-sandbox/. The title screen shows both.
+- A small `<script>` right before the game script (`window.__bootErr`) catches boot errors in the capture phase: no WebGL → "This device could not start the 3D view — WebGL is unavailable or blocked…" and Begin is disabled; any other boot error shows "The game could not start: …". `#bootmsg` is a fixed banner at the bottom of the overlay. The guard ignores errors once the overlay is hidden (a running game is never covered).
+- If your own browser will not open the link: try the mirror short link or the direct Pages URL; the page itself is one 512 KB HTML plus `three.min.js`.
+
 ## Pee and poop removed
 
 The bladder and bowel mechanics are gone entirely — no Bladder or Bowel meters, no V/B keys, no Pee/Poop buttons, no accidents, no wet patches, no poop piles, no pants mold, no band "needs a moment" errands and no urine puddles.
