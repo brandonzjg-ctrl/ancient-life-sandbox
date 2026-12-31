@@ -5,6 +5,14 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### Seasonal weather
+- New skies: **snow**, **blizzard**, **windy**, **heat**, **blossom** (with icons/names in `WX_ICON`/`WX_NAME`, saved/loaded fine).
+- `rollWeather` now rolls by season (Spring rain + blossom wind, Summer heat + storms, Autumn windy, Winter snow + blizzard), and a season change re-rolls the sky silently before the season flash.
+- Falling particles: snow flakes, pink petals, autumn leaves (`makeFlakeSys`/`stepFlakes`, 760/460/420 points drifting on the wind); snow greys and whitens the light and pulls the fog in to ~104 m, blizzard to 30 m; heat adds a warm golden light and haze.
+- Effects: snow/blizzard multiply night cold loss (×1.25/×1.7) and cool you by day (−0.35/−0.8 of the day warming rate) for you and the band; heat: thirst ×1.45 and spoil ×1.3; windy: fire burns ×1.3; new events blizzard/heat/windy.
+- Notes page gets a "Seasonal weather" card; README documents it.
+- Verified headless: season roll distribution over 600 rolls each; sky/particle states per weather; warmth 10.1→12.6→17.2 (clear/snow/blizzard), thirst 6.29→9.12 (heat), fire 28.9→37.5 (windy), season turn → winter sky; screenshots in scratch `wx/`; errs [].
+
 ### Online multiplayer + Ai the healer (band of seven) and a smarter band
 - **Relay** `~/.local/share/ancient-mp/relay.py` (+ `~/.local/bin/ancient-mp`): serves the game over HTTP on 8765, relays WebSocket rooms on 8766, and proxies `/llm/v1/*` to the AI gateway with CORS.
 - **Play online** (title button + `#mp` modal: server / room / name; `#mpHud` roster + chat log; `#chatbar` on Enter; Esc closes). Peers render as blue-named avatars (`netPeers`, `.tag.mp`), their chat floats above their head (`.say`), room clock follows the lowest-id player. URL `?mp=host:port&room=&name=` auto-joins. Hooks `net()`, `mpJoin()`, `mpLeave()`, `chat()`.
