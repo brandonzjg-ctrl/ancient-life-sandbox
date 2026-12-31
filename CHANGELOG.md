@@ -2,6 +2,13 @@
 
 A record of what changed in the game (`index.html`). Newest first.
 
+## 2026-12-30
+
+### No guide card — the basics live on the notes page
+- The first-morning **THE BASICS** modal (`#guide`) is gone: entering the valley, loading a save or New World goes straight into the game. Its CSS (`.card.guidecard`, `.gkeys`, `.gtips`), `openGuide()` / `closeGuide()` / `guideSeen()`, the `ancient-guide-seen` key, `guideOpen` (out of `uiBlocking()` and the keydown paths) and the pause menu's **How to play · the basics** button were removed.
+- The basics live on the notes page (`notes.html`, linked from the title card as **Notes & controls →** and from the pause menu): keys, the left column, food/water/germs, fire, band and respawn.
+- Verified headless: fresh `begin()` → started, `uiBlocking()` false, no `#guide` element, `__ancient.guide` undefined; save → reload → `loadGame()` no card; pause card shows only Resume / Notes link; 0 errors; standalone rebuilt (`ancient-life-sandbox.html`, `~/ancient-sandbox.html`, Desktop copies).
+
 
 ## 2026-12-30
 

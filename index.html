@@ -95,18 +95,6 @@ body.touch #storybar{bottom:250px}
 .modal.hidden{display:none}
 .card{background:linear-gradient(180deg,rgba(32,24,15,.97),rgba(20,15,10,.97));border:1px solid rgba(232,179,106,.35);border-radius:18px;padding:24px 28px;max-width:760px;width:100%;max-height:94vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.6)}
 .card.small{max-width:480px}
-.card.guidecard{max-width:600px;padding:16px 22px 12px}
-.guidecard h2{font-size:22px;margin:0 0 4px}
-.guidecard .lead{font-size:13px;line-height:1.5;margin:0 0 8px}
-.gkeys{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:baseline;margin:6px 0 8px;font-size:12px;line-height:1.35;color:#d5c6ad}
-.gkeys>span:nth-child(odd){white-space:nowrap;text-align:right}
-.gkeys b{color:#f2c47e}
-.gkeys kbd,kbd.k{display:inline-grid;place-items:center;min-width:19px;height:18px;padding:0 5px;border-radius:5px;background:#e8b36a;color:#2a1c0c;font-weight:700;font-size:10px;font-family:inherit;margin:0 1px}
-.gtips{margin:0 0 10px;padding-left:16px;font-size:12px;line-height:1.5;color:#d5c6ad}
-.gtips li{margin:3px 0}
-.gtips b{color:#f1e1c3}
-.guidecard .bigbtn{padding:10px 22px;font-size:14px}
-.guidecard .foot{text-align:center;margin:6px 0 2px}
 .eyebrow{font-size:10.5px;letter-spacing:.26em;color:#c69b5c;text-transform:uppercase;margin-bottom:6px}
 .card h1{font-family:Georgia,"Times New Roman",serif;font-size:44px;letter-spacing:.14em;margin:0 0 10px;color:#f4cf92;font-weight:700}
 .card h2{font-family:Georgia,"Times New Roman",serif;font-size:26px;margin:0 0 8px;color:#f4cf92}
@@ -389,7 +377,6 @@ body.touch #storybar{bottom:250px}
     <p class="lead">Time is frozen — your band, the fire, the animals, the weather and your own vitals all wait for you.</p>
     <button id="resumeBtn" class="bigbtn">Resume (P)</button>
     <p class="foot">Press <b>P</b> or <b>Esc</b> to resume. Your progress is saved when you pause.</p>
-    <p class="foot"><button id="guidePauseBtn" class="btn">How to play · the basics</button></p>
     <p class="foot"><a class="btn notelink" href="notes.html">Notes &amp; controls →</a></p>
   </div>
 </div>
@@ -423,33 +410,6 @@ body.touch #storybar{bottom:250px}
     <div id="aiLog"></div>
     <div class="aibar"><input id="aiInput" type="text" maxlength="240" placeholder="Ask Ai anything… " spellcheck="false" autocomplete="off"><button id="aiSend" class="bigbtn">Say</button></div>
     <p class="foot" id="aiNote">Ai thinks with the local AI gateway when it can reach it, and with a healer's own wits when it cannot.</p>
-  </div>
-</div>
-
-<div id="guide" class="modal hidden">
-  <div class="card guidecard">
-    <div class="eyebrow">Your first morning</div>
-    <h2 style="letter-spacing:.1em">THE BASICS</h2>
-    <p class="lead">You wake by the fire in the <b>Yellow River valley, China</b>, 8,000 years ago, with your band of seven around you. Keep yourself fed, watered, warm and rested — the valley gives everything if you go out and take it.</p>
-    <div class="gkeys">
-      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>walk · hold <b>Shift</b> to run · drag the mouse to look around</span>
-      <span><kbd>E</kbd></span><span>interact — pick things up, drink at the river, talk to your band, cook at the fire, sleep in a hut, put goods in the camp store</span>
-      <span><kbd>F</kbd></span><span>strike — chop a tree with an axe, hunt with a spear, fish at the water</span>
-      <span><kbd>C</kbd> <kbd>I</kbd></span><span>craft · your pack, the camp store and your skills</span>
-      <span><kbd>R</kbd> <kbd>T</kbd></span><span>eat from your pack · sip from the waterskin</span>
-      <span><kbd>X</kbd></span><span>sit and rest by the fire</span>
-      <span><kbd>Y</kbd> <kbd>G</kbd> <kbd>P</kbd></span><span>choose the crop for a plot · field guide · pause</span>
-    </div>
-    <ul class="gtips">
-      <li><b>Watch the left column.</b> Health, food, water, warmth, rest, greens and germs — when a bar turns red, deal with it before it makes you ill.</li>
-      <li><b>Drink at the river with E</b>, and eat berries, fruit and cooked food with R. <b>Twenty kinds of germs</b>, each with its own source: raw meat and fish, bad water, coughs, wounds, mosquitoes, raw blood, mushrooms, smoke, flies, ticks, leeches, chaff, fruit, crowding. Cooking, drying, herbs, salves and a fire keep them down.</li>
-      <li><b>Keep the fire burning</b> — add wood with E, cook on it, sit by it with X to rest and warm up, and sleep in a hut at night.</li>
-      <li><b>Your band of seven</b> gathers, hunts and keeps the fire. Talk to them with E — Ai the healer answers — give gifts, and stock the camp store so the whole camp shares it.</li>
-      <li><b>Other fires are other tribes.</b> At any burning campfire that is not your own, E founds a tribe of two or three settlers. Walk to their fire or their basket and E trades goods — and knowledge: their lore of crafts, mushrooms and old tales for goods, and yours for theirs.</li>
-      <li><b>When you die you wake again in China</b>, with your band around you — every life starts the same way.</li>
-    </ul>
-    <button id="guideCloseBtn" class="bigbtn" style="width:100%">Take your first steps &nbsp;(Enter)</button>
-    <p class="foot">Read this again from the pause menu (P) or the notes page.</p>
   </div>
 </div>
 
@@ -1282,7 +1242,7 @@ const invEl=$('inv'), invListEl=$('invlist');
 const fungiEl=$('fungi'), fungiListEl=$('fungilist');
 const craftSubEl=$('craftSub');
 const alertEl=$('alert'), vigEl=$('vig'), pauseEl=$('pause'), resumeBtn=$('resumeBtn'), goalLineEl=$('goalline'), goalProgEl=$('goalprog'), goalBarFill=$('goalbarfill');
-const overlayEl=$('overlay'), beginBtn=$('beginBtn'), respawnBtn=$('respawnBtn'), guideEl=$('guide');
+const overlayEl=$('overlay'), beginBtn=$('beginBtn'), respawnBtn=$('respawnBtn');
 const mapcv=$('mapcv'), mctx=mapcv.getContext('2d');
 
 /* ---------- terrain ---------- */
@@ -5259,19 +5219,7 @@ if(IS_TOUCH||/[?&]touch=1/.test(location.search)) setTouchMode(true);
   function end(e){ if(pid===null||(e&&e.pointerId!==undefined&&e.pointerId!==pid)) return; pid=null; resetJoy(); }
   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); el.addEventListener('lostpointercapture',end);
 })();
-let guideOpen=false;
-function guideSeen(){ try{ return localStorage.getItem(GUIDE_KEY)==='1'; }catch(e){ return true; } }
-function markGuideSeen(){ try{ localStorage.setItem(GUIDE_KEY,'1'); }catch(e){} }
-function openGuide(){
-  if(!started||dead) return;
-  if(paused) togglePause(false);
-  guideOpen=true; guideEl.classList.remove('hidden');
-}
-function closeGuide(){
-  if(!guideOpen) return;
-  guideOpen=false; guideEl.classList.add('hidden'); markGuideSeen();
-}
-function uiBlocking(){ return craftOpen||storeOpen||invOpen||fungiOpen||guideOpen||tradeOpen||dead||mpPanelOpen||aiChatOpen; }
+function uiBlocking(){ return craftOpen||storeOpen||invOpen||fungiOpen||tradeOpen||dead||mpPanelOpen||aiChatOpen; }
 function pushOut(x,z,r){
   for(const o of obstacles){
     if(o.tree&&!o.tree.alive) continue;
@@ -6356,7 +6304,6 @@ addEventListener('keydown',e=>{
   if(AC&&AC.state==='suspended'&&!paused) AC.resume();
   if(e.repeat) return;
   if(!started){ if(e.code==='Enter'||e.code==='Space'||e.code==='KeyE'||e.key==='e'||e.key==='E'){ try{ if(continueInfo()) loadGame(); else begin(); }catch(err){} } return; }
-  if(guideOpen){ if(e.code==='Escape'||e.code==='Enter'||e.code==='Space'||e.code==='KeyE'||e.code==='NumpadEnter') closeGuide(); return; }
   if(tradeOpen){ if(e.code==='Escape'||e.code==='KeyE'||e.code==='KeyT') closeTrade(); return; }
   if(e.code==='KeyP'){ togglePause(); return; }
   if(paused){ if(e.code==='Escape'||e.code==='Enter'||e.code==='Space') togglePause(false); return; }
@@ -6410,7 +6357,7 @@ $('newWorldBtn').addEventListener('click',()=>{ try{ localStorage.removeItem(SAV
 $('continueBtn').addEventListener('click',()=>{ loadGame(); });
 $('deathNewWorldBtn').addEventListener('click',()=>{ newWorld(); if(!started) begin(); });
 $('btnPause').addEventListener('click',()=>togglePause());
-resumeBtn.addEventListener('click',()=>togglePause(false)); $('guideCloseBtn').addEventListener('click',()=>closeGuide()); $('guidePauseBtn').addEventListener('click',()=>openGuide()); $('trade').addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; tradeAdjust(b.dataset.a,b.dataset.k); }); $('tradeClose').addEventListener('click',()=>closeTrade()); $('tradeDealBtn').addEventListener('click',()=>tradeDeal()); $('tradeClearBtn').addEventListener('click',()=>{ tradeGive={}; tradeTake={}; renderTrade(); });
+resumeBtn.addEventListener('click',()=>togglePause(false)); $('trade').addEventListener('click',e=>{ const b=e.target.closest('button[data-a]'); if(!b) return; tradeAdjust(b.dataset.a,b.dataset.k); }); $('tradeClose').addEventListener('click',()=>closeTrade()); $('tradeDealBtn').addEventListener('click',()=>tradeDeal()); $('tradeClearBtn').addEventListener('click',()=>{ tradeGive={}; tradeTake={}; renderTrade(); });
 $('btnStrike').addEventListener('click',()=>strike());
 $('btnEat').addEventListener('click',()=>eat());
 $('btnDrink').addEventListener('click',()=>drink());
@@ -6444,7 +6391,7 @@ addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.upd
 
 /* ---------- start / frame loop ---------- */
 /* ---------- save / load ---------- */
-const SAVE_KEY='***'; const GUIDE_KEY='ancient-guide-seen'; let saveTimer=5;
+const SAVE_KEY='***'; let saveTimer=5;
 function saveGame(){
   if(!started||dead) return;
   try{
@@ -6551,7 +6498,6 @@ function loadGame(){
   if(tradeOpen) closeTrade();
   flash('🌿 Welcome back — Day '+day+' in the Yellow River valley.',4200);
   chronicle('You continue your life in China — Day '+day+'.');
-  if(!guideSeen()) openGuide();
   return true;
 }
 function continueInfo(){ try{ const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); return d&&d.v===1?{day:d.day}:null; }catch(e){ return null; } }
@@ -6574,7 +6520,6 @@ function begin(){
   chronicle('Your band of seven shares the camp. Gather, hunt, keep the fire.');
   flash('🌅 Day 1 — you wake in China with your band around you.',4200);
   updateHUD(); updatePack();
-  if(!guideSeen()) openGuide();
 }
 let lastT=performance.now();
 function updateWorld(dt){
@@ -7248,7 +7193,7 @@ function netChatOpen(){
 function netChatClose(){ $('chatbar').classList.add('hidden'); try{ $('chatInput').blur(); }catch(e){} }
 function netKeyTyping(e){ const t=e.target; return !!(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT')); }
 function mpKeyGuard(e){
-  if(e.code==='Enter'&&started&&!dead&&!paused&&!guideOpen&&!tradeOpen){
+  if(e.code==='Enter'&&started&&!dead&&!paused&&!tradeOpen){
     if(aiChatOpen||mpPanelOpen) return false;
     if(NET.status==='online'){ netChatOpen(); } else { mpOpen(); }
     return true;
@@ -7444,9 +7389,6 @@ window.__ancient={
   paused:()=>paused,
   goals:()=>({active:activeGoal(), done:goalsDone.slice(), list:GOALS.map(g=>g.t), progress:activeGoal()>=0?GOALS[activeGoal()].lbl():'all done'}),
   togglePause:(v)=>togglePause(v),
-  guide:()=>{ openGuide(); return guideOpen; },
-  closeGuide:()=>{ closeGuide(); return guideOpen; },
-  guideSeen:()=>guideSeen(),
   trade:(i)=>{ openTrade(tribes[i===undefined?1:i]); return tradeOpen; },
   closeTrade:()=>{ closeTrade(); return tradeOpen; },
   tradeSums:()=>tradeSums(),
