@@ -290,3 +290,12 @@ right after `<meta charset>` so its capture-phase key blocker is registered befo
 the game hears nothing while the gate is up. The gate was verified in the CDP harness (keys
 blocked while gated, pass → game starts, reload stays entered) and the top-level verify.py seeds a
 card (`enter()`) before its checks.
+
+## Giving to Ai
+
+Ai the healer had only "Talk to Ai · Healer" on E, so there was no way to hand her anything. Her chat
+window now has a `🎁 Give` button (`#aiGive` in `.aibar`): it closes the chat and calls `openGift(ai)`
+— the normal gift picker (Food/Materials groups, millet included) → `giveGift(ai, k)`. `giveGift`
+gained a Healer thank-you line and `Healer:'herb'` in the back-gift map (guarded so an unknown role
+never writes a bogus `pack[undefined]` key); the gift dialog's "Just talk" button still returns to
+her chat.

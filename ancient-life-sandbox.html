@@ -619,7 +619,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       <button id="aiClose" class="btn">Close (Esc)</button>
     </div>
     <div id="aiLog"></div>
-    <div class="aibar"><input id="aiInput" type="text" maxlength="240" placeholder="Ask Ai anything… " spellcheck="false" autocomplete="off"><button id="aiSend" class="bigbtn">Say</button></div>
+    <div class="aibar"><input id="aiInput" type="text" maxlength="240" placeholder="Ask Ai anything… " spellcheck="false" autocomplete="off"><button id="aiSend" class="bigbtn">Say</button><button id="aiGive" class="btn" title="Give Ai something from your pack">🎁 Give</button></div>
     <p class="foot" id="aiNote">Ai thinks with the local AI gateway when it can reach it, and with a healer's own wits when it cannot.</p>
   </div>
 </div>
@@ -4791,14 +4791,16 @@ function giveGift(m,k){
   if(!k) k=bestGift();
   if(!k||!(pack[k]>0)){ flash('You have nothing to give.'); return; }
   pack[k]--; m.bond=(m.bond||0)+1; updatePack(); SFX.gift();
-  const thanks={Gatherer:'Thank you — the camp store owes you one.',Hunter:'Good food. The band eats well tonight.',Firekeeper:'Warm hands, full belly. Well given.',Child:'For me?! Thank you!'};
+  const thanks={Gatherer:'Thank you — the camp store owes you one.',Hunter:'Good food. The band eats well tonight.',Firekeeper:'Warm hands, full belly. Well given.',Child:'For me?! Thank you!',Healer:'For the sick and the tired — a healer never turns down a gift. Thank you.'};
   flash('🎁 You give '+m.name+' '+ITEM_ICON[k]+' '+ITEM_NAME[k]+' — '+(thanks[m.role]||'Thanks.'));
   if(worldT>m.giftT&&Math.random()<0.5){
     m.giftT=worldT+40;
-    const back={Gatherer:'fiber',Hunter:'hide',Firekeeper:'wood',Child:'berries'}[m.role];
-    pack[back]=(pack[back]||0)+1; updatePack();
-    flash('🎁 '+m.name+' gives you '+ITEM_ICON[back]+' '+ITEM_NAME[back]+' back.',3600);
-    chronicle(m.name+' thanked you with '+ITEM_NAME[back]+'.');
+    const back={Gatherer:'fiber',Hunter:'hide',Firekeeper:'wood',Child:'berries',Healer:'herb'}[m.role];
+    if(back){
+      pack[back]=(pack[back]||0)+1; updatePack();
+      flash('🎁 '+m.name+' gives you '+ITEM_ICON[back]+' '+ITEM_NAME[back]+' back.',3600);
+      chronicle(m.name+' thanked you with '+ITEM_NAME[back]+'.');
+    }
   } else chronicle('You gifted '+m.name+' '+ITEM_NAME[k]+'.');
 }
 /* ---------- choose what you give: a gift picker for your band and for travellers you invite ---------- */
@@ -7694,6 +7696,7 @@ $('chatInput').addEventListener('keydown',function(e){
 $('chatSend').addEventListener('click',function(){ const v=$('chatInput').value; $('chatInput').value=''; netSendChat(v); netChatClose(); });
 $('aiSend').addEventListener('click',aiSubmit);
 $('aiClose').addEventListener('click',aiClose);
+$('aiGive').addEventListener('click',()=>{ const m=aiChatTarget||band.find(b=>b.role==='Healer'); if(!m) return; aiClose(); openGift(m); });
 $('aiInput').addEventListener('keydown',function(e){ if(e.code==='Enter'){ e.preventDefault(); aiSubmit(); } else if(e.code==='Escape'){ e.preventDefault(); aiClose(); } });
 (function(){
   const q=new URLSearchParams(location.search);
