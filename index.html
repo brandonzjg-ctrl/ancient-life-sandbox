@@ -3718,13 +3718,21 @@ function tellStory(){
     $('storyTitle').textContent=tale.t;
     $('storyTxt').textContent=tale.s;
     $('storybar').classList.remove('off');
-  } else $('storybar').classList.add('off');
+    speakStory(who, tale);
+  } else { $('storybar').classList.add('off'); stopStoryVoice(); }
   if(hear) talesHeard[i0]=true;
   chronicle('📖 '+who.name+' told the tale of '+tale.t+' by the fire.');
   return {who:who.name,title:tale.t,heard:hear};
 }
 function updateStories(dt){
-  if(storyT>0){ storyT-=dt; if(storyT<=0||Math.hypot(P.x-HOME_FIRE.x,P.z-HOME_FIRE.z)>13) $('storybar').classList.add('off'); }
+  if(storyT>0){
+    storyT-=dt;
+    if(storyT<=0&&_storySpeaking) storyT=0.35;   /* keep the card up while the voice is still reading */
+    if(storyT<=0||Math.hypot(P.x-HOME_FIRE.x,P.z-HOME_FIRE.z)>13){
+      const sb=$('storybar');
+      if(sb&&!sb.classList.contains('off')){ sb.classList.add('off'); stopStoryVoice(); }
+    }
+  }
   if(dead||!isNight()) return;
   if(storyT>0||worldT<storyNext) return;
   if(!storySitters().length){ storyNext=worldT+8; return; }
@@ -4279,10 +4287,14 @@ function togglePause(force){
   if(paused){
     saveGame();
     if(AC&&AC.state==='running'){ try{ AC.suspend(); }catch(e){} }
+    /* speechSynthesis.pause() is a no-op in Chrome on Linux — stop the voice and
+       read the same tale again from the top when the game resumes */
+    try{ if(_storySpeaking){ _storyPaused=true; _storySpeaking=false; speechSynthesis.cancel(); } }catch(e){}
     pauseEl.classList.remove('hidden');
   } else {
     pauseEl.classList.add('hidden');
     lastT=performance.now(); lastFrameStamp=performance.now();
+    try{ if(_storyPaused&&!_storySpeaking&&!audioMuted&&storyT>0&&_storyLine){ _storyPaused=false; speakLine(_storyLine); } }catch(e){}
   }
 }
 function setBar(id,v,rowId,lo,crit){ const el=$(id); el.style.width=clamp(v,0,100).toFixed(1)+'%'; const row=$(rowId); if(row){ row.classList.toggle('low',v<lo); row.classList.toggle('crit',crit!=null&&v<crit); } }
@@ -5221,7 +5233,7 @@ function updateAmbient(dt){
   if(nightF<0.35&&_ambT.chirp<=0){ _ambT.chirp=4+Math.random()*8; const f=2200+Math.random()*900; tone(f,0.12,'sine',0.03,f*1.35); tone(f*1.2,0.1,'sine',0.025,f*0.85,0.14); }
   if(nightF>0.45&&_ambT.cricket<=0){ _ambT.cricket=1.5+Math.random()*3; for(let k=0;k<3;k++) tone(4200,0.04,'sine',0.018,0,k*0.09); }
   if(nightF>0.6&&_ambT.howl<=0){ _ambT.howl=25+Math.random()*30; SFX.howl(); }
-  if(storyT>0){
+  if(storyT>0&&!_storySpeaking){
     const sd=Math.hypot(P.x-HOME_FIRE.x,P.z-HOME_FIRE.z);
     if(sd<11){ _ambT.voice-=dt; if(_ambT.voice<=0){ _ambT.voice=0.11+Math.random()*0.17; noiseBurst(0.07+Math.random()*0.05,'bandpass',420+Math.random()*420,Math.max(0.006,0.03*(1-sd/11))); } }
   }
@@ -5235,7 +5247,50 @@ function toggleMute(){
   if(masterG) masterG.gain.value=audioMuted?0:0.55;
   const b=$('btnMute'); if(b) b.textContent=audioMuted?'Muted':'Sound';
   flash(audioMuted?'🔇 Sound off (M)':'🔊 Sound on (M)');
+  if(audioMuted) stopStoryVoice();
 }
+
+/* ---------- story voice: read the night tales aloud while Sound is on ----------
+   Uses the browser's speechSynthesis (Chrome on Linux speaks through
+   speech-dispatcher / espeak-ng). When a tale opens by the fire the teller's
+   name, the title and the text are spoken; the card stays up until the voice
+   finishes. Muted with the rest of the sound (M / Sound button), paused with
+   the game, stopped when the player walks away from the fire. */
+let _storySpeaking=false, _storyPaused=false, _storyLine='';
+function pickStoryVoice(){
+  try{
+    const vs=speechSynthesis.getVoices()||[];
+    const en=v=>/^en([-_]|$)/i.test(v.lang||'');
+    return vs.find(v=>en(v)&&v.localService) || vs.find(en) || vs.find(v=>v.localService) || vs[0] || null;
+  }catch(e){ return null; }
+}
+function speakLine(line){
+  if(audioMuted||!line) return false;
+  try{
+    if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined') return false;
+    speechSynthesis.cancel();
+    if(speechSynthesis.paused) speechSynthesis.resume();
+    const u=new SpeechSynthesisUtterance(line);
+    u.lang='en-US'; u.rate=0.98; u.pitch=1; u.volume=1;
+    const v=pickStoryVoice(); if(v) u.voice=v;
+    u.onend=function(){ _storySpeaking=false; };
+    u.onerror=function(){ _storySpeaking=false; };
+    _storySpeaking=true;
+    speechSynthesis.speak(u);
+    return true;
+  }catch(e){ return false; }
+}
+function speakStory(who, tale){
+  if(audioMuted||!tale) return false;
+  _storyLine=(who?who.name+' tells an old tale. ':'')+tale.t+'. '+tale.s;
+  _storyPaused=false;
+  return speakLine(_storyLine);
+}
+function stopStoryVoice(){
+  _storySpeaking=false; _storyPaused=false;
+  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+}
+try{ if(window.speechSynthesis) speechSynthesis.getVoices(); }catch(e){}
 
 /* ---------- player ---------- */
 const keys={};
@@ -5361,7 +5416,7 @@ function ensureSpawnHut(){
 function newWorld(){
   worldT=0; gameT=START_T; day=1; prevNight=false; dead=false; deathCause=''; respawns=0;
   goalsDone=[]; paused=false; pauseEl.classList.add('hidden');
-  resetSkills(); resetBlueprints(); talesHeard={}; fungiFound={}; bugsFound={}; clearBugs(); if(fungiOpen) closeFungi(); if(tradeOpen) closeTrade(); storyT=0; storyNext=0; storyLast=-1; $('storybar').classList.add('off'); resetAilments(); freshReset(); wet=0; fishStock=1; eventT=55+Math.random()*40; lastSeason=seasonIdx(1);
+  resetSkills(); resetBlueprints(); talesHeard={}; fungiFound={}; bugsFound={}; clearBugs(); if(fungiOpen) closeFungi(); if(tradeOpen) closeTrade(); storyT=0; storyNext=0; storyLast=-1; $('storybar').classList.add('off'); stopStoryVoice(); resetAilments(); freshReset(); wet=0; fishStock=1; eventT=55+Math.random()*40; lastSeason=seasonIdx(1);
   clearRacks(); clearSnares(); clearComposts(); clearTrays(); poiFound={}; for(const p of POIS) p.found=false;
   clearOtherTribes();
   /* clear everything the player built and every leftover from the old world */
@@ -6583,7 +6638,7 @@ function begin(){
   placeBandAtFire(); regroupT=4;
   band.forEach(m=>{ m.n=newNeeds(); m.wet=0; m.toolAsk=0; m.warming=false; m.resting=false; m.needT=0; });
   ensureSpawnHut();
-  storyT=0; storyNext=0; storyLast=-1; if($('storybar')) $('storybar').classList.add('off');
+  storyT=0; storyNext=0; storyLast=-1; if($('storybar')) $('storybar').classList.add('off'); stopStoryVoice();
   chronicle('You wake among your band in the Yellow River valley, China.');
   chronicle('Your band of seven shares the camp. Gather, hunt, keep the fire.');
   flash('🌅 Day 1 — you wake in China with your band around you.',4200);
@@ -7468,7 +7523,7 @@ window.__ancient={
   tradeDeal:()=>{ tradeDeal(); return tradeOpen; },
   stockTribe:(i)=>{ stockTribe(tribes[i]); return JSON.parse(JSON.stringify(tribes[i].store)); },
   tellStory:()=>tellStory(),
-  story:()=>({t:+storyT.toFixed(1), next:+(storyNext-worldT).toFixed(1), last:storyLast, tales:TALES.length}),
+  story:()=>({t:+storyT.toFixed(1), next:+(storyNext-worldT).toFixed(1), last:storyLast, tales:TALES.length, speaking:_storySpeaking, paused:_storyPaused, hasVoice:!!(window.speechSynthesis), muted:audioMuted}),
   knowledge:()=>({mine:myKnowledge(), heard:Object.keys(talesHeard).map(Number), tribes:tribes.map(t=>({name:t.name,mine:!!t.mine,know:(t.know||[]).slice()}))}),
   knowInfo:(id)=>knowInfo(id),
   systems:()=>({season:seasonName(),seasonIdx:seasonIdx(),wind:+windStr.toFixed(2),wet:+wet.toFixed(1),fishStock:+fishStock.toFixed(2),eventT:+eventT.toFixed(0),ail:{poison:+ailments.poison.toFixed(0),fever:+ailments.fever.toFixed(0),germFever:+germFever.toFixed(0),germs:+V.germs.toFixed(1),gk:gkSave(),gfk:germFeverKind,nausea:+nauseaT.toFixed(0)},skills:JSON.parse(JSON.stringify(skills)),blueprints:Object.keys(blueprints),fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(2)},racks:RACKS.map(r=>({x:+r.x.toFixed(1),z:+r.z.toFixed(1),q:r.queue})),snares:SNARES.length,composts:COMPOSTS.map(c=>({x:+c.x.toFixed(1),z:+c.z.toFixed(1),q:c.queue,r:c.ready})),compost:(pack.compost||0),packRot:+packRot.toFixed(2),fungi:{found:Object.keys(fungiFound),total:fungiTotal()},pois:POIS.map(p=>({id:p.id,type:p.type,found:p.found,x:+p.x.toFixed(1),z:+p.z.toFixed(1)})),burning:burningTrees.length,needs:{rest:+V.rest.toFixed(1),greens:+V.greens.toFixed(1)},tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?tools.skin.water:null,dur:{axe:+tools.dur.axe.toFixed(0),spear:+tools.dur.spear.toFixed(0),torch:+tools.dur.torch.toFixed(0)}}}),

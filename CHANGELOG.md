@@ -2,6 +2,14 @@
 
 A record of what changed in the game (`index.html`). Newest first.
 
+## 2026-12-30
+
+### Stories are read aloud when Sound is on
+- When a band member tells an old tale by the fire, the game now **speaks it**: the teller's name, the tale's title and the whole text are read with the browser's speech synthesis (`speechSynthesis`; Chrome on Linux → speech-dispatcher / espeak-ng), and the story card stays up until the voice has finished (`storyT` is re-armed while the voice runs).
+- Follows the Sound button / **M**: muted, the card still shows and nothing is spoken; muting mid-tale stops the voice at once. **P** / Esc pause stops the voice and resuming reads the same tale again from the top (Chrome on Linux ignores `speechSynthesis.pause()`); walking away from the fire (>13 m) hides the card and stops the voice. The band-passed murmur syllables are skipped while the real voice speaks (they still cover when no voice is available or the sound is off).
+- Hooks: `__ancient.story()` now also returns `speaking, paused, hasVoice, muted`.
+- Verified headless: Sound on → `tellStory()` opens the card and `speechSynthesis.speaking` true; `storyT` forced to 0.4 held at 0.3 while speaking; pause → voice stopped (`paused:true`), resume → speaking again; mute → stopped at once and the next tale shows silently; unmute → the next tale speaks; walking 30 m away → card hidden, silent; errs [].
+
 
 ## 2026-12-30
 

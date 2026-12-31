@@ -35,9 +35,9 @@ At night, when band members sit around the home fire, they now actually tell the
 
 - `updateStories(dt)` (called from `updateWorld`) waits for night (`isNight()`), a sitter by the fire (`storySitters()`), then calls `tellStory()`: a random non-child member sitting within 7.5 m of `HOME_FIRE` speaks; the same tale never twice running; `storyT = 13` s. Next tale: 9–17 s later if you are sitting within 7 m of the fire, otherwise 28–54 s.
 - **The story card** (`#storybar`, fixed bottom-centre above the prompt) shows `WHO · ROLE — tells an old tale`, the title and the text — only if you are within 12 m of the home fire; walk beyond 13 m and it hides. The tale always goes into the chronicle (`📖 … told the tale of … by the fire.`).
-- **Sound**: while `storyT > 0` `updateAmbient` plays soft band-passed noise syllables (420–840 Hz, 0.07–0.12 s every 0.11–0.28 s, volume falling with distance) so the fire sounds like murmured telling; it respects M (mute).
+- **Sound**: with Sound on (`M` / Sound button) `speakStory()` reads `NAME tells an old tale. TITLE. text` through the browser's `speechSynthesis` (Chrome on Linux → speech-dispatcher / espeak-ng); the card is held open while the voice runs (`storyT` is re-armed while `_storySpeaking`), mute stops it at once, pause stops the voice and resuming re-speaks the same tale from the top (Chrome ignores `speechSynthesis.pause()`), walking past 13 m stops it. While the real voice speaks the band-passed noise murmur in `updateAmbient` is skipped; when no voice is available (or muted) the murmur alone carries the telling — syllables 420–840 Hz, 0.07–0.12 s every 0.11–0.28 s, volume falling with distance; it respects M (mute).
 - The prompt at the home fire at night offers *Sit by the fire and listen to the stories* (priority 4.2): it sits you down and schedules a tale within 1.5 s.
-- **Hooks**: `__ancient.tellStory()` (forced tale, returns `{who,title,heard}`), `__ancient.story()` (`{t,next,last,tales}`).
+- **Hooks**: `__ancient.tellStory()` (forced tale, returns `{who,title,heard}`), `__ancient.story()` (`{t,next,last,tales,speaking,paused,hasVoice,muted}`).
 
 ## Without a keyboard (phones & tablets)
 
