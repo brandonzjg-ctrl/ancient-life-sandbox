@@ -5,6 +5,12 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### Vitals take longer to reach dangerous levels
+- Slowed every vital drain (player `updateVitals` and band `tickMemberNeeds` together): food 100/430 → 100/800 s, water 100/340 → 100/620 s, rest 0.115/0.27 → 0.07/0.16 per s (idle/running), greens 100/1500 → 100/2600 s, bladder 100/150 → 100/260 s, bowel 100/240 → 100/420 s, night warmth 1.35 → 0.85 per s (torch/wind/wet/season multipliers unchanged). Band members: moving 0.11 / idle 0.07 rest.
+- Time from a full meter to the danger line now: food 640 s (was 344), water 496 s in spring / 382 s in summer (was 272 / 260), rest 1,314 s (was 800), greens 2,392 s (was 1,380), bladder 260 s (was 150), bowel 420 s (was 240), warmth at night to 25% ≈ 104 s (was ~60).
+- Measured headless with `updateWorld(0.5)` ticks: 640, 409.5 (summer), 1314.5, 2392, 259, 418, and warmth 25% at 104 s; errs [].
+- Docs: notes.html band-rates line now reads 800/620/2,600/260/420 s; README "Vitals pacing" table; CHANGELOG entry.
+
 ### Domestication — tame, breed and use the animals
 - `PET_DEF` (deer/boar→pig/rabbit/fox/wolf→dog: labels, names, slaughter yields) + `PET_PROD` (pig → truffle every 85 s, rabbit → fiber every 70 s, into the camp store). `BEASTS`, `petsAll()`, `wildNear(r)`, `petNear(r)`, `tamedCount(kind)`, `spawnKind`.
 - **Tame**: E prompt over a wild animal within 3 m (shown while carrying berries or after the first offer) "Offer berries to the deer — trust N/3" → `offerBerries(a)`: 1 berry, `trust++`, `calmT=35`, `cool=10`, `atk=0`, no flee/aggro. Three offers → `tameAnimal` → `petSetup`: tame, `home` = Home Fire ±7 m, a name, `prodT`. Tamed boar = pig, wolf = dog. Calmed boars/wolves wander quietly until `calmT` runs out.

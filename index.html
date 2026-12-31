@@ -5177,18 +5177,18 @@ function updateVitals(dt){
   const torchK=tools.torch?(tools.torch>=2?0.4:0.5):1;
   if(tools.torch&&night) wearTool('torch',dt*0.5);   /* a torch burns for about two nights of light */
   if(nearFire) V.warmth=Math.min(100,V.warmth+(sitting?9:7)*dt);
-  else if(night) V.warmth=Math.max(0,V.warmth-1.35*dt*torchK*(1+0.22*windStr)*(wet>40?1.35:1)*fx.cold);
+  else if(night) V.warmth=Math.max(0,V.warmth-0.85*dt*torchK*(1+0.22*windStr)*(wet>40?1.35:1)*fx.cold);
   else V.warmth=Math.min(100,V.warmth+2.4*dt*(wet>40?0.6:1)*(seasonIdx()===3?0.5:1));
-  V.hunger=Math.max(0,V.hunger-dt*(100/430)*fx.hunger*(gk.worm>=GKWO.eat?1.25:1));   /* worms eat first */
-  V.thirst=Math.max(0,V.thirst-dt*(100/340)*fx.thirst);
-  V.bladder=Math.min(100,V.bladder+dt*100/150);
-  V.bowel=Math.min(100,V.bowel+dt*100/240*(gk.belly>=GERM.wet?2.0:1));   /* wet stools: the gut fills twice as fast */
+  V.hunger=Math.max(0,V.hunger-dt*(100/800)*fx.hunger*(gk.worm>=GKWO.eat?1.25:1));   /* worms eat first */
+  V.thirst=Math.max(0,V.thirst-dt*(100/620)*fx.thirst);
+  V.bladder=Math.min(100,V.bladder+dt*100/260);
+  V.bowel=Math.min(100,V.bowel+dt*100/420*(gk.belly>=GERM.wet?2.0:1));   /* wet stools: the gut fills twice as fast */
   /* layered needs: rest (sitting / sleeping) and greens (variety) */
   const movingAny=!!(keys['KeyW']||keys['KeyS']||keys['KeyA']||keys['KeyD']||keys['ArrowUp']||keys['ArrowDown']||keys['ArrowLeft']||keys['ArrowRight']);
   const runningAny=movingAny&&!!(keys['ShiftLeft']||keys['ShiftRight'])&&V.rest>15&&germFever<=0;
   if(sitting) V.rest=Math.min(100,V.rest+(nearFire?2.2:1.1)*dt);
-  else V.rest=Math.max(0,V.rest-dt*(runningAny?0.27:0.115));
-  V.greens=Math.max(0,V.greens-dt*100/1500);
+  else V.rest=Math.max(0,V.rest-dt*(runningAny?0.16:0.07));
+  V.greens=Math.max(0,V.greens-dt*100/2600);
   reliefCd=Math.max(0,reliefCd-dt);
   if(pantsWet>0){
     pantsWet=Math.max(0,pantsWet-dt);
@@ -5606,18 +5606,18 @@ function tickMemberNeeds(m,dt){
   else if(dayF>0.6) m.wet=Math.max(0,(m.wet||0)-dt*4);
   else m.wet=Math.max(0,(m.wet||0)-dt*0.6);
   if(nearFire) n.warmth=Math.min(100,n.warmth+(m.h.sit?9:7)*dt);
-  else if(night) n.warmth=Math.max(0,n.warmth-1.35*dt*(1+0.22*windStr)*(m.wet>40?1.35:1)*fx.cold);
+  else if(night) n.warmth=Math.max(0,n.warmth-0.85*dt*(1+0.22*windStr)*(m.wet>40?1.35:1)*fx.cold);
   else n.warmth=Math.min(100,n.warmth+2.4*dt*(m.wet>40?0.6:1)*(seasonIdx()===3?0.5:1));
-  n.hunger=Math.max(0,n.hunger-dt*(100/430)*fx.hunger);
-  n.thirst=Math.max(0,n.thirst-dt*(100/340)*fx.thirst);
-  n.bladder=Math.min(100,n.bladder+dt*100/150);
+  n.hunger=Math.max(0,n.hunger-dt*(100/800)*fx.hunger);
+  n.thirst=Math.max(0,n.thirst-dt*(100/620)*fx.thirst);
+  n.bladder=Math.min(100,n.bladder+dt*100/260);
   if(n.germs==null) n.germs=0;
   /* germs: the same rules you live by — a fed, rested body clears them; at GERM.wet the stools turn wet */
   n.germs=Math.max(0,n.germs-dt*((n.hunger>45&&n.thirst>35&&n.rest>25)?100/520:100/1400));
-  n.bowel=Math.min(100,n.bowel+dt*100/240*(n.germs>=GERM.wet?2.0:1));
+  n.bowel=Math.min(100,n.bowel+dt*100/420*(n.germs>=GERM.wet?2.0:1));
   if(m.h.sit) n.rest=Math.min(100,n.rest+dt*(nearFire?2.2:1.1));
-  else n.rest=Math.max(0,n.rest-dt*(m.moving?0.16:0.115));
-  n.greens=Math.max(0,n.greens-dt*100/1500);
+  else n.rest=Math.max(0,n.rest-dt*(m.moving?0.11:0.07));
+  n.greens=Math.max(0,n.greens-dt*100/2600);
   /* illness, the same as yours: poison drains health, fever parches */
   if(n.poison>0){ n.poison=Math.max(0,n.poison-dt); m.hp=Math.max(0,m.hp-0.3*dt*0.24); n.hunger=Math.max(0,n.hunger-dt*0.07); }
   if(n.fever>0){ n.fever=Math.max(0,n.fever-dt); n.thirst=Math.max(0,n.thirst-dt*0.13); }
