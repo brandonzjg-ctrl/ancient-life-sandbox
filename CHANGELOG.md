@@ -5,6 +5,13 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### Silkworms and silk — mulberry leaves, trays, cocoons, cloth
+- **Mulberry trees** now give **mulberry leaves** (+3, 35 s cooldown) and **wild silkworms** (+1 per tree, back after 300 s) as E prompts on the bark; a mulberry tree also grows in the home grove.
+- **Silkworm Tray** recipe (2 wood, 2 fiber, 1 silkworm): a woven tray (max 4) fed 4 leaves → the worms spin 35 s → 3 cocoons; harvest empties the tray and it is restocked with a fresh silkworm. **Reel Silk Thread** at a lit fire (3 cocoons + 1 wood → 2 silk thread) and **Weave Silk Cloth** (2 silk + 1 fiber → 1 silk cloth, worth 36 in trade; silk thread 14, cocoons 6). `silkcloak` (sheep pass) uses silk thread too.
+- New items `mulberryLeaf` 🍃, `silkworm` 🐛, `cocoon` 🪺, `silk` 🧵, `silkCloth` 🧣 — pack chips, inventory "Silk & textiles" group, camp store + trade, saved trays (`d.trays`, `__ancient.trays()`), cleared by `newWorld`. New goal at the end of `GOALS`: *Raise silkworms and weave a silk cloth*.
+- Notes page gets a "Silk — mulberry leaves, silkworms and cloth" card; README section added.
+- Verified headless: full chain leaf → worm → tray → 4 feeds → spin → cocoons → reel (fire-gated) → weave → goal, save/load, newWorld, `errs []`.
+
 ### Sheep, donkeys, horses and dogs — wool, pack donkeys, riding and a cloak
 - New herds on the hills: **sheep** (5, some horned), **donkeys** (2), **horses** (3) and wild **dogs** (2). All tameable with three berry offers like the rest; they graze and wander with a shared grazer, flee from people while wild, and are restocked to their counts each dawn.
 - Tame adults earn their keep: **sheep are sheared → +1 wool** to the camp store; **donkeys haul firewood → +1 wood**; dogs and tamed wolves guard the camp; all four kinds breed at the fire (tame cap 9 → 12).
