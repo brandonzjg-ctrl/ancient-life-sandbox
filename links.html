@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sandboxes — all five</title>
+<style>
+  :root{--bg:#0f1418;--card:#1b2229;--line:#2c3742;--ink:#e9e2d0;--dim:#9aa7b4;--gold:#e8b36a}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1d2a33,#0f1418 60%);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,sans-serif;padding:34px 18px 60px}
+  header{max-width:980px;margin:0 auto 26px}
+  h1{margin:0 0 6px;font-size:clamp(26px,4vw,40px);letter-spacing:.04em}
+  header p{margin:0;color:var(--dim)}
+  main{max-width:980px;margin:0 auto;display:grid;gap:14px}
+  .card{display:flex;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .qr{flex:none;background:#fff;border-radius:8px;padding:6px}
+  h2{margin:0 0 4px;font-size:19px;color:var(--gold)}
+  .card p{margin:0 0 6px;color:var(--ink)}
+  .card p.links{margin:0;font-size:14px}
+  a{color:var(--gold)}
+  .dim{color:var(--dim)}
+  .dim a{color:#c8b28a}
+  footer{max-width:980px;margin:22px auto 0;color:var(--dim);font-size:13px}
+  @media (max-width:560px){.card{flex-direction:column;align-items:flex-start}}
+</style></head>
+<body>
+<header>
+  <h1>SANDBOXES</h1>
+  <p>Five single-file sandboxes, all online. Short links, QR codes and the full addresses.</p>
+</header>
+<main>
+    <div class="card">
+      <img class="qr" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUoAAAFKAQAAAABTUiuoAAAB8UlEQVR4nO2bQYrjMBBFX40NvVQgB+ijyDfrM80N7KPMDazlgMyfhaTE3WGgE3CiYUoLg+23+FB8qfRlm/jmWH58lwRHHXXUUUcdPRK1OkZYzAzSCKT2eDpcgKP3oFGStIJ9rAAhYxODJEmf0WMEOHoPmi4WAmxKI5qB4rdnCHD0ITRkWN4zNr1IgKN/HeOXey02yOL8NAGOPlCtICABhBWRzlkk2O+dX67VUfZ9BIOI6/XSHkdJml+u1dHirdv4abPqt6MFOHq/t2oHPwiCpJnhcqmIe6sDtM2EIUNULn17eTGHvEO8Wh2gtRRqhdLMUCfAuLaS+brVCdqqtYKkarBanqAyMXq1ekFLl2FxziOks1gMgG0EzDv4vtC230pnQfhtwJAhnSDO2whso44U4OgDaMiY2VspmU0AywnMTlBu+9HqaDL71GpAWcvm9OYZfDfoLnmy+PNUFiqDIRuAxfWMz4S9oLssQyCMMMgIK8QZjLbp6kCrowW9nh1Lv8zqFjlV49l0uABH70EvZ8cs72qBbrHVZs8Q4Og96PXsOI3Fau0LjTdVq3Wj1dHd2KzFT4M0Xxr6LrX+72hcB9mHcg2iFvMOvh/09uyYzUQ6lw6eeM2eXq7V0ZuzY1rovot2PdXtBDX/a8FRRx111NF/CP0Dn6AbOIGET1EAAAAASUVORK5CYII=" alt="QR code for https://is.gd/ancientlife" width="132" height="132">
+      <div class="body">
+        <h2>Ancient Life Sandbox</h2>
+        <p>Neolithic life on the Yellow River, China — a band of six, farming, domestication, germs, tribes and trade.</p>
+        <p class="links"><a href="https://is.gd/ancientlife" target="_blank" rel="noopener">is.gd/ancientlife</a> <span class="dim">· mirror <a href="https://tinyurl.com/ancientlifegame" target="_blank" rel="noopener">tinyurl.com/ancientlifegame</a> · <a href="https://brandonzjg-ctrl.github.io/ancient-life-sandbox/" target="_blank" rel="noopener">full address</a></span></p>
+      </div>
+    </div>
+    <div class="card">
+      <img class="qr" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUoAAAFKAQAAAABTUiuoAAAB70lEQVR4nO2bQYrjMBBFX40MWdrQB+ijyFfrI/UNoqP4BtYyIPNnYdlJDzQkAScaqFoYLL/FB1Glryps4s5If+4lwVFHHXXUUUePRK1GB+QOGwEb87Y8Hi7A0UfQKEmagTQAZDOdCZIk/USPEeDoI2iuKWQji10/13x7gQBHn0OD9DUE2fguAY7ejcZ5MejL2wQ4+ntsda4XkAEIhTjVanh7d367VkcrmszMbKiLNhIELKslfIUAR++JNbduU6gv++NnV+rtWh1l9ehxBrix7KEa+n1N57drdXRHg9aMStYhzWD2WZB08UrYDErNHBXW6/B5q4TSDOtr9NxqA908Yf6Q0c9YnJHF75OMXvX1SAGOPrFbLCZyV5QsFNKAEb+7Ank4VoCjD++WQSjQFywKiGcw+ospfZZORwpw9BlPGFZjKM1BRF1tvJ9bDaKL6etT2nrwp+rq4xy8B98Mup9boVicDKIWUxoCJAPIH8UrYSvo7uC1XYz7cuPbod++eCVsBb3OjqXppLUSkjuIk8+O20E3l7HOjmtDQ5LnVsto3lOIbWKczIw4+ey4YTROHddGFGlYvBK2jAbZmE/rpWvdshcLcPS3+Hd2LLgY9HvnvZ+PFeDo4y6jRlD1FtduPHgvoxnU/K8FRx111FFH/yP0L5tWJSRPi2vvAAAAAElFTkSuQmCC" alt="QR code for https://is.gd/voxelsandbox" width="132" height="132">
+      <div class="body">
+        <h2>Voxel Sandbox</h2>
+        <p>Minecraft-style endless voxel world: mining, crafting, villagers, farms, a living body with an ECG heart, day/night and lightning.</p>
+        <p class="links"><a href="https://is.gd/voxelsandbox" target="_blank" rel="noopener">is.gd/voxelsandbox</a> <span class="dim">· mirror <a href="https://tinyurl.com/263uvvpt" target="_blank" rel="noopener">tinyurl.com/263uvvpt</a> · <a href="https://brandonzjg-ctrl.github.io/voxel-sandbox/" target="_blank" rel="noopener">full address</a></span></p>
+      </div>
+    </div>
+    <div class="card">
+      <img class="qr" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUoAAAFKAQAAAABTUiuoAAAB6klEQVR4nO2bQWrkMBBFX0WGLNWQA+Qo8s2GOVJuIB8lBwjIywY1NQtJbk96CG5m3FaYqoUw4i0+iBJfv7AoG2t62kqCoYYaaqihhu6JSq0BJhEROQHMbXvcXYCh96BBVVUTyAhoBGTEqaqq/o7uI8DQe9B5aSGcEt6H8l367RECDN1Qw+3WRcDnRwkw9C9QjQAhHSbA0C+q9ZZXYAbwH8P1xbx+Ox+u1dB6WpMA4JDw/qwS3l4y5U7cW4Chd5/Wbfx0Ef28fbhWQykevTp4p+CrZdeIU40N0Xi4VkNXDh78Wa7mHfx5cfX7CzB0S2mtDCE5JaS1MdToc307W28dj65O65pb1C/fFjutrlCRk1MZ54H2ML4IzCKq6SECDN1WraOcgs8UqxE0Qyj9ls1ldIPeeMKQnNaO8rkudhP2h8roM0ynFsRrAo3zs2Xw3aCttxLlEtSIaxcjUFvNeqsPdMkyFPAZCemlZhghgqzS+MO1Gto8YZsd68/XTHWHcxtyjbsLMPQedJkdE9JFypv485CrF62GrmbH81BajUlEYB5qtNGP1v8X/cPs2GVZFuAshLifAEP/CVqyw0nMwfeHei3TEaYTJdAtvuOHmifsB11ludT4qb6vaoJhqW5HqNhfC4Yaaqihhn4j9BdAzyN3FPOx5wAAAABJRU5ErkJggg==" alt="QR code for https://is.gd/ecgsandbox" width="132" height="132">
+      <div class="body">
+        <h2>ECG Sandbox</h2>
+        <p>ECG monitor simulator: 16 rhythms, a deterioration ladder, defibrillation and patient readouts.</p>
+        <p class="links"><a href="https://is.gd/ecgsandbox" target="_blank" rel="noopener">is.gd/ecgsandbox</a> <span class="dim">· mirror <a href="https://tinyurl.com/225k9atg" target="_blank" rel="noopener">tinyurl.com/225k9atg</a> · <a href="https://brandonzjg-ctrl.github.io/ecg-sandbox/" target="_blank" rel="noopener">full address</a></span></p>
+      </div>
+    </div>
+    <div class="card">
+      <img class="qr" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUoAAAFKAQAAAABTUiuoAAAB4ElEQVR4nO2bQWrkMBBFX40Ms5QhB8hR1Febm9lHyQ3k5YDMn4Ult2eSRdzgREOXFg2W3+JD8aXSl9vEJ8f847MkOOqoo4466uiVqNUxYDYCLAOwtOnb5QIcPYMmSVIG0psZ82vBbgRJkv5GrxHg6Bl0aRaaxyBgNQDMbPgaAY4+gGqKv81uhPedfXdanw8d/nm2lFdI05cJcPSBakUBCwhA85jR/nipAEdPoBz7CIJI+f7TppMkTd+u1dHNW3cLCQrMr4Xqt6sFOHreW0mlTcRCtVVUNZh7qxN0q5aUw1ayWrwMmmI5Il6t70c/3LekDJqAajCvVh9o27eWlwKsJpb6xpLAWOxaAY4+gq7GbAM1dIoF/TIzT566Qg9dhqSC1FZC0uGFr4RdoPu+VaOmrbeoXUazle9bnaC7t1obnzJsXYZU0ETwLqMbtCVPy0vRbEEGoRhRGIClPJquFODoA+etNrbJdPdb9vNWb+j97njLMuYR6gVylOx2uQBHz6DHu+OfaoUqsN9L9qP1idFD1LQl78SydRnbSPsa6Sthj+gyQG3ogzSx+lc03aKS6r6lKRb/LqNPNEo1xiW0k9eb2eFKsh+tz4u+y+D30L2eiT2D7wg1/9eCo4466qij/xH6B1LHXKSvhVLGAAAAAElFTkSuQmCC" alt="QR code for https://is.gd/realsandbox" width="132" height="132">
+      <div class="body">
+        <h2>Real Sandbox</h2>
+        <p>Physics-leaning voxel world: sand and gravel fall, per-surface friction, water, ores — with a heart and lungs that run out of air when you dive.</p>
+        <p class="links"><a href="https://is.gd/realsandbox" target="_blank" rel="noopener">is.gd/realsandbox</a> <span class="dim">· mirror <a href="https://tinyurl.com/28dnerjj" target="_blank" rel="noopener">tinyurl.com/28dnerjj</a> · <a href="https://brandonzjg-ctrl.github.io/real-sandbox/" target="_blank" rel="noopener">full address</a></span></p>
+      </div>
+    </div>
+    <div class="card">
+      <img class="qr" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUoAAAFKAQAAAABTUiuoAAAB9ElEQVR4nO2bQY6cMBBFX8WWsjTSHMjcIEca5Ui5AdzIXkYyqixsd9O9GWYiaEepWtBAv8WXvqrKZUCUg7F+O0qCoYYaaqihhp6JSguPzNkjcxapBxERmU8XYOih8PUnLgD5DV0nRNfJFQFXAJAzBRj6BTT3FIoJ5D212yLirxFg6IHwT9c1j9YJUfIVAgz9GzSmdiLzawQY+jEaVHUBWCcgJlenZlUt1wgw9Di6iojIxM4oYKtLwisEGHokat/abT+tkwPYRB9unybA0M/PWzMgcxYhagGCapu1plsHG0SroZA9EFQhi7BOm7RLNqkNbRyt/y+K7iI5hVDQ5X7AtT+Xl2s1dOcWUQvVsph4ODO3xkC7FaGgmqgZ1X2DWgSjuTUGWt2qp1FVe7fql9U3c2sMtFfC1POIUOpMrJoArG8NhN7c6qZoai2rFcFkfWsc9FYJXT3owuN+k+XWcGgrfVqQdy1A/q73vnWBAEM/gd6fHUP21B3DOjFfI8DQY9FHrd68ltAzKj4sFq0SDoD29MkTxF8ghM0DTmWtm++ul8KXazX0GdUle/SneNp6I232Fs0w6POT/hoxvVHfoll/FK9nCjD0C24FhfYihisQfovCJjvi9VoN3e881aGrrzJ0CW1YtlXGKKjYVwuGGmqooYb+Q+gfK3BUsmHTtb0AAAAASUVORK5CYII=" alt="QR code for https://is.gd/musicsandbox" width="132" height="132">
+      <div class="body">
+        <h2>Sheet Music Sandbox</h2>
+        <p>Click notes onto a staff, drag to change pitch, pick lengths and accidentals, set the tempo and hear it played.</p>
+        <p class="links"><a href="https://is.gd/musicsandbox" target="_blank" rel="noopener">is.gd/musicsandbox</a> <span class="dim">· mirror <a href="https://tinyurl.com/2648j3b8" target="_blank" rel="noopener">tinyurl.com/2648j3b8</a> · <a href="https://brandonzjg-ctrl.github.io/music-sandbox/" target="_blank" rel="noopener">full address</a></span></p>
+      </div>
+    </div>
+</main>
+<footer>All five live under <a href="https://brandonzjg-ctrl.github.io/" target="_blank" rel="noopener">brandonzjg-ctrl.github.io</a>. The QR codes encode the short links.</footer>
+</body></html>
