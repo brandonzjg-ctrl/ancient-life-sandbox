@@ -5,6 +5,13 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### Pee and poop removed
+- Deleted the whole bladder/bowel feature: `V.bladder`/`V.bowel` (fills, alerts, HUD bars), hold timers + `accident()`, `pee()`/`poop()` and their `KeyV`/`KeyB` handlers and `#btnPee`/`#btnPoop` buttons, `pantsFx`/`updatePantsFx`, `pantsWet`/`pantsSoil`/`pantsMold`/`peeMold` (+ their mold drops), `spawnReliefMark`/`reliefMarks`/`updateReliefMarks`/`nearPoop`, the SFX, the band's `bladder`/`bowel` needs, `memberAccident`, the relief errand (`m.relief`) and `holdU`/`holdS`.
+- HUD: `#vr-bladder` and `#vr-bowel` rows + CSS gone; hint line, touch button row, guide key row (`X` alone), guide meter list and the "dirty pants" germ tip updated; `__ancient.pee`/`poop`/`marks` hooks removed, `setVitals(hp,hunger,thirst,warmth)`.
+- Save: `vitals.bladder`/`bowel` and `pants:[…]` no longer saved; `loadGame` deletes stray `V.bladder`/`V.bowel` and strips them from band needs; old saves load clean (verified with an injected save).
+- Germs: **skin** now from damp clothes (`wet>=50 && !isRaining()` +0.45/s; rain still washes), **flies** from compost heaps only (`nearCompost` 2.6 m), dung/fly insect spot compost-only; belly "wet stools" stage reduced to the 35% flash/chronicle; `bowel` bumps removed from food/toadstool poison rows and `V.bowel` from eating.
+- Verified headless: HUD rows/buttons/hooks absent, `state().vitals` keys = hp,hunger,thirst,warmth,rest,greens,germs; 60 s of world sim after a new game with no page errors; band texts carry no 🚽 flag; skin reaches itch (18.1) in ~65 s of soaked clothes; old-format save (with bladder 77 / bowel 66 / pants) loads and drops the fields; guide card 670 px fits.
+
 ### Vitals take longer to reach dangerous levels
 - Slowed every vital drain (player `updateVitals` and band `tickMemberNeeds` together): food 100/430 → 100/800 s, water 100/340 → 100/620 s, rest 0.115/0.27 → 0.07/0.16 per s (idle/running), greens 100/1500 → 100/2600 s, bladder 100/150 → 100/260 s, bowel 100/240 → 100/420 s, night warmth 1.35 → 0.85 per s (torch/wind/wet/season multipliers unchanged). Band members: moving 0.11 / idle 0.07 rest.
 - Time from a full meter to the danger line now: food 640 s (was 344), water 496 s in spring / 382 s in summer (was 272 / 260), rest 1,314 s (was 800), greens 2,392 s (was 1,380), bladder 260 s (was 150), bowel 420 s (was 240), warmth at night to 25% ≈ 104 s (was ~60).
