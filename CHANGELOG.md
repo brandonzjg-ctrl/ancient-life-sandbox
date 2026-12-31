@@ -4,6 +4,9 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-31
 
+### The band can grow to sixteen
+- **Band size cap raised from 12 to 16** (`BAND_MAX`): travellers keep coming until 16, `inviteStranger` says "Your band is already 16 strong." when full, `spawnWanderer` stops at the cap, and the **Thrive** goal now reads "3 tribes, 16 in your band, 25 food in the store" (max 44). Seat angles, the camp-store standing ring and the band panel all already scale with the band size.
+
 ### The wolf den
 - **A den for the pack**, out on the high ground (~68 m from camp — 67, -21.8 in the standard valley): an earthen mound with a dark mouth facing the camp, rim stones, bones, a skull and paw prints, and a **wolf cub** playing at its front. Its position is saved (`den:{x,z,blocked,blockedUntil,pup}`); trees and POIs keep clear of it.
 - **Block the wolf den · 4 stone, 2 wood** — stand at the den (E): you pile stone and timber over the mouth, the pack bolts (every wild wolf is driven off) and **no wolves come for the night for 3 days**. The blocked prompt counts down the hours; then the wolves dig the den open again ("🐺 The wolves have dug their den open again") and the night event returns.

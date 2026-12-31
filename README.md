@@ -347,3 +347,14 @@ Verified headless: den at (67,-21.8) h 8.78, 68 m from camp; prompt → block (s
 event ok false); blocked prompt "72 h"; `updateWorld` tick after blockedUntil → reopened, event ok true → run adds
 2 wolves; fresh den pup → 3 berry offers → "🐕 The wolf is tame now — Fang will live at your fire" (pets list, young);
 save/load round-trips blocked state and pup trust (1); the real day-95 save loads with the den and the prompt; errs [].
+
+## Band size cap raised to 16
+
+`const BAND_MAX=16` (next to `DAY_LEN`) replaces the hard-coded 12 in all four places: the travellers event
+(`ok:()=>band.length<BAND_MAX&&strangers.length<2`), `spawnWanderer()` (`band.length>=BAND_MAX` → null),
+`inviteStranger()` ("Your band is already 16 strong.") and the Thrive goal (`'Thrive — 3 tribes, 16 in your band, 25 food…'`,
+`Math.min(BAND_MAX,band.length)`, max `3+BAND_MAX+25` = 44). Everything else already scales with band size:
+`bandSeatAngle` uses `Math.max(6,band.length)`, store rings are `storeSpot(i,r)` golden-angle, the band panel prints
+`alive/band.length`, and WANDER_NAMES holds 42 names. Verified headless: grew the band 7→16 (9 travellers invited,
+`spawnWanderer()` then returns null), goal label "16/16 band"; 45 s `updateBand` sim with 16 members and a stocked
+store → no collapses, everyone ate (cooked 45→29), errs [].

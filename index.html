@@ -889,6 +889,7 @@ function blobShadow(r){ const m=new THREE.Mesh(new THREE.CircleGeometry(r,10),SH
 
 /* ---------- state ---------- */
 const DAY_LEN=200, START_T=0.28;
+const BAND_MAX=16;                      /* how many can be in the band (it was twelve) */
 let worldT=0, gameT=START_T, day=1, started=false, dead=false, respawns=0, deathCause='';
 let dayF=1, nightF=0, prevNight=false, strikeCd=0, craftOpen=false, regroupT=0;
 let camYaw=2.79, camPitch=0.26, camDist=11.2;
@@ -1360,7 +1361,7 @@ const EVENTS=[
   {id:'blizzard',w:2,ok:()=>seasonIdx()===3,run(){ weather='blizzard'; weatherTimer=40+Math.random()*30; return '❄️ A blizzard howls down the valley — get to the fire before the cold gets into you.'; }},
   {id:'heat',w:2,ok:()=>seasonIdx()===1,run(){ weather='heat'; weatherTimer=45+Math.random()*30; return '🥵 The air bakes — drink often and rest in the shade.'; }},
   {id:'windy',w:2,ok:()=>seasonIdx()===2,run(){ weather='windy'; weatherTimer=45+Math.random()*30; return '🍂 A warm wind strips the trees — leaves fill the air and the fire burns fast.'; }},
-  {id:'travellers',w:3,day:true,ok:()=>band.length<12&&strangers.length<2,run(){ const a=spawnWanderer(); const b=spawnWanderer(); return (a||b)?'👣 Travellers are walking toward your camp.':null; }},
+  {id:'travellers',w:3,day:true,ok:()=>band.length<BAND_MAX&&strangers.length<2,run(){ const a=spawnWanderer(); const b=spawnWanderer(); return (a||b)?'👣 Travellers are walking toward your camp.':null; }},
   {id:'bloom',w:2,ok:()=>seasonIdx()!==3,run(){ let n=0; for(const set of NODE_SETS){ for(const nd of set.arr){ if(!nd.avail&&MUSH_KINDS.indexOf(nd.kind)>=0){ nd.respawnAt=worldT; n++; } } } return n?'🍄 The damp brings a mushroom bloom.':null; }},
   {id:'fish',w:2,run(){ fishStock=1; restockAnimals(); return '🐟 The fish are running in the river.'; }},
   {id:'fog',w:2,run(){ weather='fog'; weatherTimer=40+Math.random()*20; return '🌫️ A thick fog rolls in off the river.'; }},
@@ -3803,7 +3804,7 @@ const WANDER_TUNICS=[0x6f8a58,0x9a6a4a,0x7f7a9a,0xa58a5a,0x5f7f8a,0x8a5f6a,0x7a8
 const WANDER_SASHES=[0x2f4f2a,0x5a2a1a,0x3a3a5a,0x6a5a3a,0x4a3a6a];
 const WANDER_SKINS=[0xc9976b,0xbf8a5e,0xd2a077,0xb98a60];
 function spawnWanderer(){
-  if(strangers.length>=2||band.length>=12) return null;
+  if(strangers.length>=2||band.length>=BAND_MAX) return null;
   const used=band.concat(strangers).map(m=>m.name);
   const picks=WANDER_NAMES.filter(n=>used.indexOf(n)<0); if(!picks.length) return null;
   const name=picks[Math.floor(Math.random()*picks.length)];
@@ -3837,7 +3838,7 @@ function updateStrangers(dt){
   }
 }
 function inviteStranger(w,k){
-  if(band.length>=12){ flash('Your band is already twelve strong.'); return; }
+  if(band.length>=BAND_MAX){ flash('Your band is already '+BAND_MAX+' strong.'); return; }
   if(!k) k=bestGift();
   if(!k||!(pack[k]>0)){ flash(w.name+' is hungry — bring cooked food or berries to share before inviting them.'); return; }
   pack[k]--; updatePack(); SFX.gift();
@@ -4522,7 +4523,7 @@ const GOALS=[
   {t:'Grow your band to 8', cur:()=>Math.min(8,band.length), max:8, lbl:()=>band.length+'/8', done:()=>band.length>=8},
   {t:'Found a second tribe at a new campfire', cur:()=>Math.min(2,tribes.length), max:2, lbl:()=>tribes.length+'/2 tribes', done:()=>tribes.length>=2},
   {t:'Reach Day 3', cur:()=>Math.min(3,day), max:3, lbl:()=>'Day '+day+'/3', done:()=>day>=3},
-  {t:'Thrive — 3 tribes, 12 in your band, 25 food in the store', cur:()=>Math.min(3,tribes.length)+Math.min(12,band.length)+Math.min(25,storeFood()), max:40, lbl:()=>tribes.length+'/3 tribes · '+band.length+'/12 band · '+Math.min(25,storeFood())+'/25 food', done:()=>tribes.length>=3&&band.length>=12&&storeFood()>=25},
+  {t:'Thrive — 3 tribes, '+BAND_MAX+' in your band, 25 food in the store', cur:()=>Math.min(3,tribes.length)+Math.min(BAND_MAX,band.length)+Math.min(25,storeFood()), max:3+BAND_MAX+25, lbl:()=>tribes.length+'/3 tribes · '+band.length+'/'+BAND_MAX+' band · '+Math.min(25,storeFood())+'/25 food', done:()=>tribes.length>=3&&band.length>=BAND_MAX&&storeFood()>=25},
   {t:'Raise silkworms and weave a silk cloth', cur:()=>((pack.silkCloth||0)+(store.silkCloth||0)>0?1:0), max:1, lbl:()=>((pack.silkCloth||0)+(store.silkCloth||0)>0?'done':'0/1'), done:()=>(pack.silkCloth||0)+(store.silkCloth||0)>0},
   {t:'Live a whole year in the valley — all four seasons', cur:()=>Math.min(16,Math.max(0,day-1)), max:16, lbl:()=>'Year '+yearOf()+' · Day '+day+' · '+Math.min(16,Math.max(0,day-1))+'/16 days', done:()=>day>=17, year:true},
 ];
