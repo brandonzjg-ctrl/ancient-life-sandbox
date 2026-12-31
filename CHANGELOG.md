@@ -4,6 +4,13 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-31
 
+### The wolf den
+- **A den for the pack**, out on the high ground (~68 m from camp — 67, -21.8 in the standard valley): an earthen mound with a dark mouth facing the camp, rim stones, bones, a skull and paw prints, and a **wolf cub** playing at its front. Its position is saved (`den:{x,z,blocked,blockedUntil,pup}`); trees and POIs keep clear of it.
+- **Block the wolf den · 4 stone, 2 wood** — stand at the den (E): you pile stone and timber over the mouth, the pack bolts (every wild wolf is driven off) and **no wolves come for the night for 3 days**. The blocked prompt counts down the hours; then the wolves dig the den open again ("🐺 The wolves have dug their den open again") and the night event returns.
+- **The night's wolves howl down from their den** — the `wolves` event is skipped while the den is stopped up, and its line now says so.
+- **Tame the cub** — the young wolf at the den is calm and playful; offer it berries three times (the existing prompt reads "Offer berries to the wolf (young) — trust 0/3") and it becomes a dog at your fire. Its trust is saved.
+- Hooks: `__ancient.den()`, `__ancient.blockDen()`. Docs: notes.html taming card, README, this entry.
+
 ### The band eats again — starvation with a full camp store
 - **Members #7 and up could never reach the basket.** Store errands and the gatherer/hunter deposit walks used per-index points `STORE.x+(i-2)*0.7, STORE.z+1.2` (deposit `(i-0.5)*0.9` / `(i-3)*0.9`): only indexes 0–5 land within the 2.5 m eating reach (#6 Ai was already at 3.05 m), so a band of 13 left six people standing "going to the camp store for berries" until they starved while the basket stayed full. New `storeSpot(i, r)` = tight golden-angle ring (alternating radius r / r+0.35) around the basket, used by all five store walks (food 1.4, tools 1.5, herbs 1.2, gatherer 1.45, hunter 1.6) — everyone reaches and eats.
 - **"Too weak — resting by the fire" no longer blocks eating.** `hp<8` sent a member to sit before any hunger/thirst errand, and healing needs hunger>50 — a weak member starved at the fire. Now the rest only starts when hunger ≥ 42, greens ≥ 30 and thirst ≥ 42, so they eat and drink first, then rest and mend.

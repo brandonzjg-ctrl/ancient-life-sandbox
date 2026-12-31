@@ -1364,7 +1364,7 @@ let eventT=55+Math.random()*40;
 const EVENTS=[
   {id:'herd',w:3,day:true,run(){ let n=0; for(let k=0;k<3;k++){ const a=Math.random()*TAU, r=22+Math.random()*22; const x=P.x+Math.cos(a)*r, z=P.z+Math.sin(a)*r; const h=heightAt(x,z); if(h>1&&h<8.5&&Math.abs(z-riverZ(x))>12){ spawnDeer(x,z); n++; } } return n?'🦌 A herd of deer moves into the valley.':null; }},
   {id:'berries',w:2,run(){ let n=0; for(const b of bushes){ b.berries=b.max; b.regrowAt=worldT+13; refreshBush(b); n++; } return n?'🍒 Bumper berries — the bushes are heavy with fruit.':null; }},
-  {id:'wolves',w:3,night:true,run(){ for(let k=0;k<2;k++){ const a=Math.random()*TAU; spawnWolf(P.x+Math.cos(a)*30,P.z+Math.sin(a)*30); } return '🐺 Wolves howl close by — a pack has come for the night. Stay in the firelight.'; }},
+  {id:'wolves',w:3,night:true,ok:()=>!(DEN&&DEN.blocked),run(){ for(let k=0;k<2;k++){ const a=Math.random()*TAU; spawnWolf(P.x+Math.cos(a)*30,P.z+Math.sin(a)*30); } return '🐺 Wolves howl down from their den — a pack has come for the night. Stay in the firelight.'; }},
   {id:'storm',w:2,run(){ weather='storm'; weatherTimer=50+Math.random()*30; return '⛈️ A storm front sweeps over the valley.'; }},
   {id:'blizzard',w:2,ok:()=>seasonIdx()===3,run(){ weather='blizzard'; weatherTimer=40+Math.random()*30; return '❄️ A blizzard howls down the valley — get to the fire before the cold gets into you.'; }},
   {id:'heat',w:2,ok:()=>seasonIdx()===1,run(){ weather='heat'; weatherTimer=45+Math.random()*30; return '🥵 The air bakes — drink often and rest in the shade.'; }},
@@ -1438,6 +1438,7 @@ function genChunkPOI(cx,cz,ch){
     if(h<1.1||h>7.0) continue;
     if(Math.abs(z-riverZ(x))<13) continue;
     if(Math.hypot(x-CAMP.x,z-CAMP.z)<26) continue;
+    if(DEN&&Math.hypot(x-DEN.x,z-DEN.z)<9) continue;
     const type=POI_TYPES[Math.floor(hash(s,74,6)*POI_TYPES.length)%POI_TYPES.length];
     const p=buildPOI(type,x,z,h,cx+','+cz+','+i);
     ch.group.add(p.g); ch.pois=ch.pois||[]; ch.pois.push(p); POIS.push(p);
@@ -3000,6 +3001,7 @@ function genChunkTrees(cx,cz,ch){
     if(Math.hypot(x-CAMP.x,z-CAMP.z)<26) continue;
     const h=heightAt(x,z); if(h<1.0||h>10.5) continue;
     if(Math.abs(z-riverZ(x))<14) continue;
+    if(DEN&&Math.hypot(x-DEN.x,z-DEN.z)<5.5) continue;
     const cl=fbm(x*0.03+50,z*0.03+20);
     if(cl<0.50 && hash(s,23,5)>0.10) continue;
     if(cl<0.40) continue;
@@ -3178,6 +3180,7 @@ function updateChunks(force){
 
 /* ---------- camp ---------- */
 const fires=[], huts=[];
+let DEN=null;   /* the wolf den {x,z,g,blockG,obs,blocked,blockedUntil,pup} — built by spawnDen() in the hills */
 const dodeGeo=new THREE.DodecahedronGeometry(0.28,0);
 const FLAME_MATS=[new THREE.MeshBasicMaterial({color:0xff8b2b,fog:false}),new THREE.MeshBasicMaterial({color:0xffd469,fog:false}),new THREE.MeshBasicMaterial({color:0xff5a1e,fog:false})];
 const STORE={x:CAMP.x+4.3,z:CAMP.z+2.6};
@@ -3236,6 +3239,73 @@ function addStoreBasket(x,z){ // store basket
   return g;
 }
 addStoreBasket(STORE.x,STORE.z);
+
+/* ---------- the wolf den: where the pack lives, out on the hills ---------- */
+function findDenSpot(){
+  let best=null, bs=-1e9;
+  for(let r=44;r<=72;r+=3){
+    for(let k=0;k<36;k++){ const a=k/36*TAU; const x=CAMP.x+Math.cos(a)*r, z=CAMP.z+Math.sin(a)*r;
+      const h=heightAt(x,z); if(h<3||h>9.2) continue;
+      const rv=Math.abs(z-riverZ(x)); if(rv<18) continue;
+      if(Math.hypot(x-STORE.x,z-STORE.z)<26) continue;
+      const sc=h*2+Math.min(rv,60)*0.05-Math.abs(r-58)*0.35;
+      if(sc>bs){ bs=sc; best={x,z,y:h}; }
+    }
+  }
+  return best;
+}
+function makeDenMesh(){
+  const g=new THREE.Group();
+  const earth=matc(0x6a5843), dark=matc(0x120f0b), stoneM=matc(0x8b8578), boneM=matc(0xe2dac6), moss=matc(0x4f5a3a);
+  const mound=new THREE.Mesh(new THREE.SphereGeometry(2.4,14,10), earth); mound.scale.set(1.35,0.72,1.0); mound.position.y=-0.2; g.add(mound);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(1.3,10,8), moss); cap.scale.set(1.25,0.5,0.95); cap.position.set(-0.45,0.92,-0.25); g.add(cap);
+  const mouth=new THREE.Mesh(new THREE.SphereGeometry(0.8,12,9), dark); mouth.scale.set(1.0,0.85,0.45); mouth.position.set(0,0.46,1.58); g.add(mouth);
+  for(let k=0;k<5;k++){ const a=Math.PI*(0.14+0.72*k/4); const st=new THREE.Mesh(dodeGeo,stoneM); st.scale.setScalar(0.3+((k%2)*0.05)); st.position.set(Math.cos(a)*1.3,0.35+Math.sin(a)*0.9,1.5); st.rotation.y=k*0.7; g.add(st); }
+  for(let k=0;k<4;k++){ const b=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.06,0.5+((k%2)*0.18),5),boneM); b.rotation.set(Math.PI/2,0,0.5+k*0.8); b.position.set(1.25+((k%2)*0.35),0.07,2.15+k*0.22); g.add(b); }
+  { const sk=new THREE.Mesh(new THREE.SphereGeometry(0.17,8,6),boneM); sk.scale.set(1,0.8,1.25); sk.position.set(-1.35,0.14,2.05); g.add(sk); const jw=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.08,0.26),boneM); jw.position.set(-1.35,0.08,2.3); g.add(jw); }
+  for(let k=0;k<6;k++){ const pr=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.085,0.02,8),dark); pr.position.set((k%2?0.24:-0.22)+(k%3-1)*0.07,0.015,2.5+k*0.34); g.add(pr); }
+  /* the stones and timber the player piles over the mouth when the den is blocked */
+  const blockG=new THREE.Group();
+  for(let k=0;k<8;k++){ const st=new THREE.Mesh(dodeGeo,stoneM); st.scale.setScalar(0.3+((k*3)%3)*0.07); st.position.set(-0.75+(k%4)*0.5,0.16+Math.floor(k/4)*0.46,1.66); st.rotation.y=k*0.9; blockG.add(st); }
+  { const lg=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,1.9,6),matc(0x6f5033)); lg.rotation.z=Math.PI/2; lg.position.set(0,0.82,1.7); blockG.add(lg); }
+  blockG.visible=false; g.add(blockG);
+  return {g,blockG};
+}
+function spawnDen(saved){
+  if(DEN){ if(DEN.pup&&DEN.pup.alive&&!DEN.pup.tame){ DEN.pup.alive=false; DEN.pup.g.visible=false; } scene.remove(DEN.g); const oi=obstacles.indexOf(DEN.obs); if(oi>=0) obstacles.splice(oi,1); DEN=null; }
+  const s=(saved&&typeof saved.x==='number'&&typeof saved.z==='number')?{x:saved.x,z:saved.z}:findDenSpot();
+  if(!s) return null;
+  const m=makeDenMesh(); m.g.position.set(s.x,heightAt(s.x,s.z),s.z);
+  m.g.rotation.y=Math.atan2(CAMP.x-s.x,CAMP.z-s.z);   /* the mouth faces the camp */
+  scene.add(m.g);
+  const obs={x:s.x,z:s.z,r:2.5}; obstacles.push(obs);
+  DEN={x:s.x,z:s.z,g:m.g,blockG:m.blockG,obs,blocked:!!(saved&&saved.blocked),blockedUntil:(saved&&+saved.blockedUntil)||0,pup:null};
+  m.blockG.visible=DEN.blocked;
+  if(!DEN.blocked){
+    const fx=Math.sin(m.g.rotation.y), fz=Math.cos(m.g.rotation.y);
+    const px=s.x+fx*3.4+fz*1.3, pz=s.z+fz*3.4-fx*1.3;
+    const pup=spawnWolf(px,pz); pup.young=true; pup.grow=0; pup.trust=(saved&&saved.pup&&+saved.pup.trust)||0; pup.home={x:px,z:pz}; pup.g.scale.setScalar(0.45);
+    DEN.pup=pup;
+  }
+  return DEN;
+}
+function blockDen(){
+  if(!DEN||DEN.blocked) return false;
+  if((pack.stone||0)<4||(pack.wood||0)<2){ flash('You need 4 stone and 2 wood to block the wolf den.',3400); return false; }
+  pack.stone-=4; pack.wood-=2; updatePack();
+  DEN.blocked=true; DEN.blockedUntil=worldT+3*DAY_LEN; if(DEN.blockG) DEN.blockG.visible=true;
+  for(const a of wolves){ if(a.alive&&!a.tame){ a.alive=false; a.g.visible=false; } }
+  flash('🧱 You pile stone and wood over the wolf den — the pack bolts. No wolves will come for a few nights.',4800);
+  chronicle('You blocked the wolf den with stone and wood — the pack bolted.');
+  try{ SFX.craft(); }catch(e){}
+  return true;
+}
+function reopenDen(){
+  if(!DEN||!DEN.blocked) return;
+  DEN.blocked=false; DEN.blockedUntil=0; if(DEN.blockG) DEN.blockG.visible=false;
+  chronicle('🐺 The wolves have dug their den open again.');
+  if(Math.hypot(P.x-DEN.x,P.z-DEN.z)<64) flash('🐺 The wolves have dug their den open again — they will come for the night once more.',4200);
+}
 function addStore(x,z){ const g=addStoreBasket(x,z); const st={x:x,z:z,g:g}; STORES.push(st); bindStoreTribe(st); return g; }
 function bindStoreTribe(st){
   let best=null,bd=14;
@@ -4323,10 +4393,11 @@ function updateFox(f,dt){
 }
 function updateWolf(w,dt){
   if(!w.alive) return;
+  if(w.young&&!w.tame) w.calmT=Math.max(w.calmT||0,0.6);   /* a wild cub stays by the den, snapping at nothing */
   if(w.tame||w.calmT>0){   /* a dog (or a wolf calmed with berries) keeps to the camp, hunting nothing */
     if(w.calmT>0&&!w.tame) w.calmT-=dt;
     let spd=0; w.wanderT=(w.wanderT||0)-dt;
-    const hx=w.tame&&w.home?w.home.x:w.x, hz=w.tame&&w.home?w.home.z:w.z;
+    const hx=(w.tame||w.young)&&w.home?w.home.x:w.x, hz=(w.tame||w.young)&&w.home?w.home.z:w.z;
     if(w.wanderT<=0){ w.wanderT=3+hash(Math.floor(worldT),w.seed*100|0,5)*3; const a=hash(Math.floor(worldT),w.seed*100|0,6)*TAU; const far=D(w.x,w.z,hx,hz)>13; w.tx=(far?hx:w.x)+Math.cos(a)*4; w.tz=(far?hz:w.z)+Math.sin(a)*4; }
     const dx=w.tx-w.x, dz=w.tz-w.z, l=Math.hypot(dx,dz);
     if(l>0.8){ spd=1.9; w.x+=dx/l*spd*dt; w.z+=dz/l*spd*dt; w.yaw=Math.atan2(dx,dz); }
@@ -4763,6 +4834,10 @@ function computePrompt(){
     if(pt.kind==='sheep'&&!(pt.woolT>0)) add(pt.x,pt.z,1.8,3.1,'Shear '+pt.name+' the sheep · +1 wool',()=>shearSheep(pt));
     if(pt.kind!=='horse') add(pt.x,pt.z,1.8,2.8,(killArm&&killArm.ref===pt&&worldT<killArm.until?'Press E again to slaughter ':'Slaughter ')+pt.name+' the '+PET_DEF[pt.kind].pet+' · +'+PET_DEF[pt.kind].raw+' raw meat'+(PET_DEF[pt.kind].hide?' +1 hide':''),()=>promptSlaughter(pt)); } }
   if(isNight()) for(const h of huts) add(h.x,h.z,4.7,1.5,'Sleep until dawn',()=>sleepHut());
+  if(DEN){ const dd=Math.hypot(P.x-DEN.x,P.z-DEN.z); if(dd<4.6){
+    if(DEN.blocked){ const hrs=Math.max(1,Math.ceil((DEN.blockedUntil-worldT)/DAY_LEN*24)); add(DEN.x,DEN.z,4.6,2.4,'The wolf den — stopped up with stone · the pack digs it open in about '+hrs+' h',()=>flash('Stone and wood are piled over the wolf den. The wolves will dig it open in about '+hrs+' hours.',3600)); }
+    else add(DEN.x,DEN.z,4.6,3.0,'Block the wolf den · 4 stone, 2 wood',()=>blockDen());
+  } }
   if(!C.length) return null;
   C.sort((a,b)=>a.score-b.score);
   return C[0];
@@ -5655,6 +5730,7 @@ function newWorld(){
   deathEl.classList.add('hidden'); craftOpen=false; craftEl.classList.add('hidden');
   flash('🌍 A new world — you are born in China with your band of '+band.length+'.',4600);
   chronicle('🌍 A new world begins in the Yellow River valley.');
+  spawnDen(null);
   updatePack(); updateHUD();
 }
 function respawn(){
@@ -6740,7 +6816,7 @@ function saveGame(){
       plots:plots.map(pl=>({x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),crop:pl.crop,plantedAt:pl.plantedAt,grow:+pl.grow.toFixed(3),growAt:+(pl.growAt||0).toFixed(2),ripe:pl.ripe,moist:+pl.moist.toFixed(2),left:pl.left||0,re:pl.re||0,fert:!!pl.fert,home:!!pl.home})),
       fires:fires.map(f=>({x:+f.x.toFixed(2),z:+f.z.toFixed(2),fuel:+f.fuel.toFixed(1),home:!!f.home})),
       huts:huts.map(h=>({x:+h.x.toFixed(2),z:+h.z.toFixed(2),ry:+h.g.rotation.y.toFixed(3),home:!!h.home})),
-      stores:STORES.slice(1).map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),
+      stores:STORES.slice(1).map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),den:DEN?{x:+DEN.x.toFixed(1),z:+DEN.z.toFixed(1),blocked:!!DEN.blocked,blockedUntil:+(DEN.blockedUntil||0).toFixed(1),pup:(DEN.pup&&DEN.pup.alive&&!DEN.pup.tame)?{trust:DEN.pup.trust||0}:null}:null,
       band:band.map(m=>({name:m.name,role:m.role,sub:m.sub||null,tunic:m.def.tunic,sash:m.def.sash,skin:m.def.skin,hair:m.def.hair,beard:!!m.def.beard,growFrom:m.growFrom||0,growAt:m.growAt||0,hp:m.hp,down:m.down,x:+m.x.toFixed(2),z:+m.z.toFixed(2),yaw:+m.yaw.toFixed(2),n:m.n?{hunger:+m.n.hunger.toFixed(1),thirst:+m.n.thirst.toFixed(1),warmth:+m.n.warmth.toFixed(1),rest:+m.n.rest.toFixed(1),greens:+m.n.greens.toFixed(1),poison:+m.n.poison.toFixed(1),fever:+m.n.fever.toFixed(1),germs:+m.n.germs.toFixed(1)}:null,gf:+(m.germFever||0).toFixed(1),gi:+(m.germImmune||0).toFixed(0),tool:m.tool?{k:m.tool.k,tier:m.tool.tier,dur:+m.tool.dur.toFixed(0)}:null,wet:+(m.wet||0).toFixed(0),bond:m.bond||0,stay:!!m.stay})),
       tribes:tribes.filter(t=>!t.mine).map(t=>({name:t.name,fx:+t.fire.x.toFixed(2),fz:+t.fire.z.toFixed(2),founded:t.founded||0,store:Object.assign({},t.store),know:(t.know||[]).slice(),members:t.members.map(m=>({name:m.name,role:m.role,sub:m.sub||null,tunic:m.def.tunic,sash:m.def.sash,skin:m.def.skin,hair:m.def.hair,beard:!!m.def.beard,child:!!m.child}))}))};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));
@@ -6798,6 +6874,7 @@ function loadGame(){
   clearComposts(); for(const cp2 of (d.composts||[])) placeCompost(cp2.x,cp2.z,cp2.q||0,cp2.r||0);
   clearTrays(); for(const tr of (d.trays||[])) placeTray(tr.x,tr.z,tr.l||0,tr.sp||0,tr.c||0,tr.s);
   clearOtherTribes();
+  spawnDen(d.den||null);
   for(const st of (d.tribes||[])){
     const f=fires.find(q=>Math.abs(q.x-st.fx)<0.8&&Math.abs(q.z-st.fz)<0.8);
     if(!f||tribeAtFire(f)) continue;
@@ -6851,6 +6928,7 @@ function begin(){
   placeBandAtFire(); regroupT=4;
   band.forEach(m=>{ m.n=newNeeds(); m.wet=0; m.toolAsk=0; m.warming=false; m.resting=false; m.needT=0; });
   ensureSpawnHut();
+  spawnDen(null);
   storyT=0; storyNext=0; storyLast=-1; if($('storybar')) $('storybar').classList.add('off'); stopStoryVoice();
   chronicle('You wake among your band in the Yellow River valley, China.');
   chronicle('Your band of seven shares the camp. Gather, hunt, keep the fire.');
@@ -6882,6 +6960,7 @@ function updateWorld(dt){
   updatePrompt();
   updateCamera();
   strikeCd=Math.max(0,strikeCd-dt); regroupT=Math.max(0,regroupT-dt);
+  if(DEN&&DEN.blocked&&worldT>DEN.blockedUntil) reopenDen();
   goalT-=dt; if(goalT<=0){ goalT=0.4; updateGoals(); }
   hudT-=dt; if(hudT<=0){ hudT=0.15; updateHUD(); }
   saveTimer-=dt; if(saveTimer<=0){ saveTimer=2; saveGame(); }
@@ -7805,6 +7884,8 @@ window.__ancient={
   setVitals:(hp,hunger,thirst,warmth)=>{ if(hp!=null)V.hp=hp; if(hunger!=null)V.hunger=hunger; if(thirst!=null)V.thirst=thirst; if(warmth!=null)V.warmth=warmth; return true; },
   sit:()=>{ toggleSit(); return sitting; },
   save:()=>{ saveGame(); return !!localStorage.getItem(SAVE_KEY); },
+  den:()=>DEN?{x:+DEN.x.toFixed(1),z:+DEN.z.toFixed(1),blocked:!!DEN.blocked,blockedUntil:+(DEN.blockedUntil||0).toFixed(1),blockShown:!!(DEN.blockG&&DEN.blockG.visible),pup:DEN.pup?{alive:!!DEN.pup.alive,tame:!!DEN.pup.tame,young:!!DEN.pup.young,trust:DEN.pup.trust||0,x:+DEN.pup.x.toFixed(1),z:+DEN.pup.z.toFixed(1),scale:+DEN.pup.g.scale.x.toFixed(2)}:null}:null,
+  blockDen:()=>blockDen(),
   load:()=>loadGame(),
   hasSave:()=>!!localStorage.getItem(SAVE_KEY),
   audio:()=>({on:!!AC,muted:audioMuted,state:AC?AC.state:'none'}),

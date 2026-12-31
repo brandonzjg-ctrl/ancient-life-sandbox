@@ -323,3 +323,27 @@ Verified by loading the user's real day-95 save in the harness and stepping `upd
 members sat at 4.6-6.7 m from the basket "going to the camp store" while hunger fell 22→15 and Yan/Ming collapsed
 at the fire; after, all 13 eat (berries 22→15→17), Yan hp 0.7→5.4 and Ming 7.3→11.9 recovering by the fire, hunger
 restored to 51-98, no collapses, errs [].
+
+## The wolf den
+
+A landmark out on the high ground (~68 m from camp, at 67, -21.8 on the standard valley): an earthen mound with a
+dark mouth facing the camp, rim stones, bones, a skull and paw prints, and a **wolf cub** playing at its front.
+
+- `spawnDen(saved)` builds it (`findDenSpot()` scans rings 44–72 m for the best high, dry, open spot; the position is
+  saved so it stays put across loads). Trees and POIs keep 5.5 m / 9 m clear (`genChunkTrees`, `genChunkPOI`), the den
+  pushes an obstacle r=2.5. Called from `begin()`, `newWorld()`, `loadGame()` (save field `den:{x,z,blocked,blockedUntil,pup}`).
+- **The cub**: `DEN.pup`, a wild young wolf (0.45 scale) that `updateWolf` keeps calm by day (`calmT` refresh) and
+  wandering round the den. The existing "Offer berries to the wolf (young) — trust 0/3" prompt tames it (3 berries →
+  dog, grows up like any young pet). Its trust is saved (`den.pup.trust`).
+- **Block the wolf den · 4 stone, 2 wood** (prompt within 4.6 m, `blockDen()`): spends the goods, `DEN.blocked=true`,
+  `blockedUntil=worldT+3*DAY_LEN` (600 s), shows the stone-and-timber block mesh over the mouth, drives off every
+  wild wolf (the pack bolts, cub included unless tamed), and the night `wolves` event is skipped while blocked
+  (`ok:()=>!(DEN&&DEN.blocked)`). While blocked the prompt reads "…the pack digs it open in about N h".
+- `reopenDen()` runs from the world tick once `worldT>blockedUntil`: chronicle + a flash when you're within 64 m —
+  the pack digs it out and the night wolves event returns. The event line now reads "🐺 Wolves howl down from their den…".
+- Hooks: `__ancient.den()` ({x,z,blocked,blockedUntil,blockShown,pup}) and `__ancient.blockDen()`.
+
+Verified headless: den at (67,-21.8) h 8.78, 68 m from camp; prompt → block (stone 6→2, wood 5→3, wolves 0 alive,
+event ok false); blocked prompt "72 h"; `updateWorld` tick after blockedUntil → reopened, event ok true → run adds
+2 wolves; fresh den pup → 3 berry offers → "🐕 The wolf is tame now — Fang will live at your fire" (pets list, young);
+save/load round-trips blocked state and pup trust (1); the real day-95 save loads with the den and the prompt; errs [].
