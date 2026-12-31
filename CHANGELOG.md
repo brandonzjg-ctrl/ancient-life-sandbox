@@ -2,6 +2,17 @@
 
 A record of what changed in the game (`index.html`). Newest first.
 
+## 2026-12-31
+
+### Germs rebalanced: every infection can fever, even growth, longer fevers
+- **Every one of the twenty germ kinds can now end in its own fever.** The seven that could never fever do: **worm fever** 42 (`GKWO.fever`, new branch in the fever chain), **smoke** 40, **fly** 44, **tooth** 30 (stage 12), **leech** 40, **chaff** 40, **slime** 40 — all named in `GKFEV` and wired through `fevThresh()`/`fevName()`/`startGermFever()`.
+- **Fevers last longer**: a germ fever burns **200 s** (was 140) and a re-flare adds **60 s** (was 50) — player and band members alike.
+- **Even growth**: several kinds used to grow slower than the body clears (0.19/s), so they could barely ever take hold. Steady sources now reach their stage in ~40–50 s and their fever in ~90–145 s: chest +0.55/s, skin +0.55/s, river +0.5/s, foot +0.5/s (wading, and soaked feet too, `th` 15), smoke +0.55/s, fly +0.55/s, ticks 13%/s (+4), crowd +0.5/s per band mate (up to 2), night +0.5/s, leech attaches 3%/s; mosquito bites now add 5 marsh germs.
+- **Event doses brought into line**: raw meat belly 20 + worm 10, raw fish belly 12 + worm 12, berries tooth +4 / fruit +5 (greens scrub 5), spore +10 a mushroom, hide +10 (rack) / +6 (cook), chaff +12 a harvest, slime +10 a fish.
+- **Decay weights**: tick 0.5 (was 0.3), tooth 0.5 (was 0.35).
+- Docs: notes.html germ bullets and README germ sections updated to the new numbers.
+- Verified headless: 20/20 kinds start their own fever at `fevThresh(k)` with the right name; fever timer 200; stage/fever times: river 37.5/96 s, soaked feet 38.5/101 s, smoke stage 32 s, tick 71/107 s, night 40.5 s, crowd 17.5/50 s, chest 32/91.5 s, skin reaches the rash (slower while wet>=60 still washes it, as before); numeric sim matches (stage 36–50 s, fever 112–143 s); events: berries tooth 4, fish belly 12 worm 12, raw meat belly 20 worm 10, mushroom spore 10; save/load round-trips the new kinds; errs [].
+
 ## 2026-12-30
 
 ### Stories are read aloud when Sound is on
