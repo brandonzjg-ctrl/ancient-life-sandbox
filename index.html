@@ -137,7 +137,7 @@ body.touch #storybar{bottom:250px}
 @media (max-width:780px){ .grid2{grid-template-columns:1fr} .card h1{font-size:32px} }
 @media (max-height:640px){ #hintline{display:none} .lead{margin-bottom:8px} .card{padding:18px 20px} }
 @media (max-width:620px){ #leftcol{width:196px} #mappanel{width:150px;padding:6px} #mapcv{width:136px;height:91px} #mapcap{font-size:9px;letter-spacing:.04em} #mapsub{display:none} #log{display:none} .tag{display:none!important} #actions{gap:4px} .btn{padding:6px 8px;font-size:11px} }
-#overlay{z-index:40;overflow-y:auto}
+#overlay{z-index:40;overflow-y:auto;align-items:safe center}
 .tabs{display:flex;gap:8px;margin:4px 0 10px}
 .tab{background:rgba(24,17,10,.6);border:1px solid rgba(232,179,106,.3);color:#bfae93;border-radius:9px;padding:6px 14px;cursor:pointer;font-size:12px;letter-spacing:.05em;font-family:inherit}
 .tab.on{background:rgba(232,179,106,.22);color:#f4cf92;border-color:rgba(232,179,106,.7)}
@@ -423,7 +423,8 @@ body.touch #storybar{bottom:250px}
       var el=document.getElementById('bootmsg');
       if(!el){ el=document.createElement('div'); el.id='bootmsg';
         el.style.cssText='margin:12px auto 0;max-width:560px;background:#2a1a12;border:1px solid #b98a4a;color:#f3e6c8;padding:10px 14px;border-radius:10px;font:14px/1.45 system-ui,Segoe UI,sans-serif;text-align:center';
-        (document.querySelector('.titlecard')||ov||document.body).appendChild(el); }
+        var card=document.querySelector('.titlecard'), bt=card&&card.querySelector('.titlebtns');
+        if(bt) card.insertBefore(el,bt); else (card||ov||document.body).appendChild(el); }
       el.innerHTML=msg;
       var b=document.getElementById('beginBtn'); if(b){ b.disabled=true; b.style.opacity='.4'; }
     }catch(e){}
