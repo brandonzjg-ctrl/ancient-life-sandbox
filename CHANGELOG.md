@@ -5,6 +5,14 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### New goal: live a whole year
+- The goal chain now ends with **"Live a whole year in the valley — all four seasons"**: a year is 16 days (four seasons of four), progress shows `Year N · Day D · n/16 days`, and it is met when **Day 17** dawns.
+- Finishing it flashes 🎊 "A full year on the Yellow River — the seasons have come full circle and you are still here." and chronicles "A whole year lived on the Yellow River — Year N begins."; it is the last goal, so the panel then reads "Every goal is met — the valley is yours."
+- `yearOf(d)` helper added (one year = `SEASON_LEN*4` days). No save migration needed: old 8- or 9-entry goal saves get the year goal from `done()`.
+- Verified headless: 11 goals with the new one last; day 5 → 4/16 (25 %), day 16 → 15/16 (94 %) not yet done, day 17 → done + 🎊 flash + `activeGoal()=-1`; HUD title wraps to two lines and the left column still fits 713 px; 8- and 9-entry old saves load with the goal done at day 86; errs [].
+
+## 2026-12-30
+
 ### Silkworms and silk — mulberry leaves, trays, cocoons, cloth
 - **Mulberry trees** now give **mulberry leaves** (+3, 35 s cooldown) and **wild silkworms** (+1 per tree, back after 300 s) as E prompts on the bark; a mulberry tree also grows in the home grove.
 - **Silkworm Tray** recipe (2 wood, 2 fiber, 1 silkworm): a woven tray (max 4) fed 4 leaves → the worms spin 35 s → 3 cocoons; harvest empties the tray and it is restocked with a fresh silkworm. **Reel Silk Thread** at a lit fire (3 cocoons + 1 wood → 2 silk thread) and **Weave Silk Cloth** (2 silk + 1 fiber → 1 silk cloth, worth 36 in trade; silk thread 14, cocoons 6). `silkcloak` (sheep pass) uses silk thread too.

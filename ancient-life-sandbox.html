@@ -944,6 +944,7 @@ const SEASON_FX=[
   {cold:1.45, thirst:0.95, hunger:1.15, spoil:0.45, growth:0.8,  bush:1.5,  node:1.5,  yieldB:0, rain:-0.18,storm:0.0,  burn:1.25, snow:0.34, bliz:0.08, heat:0,    wind:0.04},
 ];
 function seasonIdx(d){ return Math.floor((((d||day)-1)%(SEASON_LEN*4))/SEASON_LEN); }
+function yearOf(d){ return Math.floor(((d||day)-1)/(SEASON_LEN*4))+1; }   /* one year = 16 days = four seasons */
 function seasonName(){ return SEASONS[seasonIdx()]; }
 function seasonFx(){ return SEASON_FX[seasonIdx()]; }
 let lastSeason=-1;
@@ -4255,6 +4256,7 @@ const GOALS=[
   {t:'Reach Day 3', cur:()=>Math.min(3,day), max:3, lbl:()=>'Day '+day+'/3', done:()=>day>=3},
   {t:'Thrive — 3 tribes, 12 in your band, 25 food in the store', cur:()=>Math.min(3,tribes.length)+Math.min(12,band.length)+Math.min(25,storeFood()), max:40, lbl:()=>tribes.length+'/3 tribes · '+band.length+'/12 band · '+Math.min(25,storeFood())+'/25 food', done:()=>tribes.length>=3&&band.length>=12&&storeFood()>=25},
   {t:'Raise silkworms and weave a silk cloth', cur:()=>((pack.silkCloth||0)+(store.silkCloth||0)>0?1:0), max:1, lbl:()=>((pack.silkCloth||0)+(store.silkCloth||0)>0?'done':'0/1'), done:()=>(pack.silkCloth||0)+(store.silkCloth||0)>0},
+  {t:'Live a whole year in the valley — all four seasons', cur:()=>Math.min(16,Math.max(0,day-1)), max:16, lbl:()=>'Year '+yearOf()+' · Day '+day+' · '+Math.min(16,Math.max(0,day-1))+'/16 days', done:()=>day>=17, year:true},
 ];
 let goalsDone=[], goalT=0;
 function activeGoal(){ for(let i=0;i<GOALS.length;i++) if(!goalsDone[i]) return i; return -1; }
@@ -4269,7 +4271,8 @@ function updateGoals(){
   for(let i=0;i<GOALS.length;i++){ if(goalsDone[i]||!GOALS[i].done()) continue; goalsDone[i]=true; ch=true;
     const ni=activeGoal();
     flash('🏆 Goal complete: '+GOALS[i].t+(ni>=0?' — next: '+GOALS[ni].t:' — every goal is met!'),5400);
-    chronicle('🏆 Goal complete — '+GOALS[i].t+'.'); SFX.craft(); }
+    chronicle('🏆 Goal complete — '+GOALS[i].t+'.'); SFX.craft();
+    if(GOALS[i].year){ flash('🎊 A full year on the Yellow River — the seasons have come full circle and you are still here. Your band will remember this year.',6400); chronicle('🎊 A whole year lived on the Yellow River — Year '+yearOf()+' begins.'); } }
   if(ch){ updateGoalsUI(); saveGame(); }
 }
 
