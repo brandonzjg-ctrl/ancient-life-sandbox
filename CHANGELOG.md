@@ -4,6 +4,15 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-31
 
+### The band eats again — starvation with a full camp store
+- **Members #7 and up could never reach the basket.** Store errands and the gatherer/hunter deposit walks used per-index points `STORE.x+(i-2)*0.7, STORE.z+1.2` (deposit `(i-0.5)*0.9` / `(i-3)*0.9`): only indexes 0–5 land within the 2.5 m eating reach (#6 Ai was already at 3.05 m), so a band of 13 left six people standing "going to the camp store for berries" until they starved while the basket stayed full. New `storeSpot(i, r)` = tight golden-angle ring (alternating radius r / r+0.35) around the basket, used by all five store walks (food 1.4, tools 1.5, herbs 1.2, gatherer 1.45, hunter 1.6) — everyone reaches and eats.
+- **"Too weak — resting by the fire" no longer blocks eating.** `hp<8` sent a member to sit before any hunger/thirst errand, and healing needs hunger>50 — a weak member starved at the fire. Now the rest only starts when hunger ≥ 42, greens ≥ 30 and thirst ≥ 42, so they eat and drink first, then rest and mend.
+- **Spoiled food in the camp store rots away** instead of piling up forever (251 on day 95, still counted as food): `dt*(0.25+spoiled*0.004)` per second, every 6 rotted becomes 1 compost in the basket.
+
+### Give Ai millet (gifts for the healer)
+- Talking to **Ai** now opens a chat window with a **🎁 Give** button — the same gift picker as for the rest of the band (Food / Materials, millet included). Picking millet hands it over: "🎁 You give Ai 🌾 millet — For the sick and the tired — a healer never turns down a gift."
+- She thanks you in her own voice and sometimes gives **herbs** back (new Healer line in `giveGift`'s thanks map and `Healer:'herb'` back-gift; defensive guard so unknown roles can never write a `pack[undefined]` key). The gift dialog's "Just talk" still returns to her chat.
+
 ### Germs rebalanced: every infection can fever, even growth, longer fevers
 - **Every one of the twenty germ kinds can now end in its own fever.** The seven that could never fever do: **worm fever** 42 (`GKWO.fever`, new branch in the fever chain), **smoke** 40, **fly** 44, **tooth** 30 (stage 12), **leech** 40, **chaff** 40, **slime** 40 — all named in `GKFEV` and wired through `fevThresh()`/`fevName()`/`startGermFever()`.
 - **Fevers last longer**: a germ fever burns **200 s** (was 140) and a re-flare adds **60 s** (was 50) — player and band members alike.

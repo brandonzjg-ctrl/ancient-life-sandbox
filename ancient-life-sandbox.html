@@ -976,7 +976,7 @@ function updateDiscovery(){ for(const b of BLUEPRINTS){ if(!blueprints[b.id]&&b.
 /* ---------- food spoilage ---------- */
 /* shelf life in DAYS — one day is DAY_LEN (200 s): the quickest things (bugs, soft fruit) keep a day, grains, nuts and seeds four */
 const SHELF={berries:2,raw:1.78,fish:1.85,cooked:2.33,lotus:2.35,shrooms:2.13,toadstool:2.05,chanterelle:2,shiitake:2.13,puffball:1.9,morel:2,glowcap:2.65,herb:3.22,millet:3.4,wheat:3.4,rice:3.4,gourd:3.05,beans:3.22,bamboo:2.95,seeds:4,wheatSeed:4,riceSeed:4,gourdSeed:4,beanSeed:4,oyster:2.05,chicken:2.09,woodear:2,lionsmane:1.96,truffle:2.95,flyagaric:2.2,crustlichen:2.72,leaflichen:2.58,beardlichen:2.65,apple:2.3,pear:2.13,orange:2.24,lemon:2.46,peach:1.9,apricot:1.9,cherry:1.72,kiwi:2,mulberry:1.55,banana:1.85,avocado:1.72,coconut:2.72,walnut:3.22,chestnut:2.97,peanut:3.07,mango:1.9,grapes:1.64,strawberry:1.45,honeydew:1.96,melon:1.96,pineapple:2.24,plum:1.85,lettuce:1.72,tomato:1.72,almond:3.4,lychee:1.55,fig:1.55,olive:2.69,jujube:2.5,pomegranate:2.3,persimmon:1.9,hazelnut:3.28,porcini:1.85,baybolete:1.78,slipperyjack:1.72,russula:1.78,milkcap:1.78,matsutake:2,blewit:1.72,amethyst:1.64,hedgehog:1.85,hornofplenty:1.96,honeyfungus:1.85,enoki:1.55,teatree:1.85,maitake:1.78,earthstar:2.83,earthball:2.24,stinkhorn:1.72,bamboofungus:1.72,coral:1.72,cauliflower:1.85,snowear:1.72,witchesbutter:1.78,orangepile:1.72,shaggymane:1.26,inkcap:1.19,jackolantern:1.96,falsemorel:1.85,rollrim:1.9,sulfurtuft:1.96,webcap:2,magic:1.9,turkeytail:2.95,reishi:3.4,dryadsaddle:1.78,beefsteak:1.64,panthercap:2.05,butterfly:1.19,moth:1.19,honeybee:1.45,bumblebee:1.45,dragonfly:1.33,grasshopper:1.55,cricket:1.55,cicada:1.45,ant:1.19,termite:1.33,ladybird:1.26,beetle:1.55,stagbeetle:1.55,caterpillar:1.33,earthworm:1.1,snail:1.45,mantis:1.33,stickinsect:1.26,dungbeetle:1.39,fly:1.1,mosquito:1,spider:1.26};
-let packFresh={}, storeFresh={}, _lastPack={}, _lastStore={}, spoilWarned=false, spoilT=0, packRot=0;
+let packFresh={}, storeFresh={}, _lastPack={}, _lastStore={}, spoilWarned=false, spoilT=0, packRot=0, storeRot=0;
 function freshOf(map,k){ return map[k]===undefined?1:map[k]; }
 function freshReset(){ packFresh={}; storeFresh={}; _lastPack={}; _lastStore={}; spoilWarned=false; packRot=0; }
 function freshTxt(f){ return Math.round(f*100)+'% fresh'; }
@@ -1026,6 +1026,12 @@ function updateSpoilage(dt){
     }
   } else {
     packRot=Math.max(0, packRot - dt/25);
+  }
+  /* spoiled food in the camp store rots away where it sits — it cannot pile up forever (some of it feeds the compost) */
+  if((store.spoiled||0)>0){
+    const rot=Math.min(store.spoiled, dt*(0.25+store.spoiled*0.004));
+    store.spoiled-=rot; storeRot+=rot;
+    if(storeRot>=6){ const c=Math.floor(storeRot/6); storeRot-=c*6; store.compost=(store.compost||0)+c; if(typeof storeOpen!=='undefined'&&storeOpen) renderStore(); }
   }
 }
 
@@ -5960,7 +5966,7 @@ function updateBand(dt){
     /* ---- gatherer ---- */
     if(m.role==='Gatherer'){
       if(m.carryN>0){
-        walk(m,STORE.x+(i-0.5)*0.9,STORE.z+1.5,2.8,dt,0.35); m.activity='bringing '+m.carry+' to the camp store';
+        { const sp=storeSpot(i,1.45); walk(m,sp.x,sp.z,2.8,dt,0.35); } m.activity='bringing '+m.carry+' to the camp store';
         if(D(m.x,m.z,STORE.x,STORE.z)<2.7){ store[m.carry]=(store[m.carry]||0)+m.carryN; chronicle(m.name+' brought '+m.carry+' to the camp store.'); m.carryN=0; m.carry=null; m.activity='back at camp'; }
         applyMember(m,dt); continue;
       }
@@ -6002,7 +6008,7 @@ function updateBand(dt){
     /* ---- hunter ---- */
     if(m.role==='Hunter'){
       if(m.carryN>0){
-        walk(m,STORE.x-1.0+(i-3)*0.9,STORE.z+1.4,3.6,dt,0.35); m.activity='carrying meat to the camp store';
+        { const sp=storeSpot(i,1.6); walk(m,sp.x,sp.z,3.6,dt,0.35); } m.activity='carrying meat to the camp store';
         if(D(m.x,m.z,STORE.x,STORE.z)<2.7){ store.raw+=m.carryN; if(m.carryHide) store.hide+=m.carryHide; chronicle(m.name+' brought '+m.carryN+' raw meat to the camp store.'); m.carryN=0; m.carryHide=0; }
         applyMember(m,dt); continue;
       }
@@ -6152,6 +6158,11 @@ function campWaterSpot(){
   }
   return _waterSpot;
 }
+/* a member's standing spot at the camp store: a tight golden-angle ring (two rings, alternating) around the
+   basket, so a band of any size still stands inside the eating reach. The old per-index line target
+   (STORE.x+(i-2)*0.7, STORE.z+1.2) put member #7 and up 3-7 m out: they walked there, never got within 2.5 m,
+   and stood "going to the camp store" until they starved while the store stayed full. */
+function storeSpot(i,r){ r=r||1.4; const a=i*2.399963+0.7, rr=r+((i%2)?0.35:0); return {x:STORE.x+Math.cos(a)*rr, z:STORE.z+Math.sin(a)*rr}; }
 /* what a member would take from the camp store: the same food rules as your plate, scored by hunger, greens and freshness */
 function memberPickStoreFood(m,loose){
   const n=m.n, starving=n.hunger<20, wantG=n.greens<38;
@@ -6210,11 +6221,11 @@ function memberTakeTool(m,k){
 function memberNeedErrand(m,i,dt,night){
   const n=m.n; if(!n) return false;
   const sd=D(m.x,m.z,STORE.x,STORE.z);
-  if(m.hp<8){ goSit(m,i,dt,HOME_FIRE,2.9); m.activity='too weak — resting by the fire'; applyMember(m,dt); return true; }
+  if(m.hp<8&&!(n.hunger<42||n.greens<30)&&!(n.thirst<42)){ goSit(m,i,dt,HOME_FIRE,2.9); m.activity='too weak — resting by the fire'; applyMember(m,dt); return true; }  /* a weak member still eats and drinks first — resting with hp<8 used to skip every meal and starve them at the fire */
   /* 2. illness: herbs from the camp store, or the fire to sweat it out */
   if(n.poison>0||n.fever>0){
     if((store.herb||0)>0){
-      if(sd>2.4){ walk(m,STORE.x+(i-2.5)*0.6,STORE.z+1.3,3.0,dt,0.4); m.activity='fetching herbs from the camp store'; applyMember(m,dt); return true; }
+      if(sd>2.4){ const sp=storeSpot(i,1.2); walk(m,sp.x,sp.z,3.0,dt,0.4); m.activity='fetching herbs from the camp store'; applyMember(m,dt); return true; }
       m.yaw=Math.atan2(STORE.x-m.x,STORE.z-m.z); m.activity='chewing herbs from the camp store'; m.needT=(m.needT||0)+dt;
       if(m.needT>0.9){ m.needT=0; if((store.herb||0)>0){ store.herb--; n.poison=0; n.fever=0; m.hp=Math.min(MHP,m.hp+2); flash('🌿 '+m.name+' chews an herb from the camp store — the sickness passes.',3400); } }
     } else { goSit(m,i,dt,HOME_FIRE,2.9); m.activity='sick — resting by the fire'; }
@@ -6224,7 +6235,7 @@ function memberNeedErrand(m,i,dt,night){
   if(n.hunger<42||n.greens<30){
     const k=memberPickStoreFood(m,false)||memberPickStoreFood(m,true);
     if(k){
-      if(sd>2.5){ walk(m,STORE.x+(i-2)*0.7,STORE.z+1.2,2.9,dt,0.5); m.activity='going to the camp store for '+ITEM_NAME[k]; }
+      if(sd>2.5){ const sp=storeSpot(i,1.4); walk(m,sp.x,sp.z,2.9,dt,0.5); m.activity='going to the camp store for '+ITEM_NAME[k]; }
       else {
         m.yaw=Math.atan2(STORE.x-m.x,STORE.z-m.z); m.activity='eating from the camp store'; m.needT=(m.needT||0)+dt;
         if(m.needT>0.9){ m.needT=0; const k2=(store[k]||0)>0?k:memberPickStoreFood(m,true); if(k2&&(store[k2]||0)>0){ store[k2]--; memberEat(m,k2); if(storeOpen) renderStore(); } }
@@ -6252,7 +6263,7 @@ function memberNeedErrand(m,i,dt,night){
       const fromRack=(store[want]||0)>0;
       const fromMats=r&&Object.keys(r.need).every(q=>(store[q]||0)>=r.need[q]);
       if(fromRack||fromMats){
-        if(sd>2.5){ walk(m,STORE.x+(i-2)*0.7,STORE.z+1.2,3.0,dt,0.5); m.activity='going to the camp store for a '+ITEM_NAME[want]; }
+        if(sd>2.5){ const sp=storeSpot(i,1.5); walk(m,sp.x,sp.z,3.0,dt,0.5); m.activity='going to the camp store for a '+ITEM_NAME[want]; }
         else { m.yaw=Math.atan2(STORE.x-m.x,STORE.z-m.z); m.activity='looking through the camp store'; m.needT=(m.needT||0)+dt;
           if(m.needT>0.9){ m.needT=0; memberTakeTool(m,want); if(storeOpen) renderStore(); } }
         applyMember(m,dt); return true;

@@ -299,3 +299,27 @@ window now has a `🎁 Give` button (`#aiGive` in `.aibar`): it closes the chat 
 gained a Healer thank-you line and `Healer:'herb'` in the back-gift map (guarded so an unknown role
 never writes a bogus `pack[undefined]` key); the gift dialog's "Just talk" button still returns to
 her chat.
+
+## The band eats again (starvation with a full store)
+
+Two reach/logic bugs starved the band while the camp store was full (reported day 95, band of 13):
+
+- **Store errands walked to per-index spots outside the eating reach.** `memberNeedErrand` and the gatherer/hunter
+  deposit walks used `STORE.x+(i-2)*0.7, STORE.z+1.2` (deposit: `(i-0.5)*0.9` / `(i-3)*0.9`). Only indexes 0-5 land
+  inside the 2.5 m (deposit 2.7 m) zone; member #6 (`Ai`) was at 3.05 m. From #7 up they walked to their target,
+  stopped 0.5 m short of it, never came within `sd<=2.5`, and looped "going to the camp store for berries" forever
+  while hunger fell to 0. Now `storeSpot(i, r)` puts everyone on a tight golden-angle ring (two alternating radii,
+  r+0.35) around the basket, well inside reach (`storeSpot`: gatherer deposit 1.45, hunter 1.6, herb 1.2, food 1.4,
+  tools 1.5). Same fix for the deposit walks so member #7+ can hand goods over.
+- **"Too weak — resting by the fire" pre-empted eating.** `if(m.hp<8)` sat the member down before any hunger/thirst
+  errand; hp regen needs `hunger>50`, so a weak member (hp<8) could never eat, hunger hit 0, hp fell, collapse,
+  recover to hunger 45, repeat. Now the weak-rest branch is skipped while `hunger<42 || greens<30 || thirst<42`:
+  they eat/drink first, then rest and heal.
+- **Spoiled food no longer piles up in the basket.** Store spoilage did `store.spoiled += n` forever (251 on day 95,
+  counted as food by `storeFood()`). In `updateSpoilage` the store's `spoiled` now rots away: `dt*(0.25+spoiled*0.004)`
+  per second, 6 rotted → 1 `compost` in the store.
+
+Verified by loading the user's real day-95 save in the harness and stepping `updateBand(0.05)` 900×: before, six
+members sat at 4.6-6.7 m from the basket "going to the camp store" while hunger fell 22→15 and Yan/Ming collapsed
+at the fire; after, all 13 eat (berries 22→15→17), Yan hp 0.7→5.4 and Ming 7.3→11.9 recovering by the fire, hunger
+restored to 51-98, no collapses, errs [].
