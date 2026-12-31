@@ -6299,7 +6299,7 @@ function loadGame(){
     if(sb.tool&&sb.tool.k){ giveMemberTool(m,sb.tool.k,sb.tool.tier||1); m.tool.dur=sb.tool.dur!=null?sb.tool.dur:100; }
     m.wet=sb.wet||0; m.germFever=sb.gf||0; m.germImmune=sb.gi||0; m.coughT=null; m.relief=null; m.needT=0; m.holdU=0; m.holdS=0; m.warming=false; m.resting=false; m.toolAsk=0;
     m.task=null; m.carryN=0; m.carryWood=0; m.carryHide=0; m.workT=0; m.att=0; m.moving=false; m.h.sit=m.down>0; m.h.g.rotation.set(0,0,0); }
-  goalsDone=GOALS.map((g,i)=>{ const oi=(d.goals&&d.goals.length===8&&i>=4)?i-1:i; return (d.goals&&d.goals[oi])||g.done(); });
+  goalsDone=GOALS.map((g,i)=>{ if(d.goals&&d.goals.length===8){ if(i===4) return false; return !!d.goals[i>4?i-1:i]||g.done(); } return (d.goals&&d.goals[i])||g.done(); });
   for(const pp of POIS) pp.found=!!poiFound[pp.id];
   lastSeason=seasonIdx();
   paused=false; pauseEl.classList.add('hidden');
