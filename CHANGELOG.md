@@ -5,6 +5,14 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### Shear a sheep without killing it
+- Walk to a tame adult **sheep** and press **E**: the prompt now offers **"Shear NAME the sheep · +1 wool"** first — +1 wool straight into your pack, the sheep lives on, and it visibly looks shorn (no fleece puffs, bare tan body). The fleece grows back in about **75 seconds**, then you can shear it again.
+- Slaughter is still there when you want meat (it shows on E once the sheep is shorn; two presses as before). Donkeys, horses and the rest are unchanged.
+- The camp's own passive shearing (+1 wool into the camp store) still runs as before.
+- Verified headless: wild sheep → "Offer berries to the sheep — trust 0/3"; tame → "Shear Minty the sheep · +1 wool" → E gives wool 0→1, sheep alive, shorn look, prompt becomes "Slaughter Minty the sheep…"; after 30 s woolT 75→45, after 80 s fleece back; second shear → wool 2; ≠ donkey prompt unchanged; errs []. Vision check: shorn sheep clearly slimmer and fleece-less beside the woolly one, no defects.
+
+## 2026-12-30
+
 ### New goal: live a whole year
 - The goal chain now ends with **"Live a whole year in the valley — all four seasons"**: a year is 16 days (four seasons of four), progress shows `Year N · Day D · n/16 days`, and it is met when **Day 17** dawns.
 - Finishing it flashes 🎊 "A full year on the Yellow River — the seasons have come full circle and you are still here." and chronicles "A whole year lived on the Yellow River — Year N begins."; it is the last goal, so the panel then reads "Every goal is met — the valley is yours."

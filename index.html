@@ -3936,7 +3936,8 @@ function makeSheepMesh(scale,horned){
   const g=new THREE.Group(); const wool=0xe8e0ce, face=0x6f5b48, legc=0x4f4032;
   const body=B(0.6,0.58,0.98,wool); body.position.y=0.8; g.add(body);
   const puff=geo('shpuff',()=>new THREE.SphereGeometry(0.34,7,5));
-  [[0,1.0,0.26],[-0.15,0.98,-0.12],[0.17,0.97,-0.24],[0.02,0.94,-0.44]].forEach(p=>{ const m=new THREE.Mesh(puff,matc(wool)); m.position.set(p[0],p[1],p[2]); m.scale.set(1,0.8,1.05); g.add(m); });
+  const puffs=[];
+  [[0,1.0,0.26],[-0.15,0.98,-0.12],[0.17,0.97,-0.24],[0.02,0.94,-0.44]].forEach(p=>{ const m=new THREE.Mesh(puff,matc(wool)); m.position.set(p[0],p[1],p[2]); m.scale.set(1,0.8,1.05); g.add(m); puffs.push(m); });
   const neck=B(0.26,0.32,0.26,wool); neck.position.set(0,0.94,0.44); neck.rotation.x=0.4; g.add(neck);
   const head=B(0.22,0.22,0.32,face); head.position.set(0,1.12,0.66); g.add(head);
   const snout=B(0.15,0.14,0.16,0x8a7561); snout.position.set(0,1.06,0.84); g.add(snout);
@@ -3945,9 +3946,10 @@ function makeSheepMesh(scale,horned){
   if(horned){ const hg=geo('shorn',()=>new THREE.TorusGeometry(0.11,0.035,5,9,Math.PI*1.4));
     [[-0.18,1],[0.18,-1]].forEach(p=>{ const h2=new THREE.Mesh(hg,matc(0xb8a172)); h2.position.set(p[0],1.24,0.56); h2.rotation.set(0.3,p[1]*0.9,0); g.add(h2); }); }
   for(const [lx,lz] of [[-0.19,0.34],[0.19,0.34],[-0.19,-0.34],[0.19,-0.34]]){ const l=B(0.1,0.5,0.11,legc); l.position.set(lx,0.25,lz); g.add(l); }
-  const tail=new THREE.Mesh(puff,matc(wool)); tail.position.set(0,0.96,-0.58); tail.scale.setScalar(0.45); g.add(tail);
+  const tail=new THREE.Mesh(puff,matc(wool)); tail.position.set(0,0.96,-0.58); tail.scale.setScalar(0.45); g.add(tail); puffs.push(tail);
   eyePair(g,0,1.15,0.79,0.1,0.03);
   g.scale.setScalar(scale); g.add(blobShadow(0.6));
+  g.userData.sheepWool={body,puffs,shorn:false};
   return g;
 }
 function makeDonkeyMesh(scale){
@@ -4540,7 +4542,9 @@ function computePrompt(){
   { const wl=wildNear(3.0); if(wl&&((pack.berries||0)>0||(wl.trust||0)>0)) add(wl.x,wl.z,3.0,2.4,'Offer berries to the '+PET_DEF[wl.kind].label+(wl.young?' (young)':'')+' — trust '+((wl.trust||0)+'/3'),()=>offerBerries(wl)); }
   if(riding) add(P.x,P.z,99,3.2,'Dismount '+riding.name+' the horse',()=>dismountHorse());
   else { const hs=horseNear(2.9); if(hs) add(hs.x,hs.z,2.9,2.55,'Ride '+hs.name+' the horse',()=>mountHorse(hs)); }
-  { const pt=petNear(1.8); if(pt&&!riding&&pt.kind!=='horse') add(pt.x,pt.z,1.8,2.8,(killArm&&killArm.ref===pt&&worldT<killArm.until?'Press E again to slaughter ':'Slaughter ')+pt.name+' the '+PET_DEF[pt.kind].pet+' · +'+PET_DEF[pt.kind].raw+' raw meat'+(PET_DEF[pt.kind].hide?' +1 hide':''),()=>promptSlaughter(pt)); }
+  { const pt=petNear(1.8); if(pt&&!riding){
+    if(pt.kind==='sheep'&&!(pt.woolT>0)) add(pt.x,pt.z,1.8,3.1,'Shear '+pt.name+' the sheep · +1 wool',()=>shearSheep(pt));
+    if(pt.kind!=='horse') add(pt.x,pt.z,1.8,2.8,(killArm&&killArm.ref===pt&&worldT<killArm.until?'Press E again to slaughter ':'Slaughter ')+pt.name+' the '+PET_DEF[pt.kind].pet+' · +'+PET_DEF[pt.kind].raw+' raw meat'+(PET_DEF[pt.kind].hide?' +1 hide':''),()=>promptSlaughter(pt)); } }
   if(isNight()) for(const h of huts) add(h.x,h.z,4.7,1.5,'Sleep until dawn',()=>sleepHut());
   if(!C.length) return null;
   C.sort((a,b)=>a.score-b.score);
@@ -6182,6 +6186,8 @@ const PET_KINDS=['deer','boar','rabbit','fox','wolf','sheep','donkey','horse','d
 const BEASTS=[deer,boars,rabbits,foxes,wolves,sheep,donkeys,horses,dogs];
 /* what a tame adult gives the camp every so often: pigs root up truffles, rabbits shed fiber */
 const PET_PROD={boar:{item:'truffle',every:85,msg:n=>'🐗 '+n+' has rooted up a truffle and carried it to the camp store (+1 truffle).'},rabbit:{item:'fiber',every:70,msg:n=>'🐇 '+n+' shed a soft tuft — +1 fiber in the camp store.'},sheep:{item:'wool',every:80,msg:n=>'🐑 '+n+' was sheared — +1 wool in the camp store.'},donkey:{item:'wood',every:95,msg:n=>'🫏 '+n+' hauled a bundle of firewood to the camp store (+1 wood).'}};
+const WOOL_T=75;   /* a shorn sheep's fleece grows back in 75 s */
+function setSheepShorn(g,on){ const w=g&&g.userData&&g.userData.sheepWool; if(!w||w.shorn===!!on) return; w.shorn=!!on; for(const m of w.puffs) m.visible=!on; w.body.material=matc(on?0xd6bda6:0xe8e0ce); }
 let petProdT={boar:45,rabbit:35,sheep:40,donkey:50}, petBreedT={deer:95,boar:70,rabbit:55,fox:110,wolf:110,sheep:85,donkey:95,horse:110,dog:100}, killArm=null;
 function petsAll(){ let out=[]; for(const arr of BEASTS) out=out.concat(arr); return out; }
 function wildNear(r){ let best=null,bd=r; for(const a of petsAll()){ if(!a.alive||a.tame) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){ bd=d; best=a; } } return best; }
@@ -6221,6 +6227,13 @@ function petBorn(kind,x,z){
   flash(pd.ic+' A '+pd.pet+' is born at your camp — '+a.name+'!',4200); chronicle('A tame '+pd.pet+' was born at the camp ('+a.name+').');
   return a;
 }
+function shearSheep(a){
+  if(!a||!a.alive||!a.tame||a.kind!=='sheep'||a.young||a.woolT>0) return false;
+  a.woolT=WOOL_T; setSheepShorn(a.g,true);
+  pack.wool=(pack.wool||0)+1; updatePack();
+  flash('🐑 You shear '+a.name+' the sheep · +1 wool into your pack — the fleece grows back in about a minute. The sheep lives on.',3800);
+  return true;
+}
 function promptSlaughter(a){
   if(!a||!a.alive||!a.tame) return;
   if(killArm&&killArm.ref===a&&worldT<killArm.until){ killArm=null; slaughterPet(a); return; }
@@ -6251,6 +6264,7 @@ function restorePets(list){
 }
 function updatePets(dt){
   const all=petsAll();
+  for(const a of all){ if(!a.alive||a.kind!=='sheep') continue; if(a.woolT>0){ a.woolT-=dt; if(a.woolT<=0){ a.woolT=0; setSheepShorn(a.g,false); } } }
   for(const a of all){
     if(!a.alive||!a.tame) continue;
     if(a.young){
@@ -7467,6 +7481,7 @@ window.__ancient={
   trays:()=>TRAYS.map(t=>({x:+t.x.toFixed(1),z:+t.z.toFixed(1),leaves:t.leaves,spin:+t.spinT.toFixed(1),cocoons:t.cocoons,stocked:!!t.stocked})),
   offer:()=>{ const a=wildNear(3.4); if(!a) return null; offerBerries(a); return a.trust||0; },
   slaughterPet:()=>{ const a=petNear(3.4); if(!a) return null; slaughterPet(a); return true; },
+    shear:()=>{ const a=petNear(3.4); return a?shearSheep(a):false; },
   setGermFever:(s)=>{ germFever=s||0; return germFever; },
   setNausea:(s)=>{ nauseaT=s||0; return nauseaT; },
   setBandGerms:(i,n)=>{ const m=band[i]; if(!m||!m.n) return null; m.n.germs=clamp(n||0,0,100); return m.n.germs; },
