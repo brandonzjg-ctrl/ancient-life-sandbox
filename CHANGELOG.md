@@ -4,6 +4,9 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-31
 
+### The "Your band" panel is wider
+- The band list card is now **432 px wide** (the other left-column cards stay 238 px): `#leftcol{width:432px;align-items:flex-start}` + `#leftcol>.panel{width:238px}` + `#leftcol>#bandpanel{width:432px}`. With 12+ members every row ("Tu Gatherer ♥1 — gathering berries for the camp store" + the germ bar) used to be cut to ~76 px of activity text; at 432 px **0 of 16 rows clip** (measured in the DOM).
+
 ### The band can grow to sixteen
 - **Band size cap raised from 12 to 16** (`BAND_MAX`): travellers keep coming until 16, `inviteStranger` says "Your band is already 16 strong." when full, `spawnWanderer` stops at the cap, and the **Thrive** goal now reads "3 tribes, 16 in your band, 25 food in the store" (max 44). Seat angles, the camp-store standing ring and the band panel all already scale with the band size.
 

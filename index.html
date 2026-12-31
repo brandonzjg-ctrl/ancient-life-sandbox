@@ -197,7 +197,10 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0906;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f1e6d4;user-select:none;-webkit-user-select:none}
 canvas#c{position:fixed;inset:0;display:block;touch-action:none}
 .panel{background:rgba(22,16,10,.74);border:1px solid rgba(232,179,106,.22);border-radius:12px;padding:9px 11px;box-shadow:0 8px 26px rgba(0,0,0,.35);backdrop-filter:blur(5px)}
-#leftcol{position:fixed;left:12px;top:12px;width:238px;display:flex;flex-direction:column;gap:8px;z-index:6;max-height:calc(100vh - 24px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(232,179,106,.5) transparent}
+#leftcol{position:fixed;left:12px;top:12px;width:432px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;z-index:6;max-height:calc(100vh - 24px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(232,179,106,.5) transparent}
+#leftcol>.panel{width:238px}                 /* vitals / goal / inventory keep the narrow card */
+#leftcol>#bandpanel{width:432px}             /* the band list is wide so every row reads in full (16 members) */
+#leftcol>#bandpanel .brow{white-space:nowrap}
 #title{font-family:Georgia,"Times New Roman",serif;font-size:14px;letter-spacing:.22em;color:#f2c47e;font-weight:700}
 #dateline{font-size:12.5px;color:#eadcc2;margin-top:2px}
 #homeline{font-size:11px;color:#b7a487;margin-bottom:6px}
