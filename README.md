@@ -66,6 +66,14 @@ A new **Germs** meter sits under Greens in the HUD. Raw meat (+22), raw fish (+1
 - A small `<script>` right before the game script (`window.__bootErr`) catches boot errors in the capture phase: no WebGL → "This device could not start the 3D view — WebGL is unavailable or blocked…" and Begin is disabled; any other boot error shows "The game could not start: …". `#bootmsg` is a fixed banner at the bottom of the overlay. The guard ignores errors once the overlay is hidden (a running game is never covered).
 - If your own browser will not open the link: try the mirror short link or the direct Pages URL; the page itself is one 512 KB HTML plus `three.min.js`.
 
+## First-look video
+
+`first-look.mp4` (37 s, 1280×820, H.264, silent, ~7 MB; poster `first-look.jpg`) is the "new here?" tour linked from the title screen, notes.html and the hub. Eleven 3–4 s scenes over a caption strip, real game stills with a slow Ken Burns drift and 0.45 s crossfades, ending on a card with is.gd/ancientlife + QR.
+
+- Stills came from the headless harness: `__ancient.tp/nearest/setTime`, `openCraft()`, `openInv()`, `toggleSit()`, calling `computePrompt().fn()` to take the berry prompt, and `offer()` for the deer. For the deer shot the animal is frozen (`cool=99; fleeT=0; grazeT=1e9; tx=x; tz=z`) and the camera yaw is offset so the player does not hide it.
+- Composition is PIL (1280×820: 1280×713 game still + 107 px caption band, `DejaVuSans` 26 px / gold kicker 15 px spaced) piped as rawvideo to ffmpeg (`libx264 -crf 22 -preset slow -pix_fmt yuv420p -movflags +faststart`).
+- Regenerate: the generator lives in scratch `vid/make_video.py`; list of scenes/sources is in `/vid/stills/`.
+
 ## Pee and poop removed
 
 The bladder and bowel mechanics are gone entirely — no Bladder or Bowel meters, no V/B keys, no Pee/Poop buttons, no accidents, no wet patches, no poop piles, no pants mold, no band "needs a moment" errands and no urine puddles.

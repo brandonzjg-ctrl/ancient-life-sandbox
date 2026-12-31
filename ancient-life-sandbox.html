@@ -415,6 +415,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     </div>
     <div class="titlefoot">
       <a id="notesLink" class="btn notelink" href="notes.html">Notes &amp; controls →</a>
+      <a id="firstLookLink" class="btn notelink" href="first-look.mp4" target="_blank" rel="noopener">▶ Watch the first look (37 s)</a>
       <span class="muted">The notes live on their own page.</span>
       <span class="muted">Play online or share: <a href="https://is.gd/ancientlife" target="_blank" rel="noopener" style="color:#e8b36a;text-decoration:underline">is.gd/ancientlife</a> · <a href="https://tinyurl.com/ancientlifegame" target="_blank" rel="noopener" style="color:#e8b36a;text-decoration:underline">tinyurl.com/ancientlifegame</a></span>
     </div>
@@ -425,6 +426,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 <script>
 /* boot guard: if the game cannot start (no WebGL, a script failed to load) say so on the title screen instead of leaving a dead Begin button */
 (function(){
+  try{ if(location.protocol==='file:'){ var _fl=document.getElementById('firstLookLink'); if(_fl) _fl.style.display='none'; } }catch(e){}   /* the video lives online only */
   window.__bootErr=function(msg){
     try{
       var ov=document.getElementById('overlay');

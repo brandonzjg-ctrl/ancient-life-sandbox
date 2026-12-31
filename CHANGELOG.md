@@ -5,6 +5,12 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### First-look video (37 s) for new players
+- `first-look.mp4` (1280×820, 30 fps, H.264, 7.2 MB, silent) + poster `first-look.jpg`: eleven scenes with a caption strip under each — title, you wake, watch the bars, gather (berries prompt → +2 picked), drink at the river, chop & hunt, craft panel, night fire, tame a deer (trust 0/3 → 1/3), valley wide — then an end card with the link and QR (is.gd/ancientlife, brandonzjg-ctrl.github.io/ancient-life-sandbox, hub is.gd/sandboxes).
+- Built from real game stills captured in the headless harness (`__ancient.tp`, `nearest()`, `setTime`, `openCraft()`, `openInv()`, `toggleSit()`, `computePrompt().fn()`, `offer()`; deer shot freezes the animal with `cool=99; fleeT=0; grazeT=1e9; tx=x; tz=z` and offsets the camera so it is not hidden behind the player). Ken Burns + captions + crossfades rendered in PIL, piped to ffmpeg (`-crf 22 -preset slow`). Generator kept in scratch `vid/make_video.py`.
+- Title card: new "▶ Watch the first look (37 s)" link beside "Notes & controls →" (hidden automatically when the page is opened from `file:`); notes.html has "New here? ▶ Watch the 37-second first look" at the top; links.html hub + README mention it. Desktop has `Ancient Life - First Look.mp4`.
+- Verified: title link visible over http, hidden rule in the boot-guard script, game still boots (`errs()` []), standalone script sync, Pages serves `first-look.mp4` (video/mp4).
+
 ### Boot guard + more share links
 - If the page cannot start (WebGL missing/blocked, a script failed to load) the title screen now shows why and greys out Begin instead of being silently dead (`window.__bootErr`, a capture-phase `error` listener, `#bootmsg` banner; skipped once the overlay is hidden so late errors never cover a running game).
 - Title screen share line now lists both short links: `is.gd/ancientlife` and `tinyurl.com/ancientlifegame`.
