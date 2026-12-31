@@ -5,6 +5,16 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### Sheep, donkeys, horses and dogs — wool, pack donkeys, riding and a cloak
+- New herds on the hills: **sheep** (5, some horned), **donkeys** (2), **horses** (3) and wild **dogs** (2). All tameable with three berry offers like the rest; they graze and wander with a shared grazer, flee from people while wild, and are restocked to their counts each dawn.
+- Tame adults earn their keep: **sheep are sheared → +1 wool** to the camp store; **donkeys haul firewood → +1 wood**; dogs and tamed wolves guard the camp; all four kinds breed at the fire (tame cap 9 → 12).
+- **Riding**: press E at a tame grown horse to mount — twice as fast, Shift to gallop, E to dismount (sitting, sleeping, dying and reloading all dismount). Tame horses cannot be slaughtered; wild ones can be speared (horse 6 raw + hide, sheep 4+1, donkey 5+1, dog 3+1).
+- **Wool** (new item, trades for 4) + the **Silk-lined Cloak** recipe (3 wool, 1 silk, 2 fiber): night cold bites 25 % less (saved on the tool state as `tools.cloak`).
+- The same working tree also carries the silkworm sericulture pass (mulberry leaves, wild silkworms on mulberry bark, silkworm trays, cocoons, reeling silk thread at the fire, weaving silk cloth).
+- Verified headless: spawn counts/grounding, offer prompt, taming, ride prompt/mount/dismount, mounted speed 2.00×, sit dismounts, wool/wood production, cloak craft + warmth 10→7.5 per 10 s, save/load + old-save compat, newWorld reset, spear kill yields, 600-tick soak errs []; isolated previews read by the vision model as sheep (horned/plain), donkey, horse, dog, and the riding pose as seated correctly.
+
+## 2026-12-30
+
 ### First-look video v2 — seasonal weather scenes (45 s)
 - Re-cut `first-look.mp4` (45.2 s, 1356 frames, ~8.8 MB): new scene **10 · FOUR SEASONS** — a 2×2 collage of SPRING · BLOSSOM WIND / SUMMER · STORM / AUTUMN · WIND & LEAVES / WINTER · SNOW — and **11 · SNOW & BLIZZARD** (snow → blizzard split). New poster frame `first-look.jpg` taken from the four-seasons collage.
 - Captions updated: title says "About forty-five seconds"; "1 · YOU WAKE" and the end card now say band of seven; all links retitled 37 s → 45 s (title button, notes.html, links.html, README).
