@@ -3799,7 +3799,7 @@ function updateRabbit(r,dt){
   if(!dead){ const dp=D(P.x,P.z,r.x,r.z); if(dp<td){ td=dp; th={x:P.x,z:P.z}; } }
   for(const m of band){ if(m.down>0) continue; const dm=D(m.x,m.z,r.x,r.z); if(dm<5.5&&dm<td){ td=dm; th={x:m.x,z:m.z}; } }
   r.cool-=dt;
-  if(th&&r.cool<=0){ r.fleeT=1.3; r.cool=4; }
+  if(th&&!r.tame&&r.cool<=0){ r.fleeT=1.3; r.cool=4; }
   let spd=0;
   if(r.fleeT>0&&th){ r.fleeT-=dt; const dx=r.x-th.x,dz=r.z-th.z,l=Math.hypot(dx,dz)||1; r.x+=dx/l*7*dt; r.z+=dz/l*7*dt; r.yaw=Math.atan2(dx,dz); spd=7; }
   else {
@@ -3818,7 +3818,7 @@ function updateFox(f,dt){
   if(!dead){ const dp=D(P.x,P.z,f.x,f.z); if(dp<td){ td=dp; th={x:P.x,z:P.z}; } }
   for(const m of band){ if(m.down>0) continue; const dm=D(m.x,m.z,f.x,f.z); if(dm<6.5&&dm<td){ td=dm; th={x:m.x,z:m.z}; } }
   f.cool-=dt;
-  if(th&&f.cool<=0){ f.fleeT=1.6; f.cool=5; }
+  if(th&&!f.tame&&f.cool<=0){ f.fleeT=1.6; f.cool=5; }
   let spd=0;
   if(f.fleeT>0&&th){ f.fleeT-=dt; const dx=f.x-th.x,dz=f.z-th.z,l=Math.hypot(dx,dz)||1; const wob=Math.sin(worldT*4+f.seed)*0.35; f.x+=(dx/l+wob*0.4)*6.6*dt; f.z+=(dz/l)*6.6*dt; f.yaw=Math.atan2(dx,dz); spd=6.6; }
   else {
@@ -3833,6 +3833,17 @@ function updateFox(f,dt){
 }
 function updateWolf(w,dt){
   if(!w.alive) return;
+  if(w.tame||w.calmT>0){   /* a dog (or a wolf calmed with berries) keeps to the camp, hunting nothing */
+    if(w.calmT>0&&!w.tame) w.calmT-=dt;
+    let spd=0; w.wanderT=(w.wanderT||0)-dt;
+    const hx=w.tame&&w.home?w.home.x:w.x, hz=w.tame&&w.home?w.home.z:w.z;
+    if(w.wanderT<=0){ w.wanderT=3+hash(Math.floor(worldT),w.seed*100|0,5)*3; const a=hash(Math.floor(worldT),w.seed*100|0,6)*TAU; const far=D(w.x,w.z,hx,hz)>13; w.tx=(far?hx:w.x)+Math.cos(a)*4; w.tz=(far?hz:w.z)+Math.sin(a)*4; }
+    const dx=w.tx-w.x, dz=w.tz-w.z, l=Math.hypot(dx,dz);
+    if(l>0.8){ spd=1.9; w.x+=dx/l*spd*dt; w.z+=dz/l*spd*dt; w.yaw=Math.atan2(dx,dz); }
+    w.x=clamp(w.x,-1400,1400); w.z=clamp(w.z,-1400,1400);
+    w.g.position.set(w.x,heightAt(w.x,w.z)+(spd>0?Math.abs(Math.sin(worldT*9+w.seed))*0.05:0),w.z);
+    w.g.rotation.y=w.yaw; return;
+  }
   w.aggroT=(w.aggroT||0)-dt; if(w.aggroT<=0) w.aggroBy=null;
   const leashed=D(w.x,w.z,w.home.x,w.home.z)>20;
   const nightW=isNight(), rng=nightW?13.5:7.5;
@@ -3848,7 +3859,7 @@ function updateWolf(w,dt){
     else { w.yaw=Math.atan2(tgt.x-w.x,tgt.z-w.z); w.atk-=dt; if(w.atk<=0&&tw){ w.atk=1.4; if(tw==='P') damagePlayer(8,'wolf'); else hurtMember(tw,4,'wolf'); } }
   } else {
     let prey=null,pd=11;
-    for(const d of deer){ if(d.alive){ const dd=D(d.x,d.z,w.x,w.z); if(dd<pd){pd=dd;prey=d;} } }
+    for(const d of deer){ if(d.alive&&!d.tame){ const dd=D(d.x,d.z,w.x,w.z); if(dd<pd){pd=dd;prey=d;} } }
     if(prey){
       const dx=prey.x-w.x,dz=prey.z-w.z,l=Math.hypot(dx,dz)||1; spd=5.6; w.x+=dx/l*spd*dt; w.z+=dz/l*spd*dt; w.yaw=Math.atan2(dx,dz);
       if(l<1.7){ w.atk-=dt; if(w.atk<=0){ w.atk=1.2; hurtAnimal(prey,1,w); } }
@@ -3953,6 +3964,7 @@ const GOALS=[
   {t:'Craft a waterskin at the workshop', cur:()=>tools.skin?1:0, max:1, lbl:()=>tools.skin?'done':'0/1', done:()=>!!tools.skin},
   {t:'Plant 3 seed patches', cur:()=>Math.min(3,plantedPlots()), max:3, lbl:()=>Math.min(3,plantedPlots())+'/3', done:()=>plantedPlots()>=3},
   {t:'Put 10 food in the camp store', cur:()=>Math.min(10,storeFood()), max:10, lbl:()=>Math.min(10,storeFood())+'/10', done:()=>storeFood()>=10},
+  {t:'Tame a wild animal — stand close and offer it berries (E)', cur:()=>Math.min(1,tamedCount()), max:1, lbl:()=>tamedCount()?'done':'0/1', done:()=>tamedCount()>=1},
   {t:'Grow your band to 8', cur:()=>Math.min(8,band.length), max:8, lbl:()=>band.length+'/8', done:()=>band.length>=8},
   {t:'Found a second tribe at a new campfire', cur:()=>Math.min(2,tribes.length), max:2, lbl:()=>tribes.length+'/2 tribes', done:()=>tribes.length>=2},
   {t:'Reach Day 3', cur:()=>Math.min(3,day), max:3, lbl:()=>'Day '+day+'/3', done:()=>day>=3},
@@ -4222,6 +4234,8 @@ function computePrompt(){
     if(nb){ const bd=BUG_DEFS[nb.kind]; add(nb.x,nb.z,1.8,3.0,'Catch the '+bd.label+(bd.sting?' (it may sting)':''),()=>catchBug(nb)); } }
   if(waterNear()) add(P.x+Math.sin(P.yaw)*1.6,P.z+Math.cos(P.yaw)*1.6,2.2,2,tools.skin?'Drink from the river & fill waterskin':'Drink from the river',drinkRiver);
   if(gk.leech>=GKEXTRA.leech.th) add(P.x,P.z,1.6,3.4,'Pull the leech off your leg',pullLeech);
+  { const wl=wildNear(3.0); if(wl&&((pack.berries||0)>0||(wl.trust||0)>0)) add(wl.x,wl.z,3.0,2.4,'Offer berries to the '+PET_DEF[wl.kind].label+(wl.young?' (young)':'')+' — trust '+((wl.trust||0)+'/3'),()=>offerBerries(wl)); }
+  { const pt=petNear(1.8); if(pt) add(pt.x,pt.z,1.8,2.8,(killArm&&killArm.ref===pt&&worldT<killArm.until?'Press E again to slaughter ':'Slaughter ')+pt.name+' the '+PET_DEF[pt.kind].pet+' · +'+PET_DEF[pt.kind].raw+' raw meat'+(PET_DEF[pt.kind].hide?' +1 hide':''),()=>promptSlaughter(pt)); }
   if(isNight()) for(const h of huts) add(h.x,h.z,4.7,1.5,'Sleep until dawn',()=>sleepHut());
   if(!C.length) return null;
   C.sort((a,b)=>a.score-b.score);
@@ -4791,11 +4805,11 @@ function strike(){
       return;
     }
     let best=null,bd=3.2;
-    for(const a of deer){ if(!a.alive) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
-    for(const a of boars){ if(!a.alive) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
-    for(const a of rabbits){ if(!a.alive) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
-    for(const a of foxes){ if(!a.alive) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
-    for(const a of wolves){ if(!a.alive) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
+    for(const a of deer){ if(!a.alive||a.tame) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
+    for(const a of boars){ if(!a.alive||a.tame) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
+    for(const a of rabbits){ if(!a.alive||a.tame) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
+    for(const a of foxes){ if(!a.alive||a.tame) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
+    for(const a of wolves){ if(!a.alive||a.tame) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){bd=d;best=a;} }
     if(best){ const dmg=2+(tools.spear>=2?1:0); hurtAnimal(best,dmg,P); wearTool('spear',tools.spear>=2?2.2:3); return; }
     flash('You thrust your spear at empty air.');
     return;
@@ -5103,7 +5117,7 @@ function newWorld(){
   for(let i=STORES.length-1;i>=1;i--){ const st=STORES[i]; if(st.g) scene.remove(st.g); const oi=obstacles.findIndex(o=>Math.abs(o.x-st.x)<0.01&&Math.abs(o.z-st.z)<0.01&&o.r===0.75); if(oi>=0) obstacles.splice(oi,1); STORES.splice(i,1); }
   for(let i=plots.length-1;i>=0;i--){ const pl=plots[i]; if(pl.home) continue; for(const sl of pl.slots) hideSlot(sl); for(const m of (pl.meshes||[])) scene.remove(m); if(pl.waterDisc) scene.remove(pl.waterDisc); plots.splice(i,1); }
   for(const w of [...strangers]){ scene.remove(w.h.g); if(w.tagEl&&w.tagEl.parentNode) w.tagEl.parentNode.removeChild(w.tagEl); }
-  strangers.length=0; nextWanderAt=55; glowT=0; sitting=false; reliefT=0; reliefCd=0;
+  strangers.length=0; nextWanderAt=55; glowT=0; sitting=false; reliefT=0; reliefCd=0; resetPets();
   V.hp=100; V.hunger=100; V.thirst=100; V.warmth=100; V.bladder=0; V.bowel=0; V.germs=0; gk=gkZero(); gkStageOn={}; gkTickT={}; holdBladder=0; holdBowel=0; V.rest=100; V.greens=70; pantsWet=0; pantsSoil=0; pantsMold=0; moldDropT=0; peeMold=0; peeDropT=0; updatePantsFx();
   for(const k in pack) pack[k]=0;
   Object.assign(pack,{wood:1,fiber:1,berries:2,seeds:3,wheatSeed:2,riceSeed:2,gourdSeed:1,beanSeed:2});
@@ -5382,11 +5396,11 @@ function nextNodeTask(m){
 }
 function nearestPrey(m){
   let best=null,bd=70;
-  for(const b of boars){ if(b.alive&&D(b.x,b.z,CAMP.x,CAMP.z)<15&&!band.some(o=>o!==m&&o.task&&o.task.ref===b)){ best=b; bd=0; } }
-  for(const w of wolves){ if(w.alive&&D(w.x,w.z,CAMP.x,CAMP.z)<15&&!band.some(o=>o!==m&&o.task&&o.task.ref===w)){ best=w; bd=0; } }
-  for(const a of deer){ if(!a.alive) continue; if(band.some(o=>o!==m&&o.task&&o.task.ref===a)) continue; if(D(a.x,a.z,CAMP.x,CAMP.z)>34) continue; const d=D(a.x,a.z,m.x,m.z); if(d<bd){bd=d;best=a;} }
-  for(const a of rabbits){ if(!a.alive) continue; if(band.some(o=>o!==m&&o.task&&o.task.ref===a)) continue; if(D(a.x,a.z,CAMP.x,CAMP.z)>30) continue; const d=D(a.x,a.z,m.x,m.z); if(d<bd){bd=d;best=a;} }
-  for(const a of foxes){ if(!a.alive) continue; if(band.some(o=>o!==m&&o.task&&o.task.ref===a)) continue; if(D(a.x,a.z,CAMP.x,CAMP.z)>28) continue; const d=D(a.x,a.z,m.x,m.z); if(d<bd){bd=d;best=a;} }
+  for(const b of boars){ if(b.alive&&!b.tame&&D(b.x,b.z,CAMP.x,CAMP.z)<15&&!band.some(o=>o!==m&&o.task&&o.task.ref===b)){ best=b; bd=0; } }
+  for(const w of wolves){ if(w.alive&&!w.tame&&D(w.x,w.z,CAMP.x,CAMP.z)<15&&!band.some(o=>o!==m&&o.task&&o.task.ref===w)){ best=w; bd=0; } }
+  for(const a of deer){ if(!a.alive||a.tame) continue; if(band.some(o=>o!==m&&o.task&&o.task.ref===a)) continue; if(D(a.x,a.z,CAMP.x,CAMP.z)>34) continue; const d=D(a.x,a.z,m.x,m.z); if(d<bd){bd=d;best=a;} }
+  for(const a of rabbits){ if(!a.alive||a.tame) continue; if(band.some(o=>o!==m&&o.task&&o.task.ref===a)) continue; if(D(a.x,a.z,CAMP.x,CAMP.z)>30) continue; const d=D(a.x,a.z,m.x,m.z); if(d<bd){bd=d;best=a;} }
+  for(const a of foxes){ if(!a.alive||a.tame) continue; if(band.some(o=>o!==m&&o.task&&o.task.ref===a)) continue; if(D(a.x,a.z,CAMP.x,CAMP.z)>28) continue; const d=D(a.x,a.z,m.x,m.z); if(d<bd){bd=d;best=a;} }
   return best;
 }
 function updateBand(dt){
@@ -5409,8 +5423,8 @@ function updateBand(dt){
     /* ---- defend the player from predators ---- */
     if(m.role!=='Child'&&!dead){
       let threat=null, td3=11;
-      for(const a of boars){ if(!a.alive) continue; const dp=D(a.x,a.z,P.x,P.z); if(dp<td3&&(a.aggroBy===P||dp<7)){ td3=dp; threat=a; } }
-      if(!threat) for(const a of wolves){ if(!a.alive) continue; const dp=D(a.x,a.z,P.x,P.z); if(dp<td3&&(a.aggroBy===P||dp<7)){ td3=dp; threat=a; } }
+      for(const a of boars){ if(!a.alive||a.tame) continue; const dp=D(a.x,a.z,P.x,P.z); if(dp<td3&&(a.aggroBy===P||dp<7)){ td3=dp; threat=a; } }
+      if(!threat) for(const a of wolves){ if(!a.alive||a.tame) continue; const dp=D(a.x,a.z,P.x,P.z); if(dp<td3&&(a.aggroBy===P||dp<7)){ td3=dp; threat=a; } }
       if(threat&&D(m.x,m.z,threat.x,threat.z)<30){
         const d0=D(threat.x,threat.z,m.x,m.z), kn=threat.kind==='boar'?'boar':'wolf';
         if(d0>1.9){ walk(m,threat.x,threat.z,4.6,dt,1.7); m.activity='rushing to help you!'; }
@@ -5491,7 +5505,7 @@ function updateBand(dt){
         if(D(m.x,m.z,STORE.x,STORE.z)<2.7){ store.raw+=m.carryN; if(m.carryHide) store.hide+=m.carryHide; chronicle(m.name+' brought '+m.carryN+' raw meat to the camp store.'); m.carryN=0; m.carryHide=0; }
         applyMember(m,dt); continue;
       }
-      if(m.task&&(!m.task.ref.alive||D(m.task.ref.x,m.task.ref.z,CAMP.x,CAMP.z)>40)) m.task=null;
+      if(m.task&&(!m.task.ref.alive||m.task.ref.tame||D(m.task.ref.x,m.task.ref.z,CAMP.x,CAMP.z)>40)) m.task=null;
       if(!m.task&&store.raw<6){ const prey=nearestPrey(m); if(prey) m.task={type:prey.kind,ref:prey}; }
       if(!m.task){
         if(!m.wander||(m.wanderT=(m.wanderT||0)-dt)<=0){ const t=Math.floor(worldT); m.wander={x:CAMP.x+(hash(i,t,4)-0.5)*14,z:CAMP.z+(hash(i,t,5)-0.5)*14}; m.wanderT=3+hash(i,t,6)*2; }
@@ -5811,7 +5825,7 @@ function killAnimal(a,by){
 }
 function reviveAnimal(a){
   const s=randSpotForest();
-  a.x=s.x; a.z=s.z; a.alive=true; a.hp=a.kind==='deer'?3:a.kind==='rabbit'?1:a.kind==='fox'?2:a.kind==='wolf'?6:9; a.fleeT=0; a.cool=0; a.atk=0; a.grazeT=2; a.wanderT=2; a.aggroBy=null; a.aggroT=0; if(a.kind==='deer') a.home={x:s.x,z:s.z};
+  a.x=s.x; a.z=s.z; a.alive=true; a.hp=a.kind==='deer'?3:a.kind==='rabbit'?1:a.kind==='fox'?2:a.kind==='wolf'?6:9; a.fleeT=0; a.cool=0; a.atk=0; a.grazeT=2; a.wanderT=2; a.aggroBy=null; a.aggroT=0; a.home={x:s.x,z:s.z}; a.tame=false; a.young=false; a.grow=1; a.g.scale.setScalar(1); a.name=null; a.trust=0; a.calmT=0;
   a.g.visible=true; a.g.rotation.set(0,0,0);
 }
 function restockAnimals(){
@@ -5837,7 +5851,7 @@ function updateDeer(d,dt){
   if(!dead){ const dp=D(P.x,P.z,d.x,d.z); if(dp<td){ td=dp; th={x:P.x,z:P.z}; } }
   for(const m of band){ if(m.down>0) continue; const dm=D(m.x,m.z,d.x,d.z); if(dm<8.5&&dm<td-1.2){ td=dm; th={x:m.x,z:m.z}; } }
   d.cool-=dt;
-  if(th&&d.cool<=0){ d.fleeT=1.7; d.cool=8.5; }
+  if(th&&!d.tame&&d.cool<=0){ d.fleeT=1.7; d.cool=8.5; }
   let spd=0;
   if(d.fleeT>0&&th){
     d.fleeT-=dt;
@@ -5860,6 +5874,17 @@ function updateDeer(d,dt){
 }
 function updateBoar(b,dt){
   if(!b.alive) return;
+  if(b.tame||b.calmT>0){   /* a tame pig (or a boar calmed with berries) roots and wanders near the fire */
+    if(b.calmT>0&&!b.tame) b.calmT-=dt;
+    let spd=0; b.wanderT=(b.wanderT||0)-dt;
+    const hx=b.tame&&b.home?b.home.x:b.x, hz=b.tame&&b.home?b.home.z:b.z;
+    if(b.wanderT<=0){ b.wanderT=3+hash(Math.floor(worldT),b.seed*100|0,5)*3; const a=hash(Math.floor(worldT),b.seed*100|0,6)*TAU; const far=D(b.x,b.z,hx,hz)>12; b.tx=(far?hx:b.x)+Math.cos(a)*4; b.tz=(far?hz:b.z)+Math.sin(a)*4; }
+    const dx=b.tx-b.x, dz=b.tz-b.z, l=Math.hypot(dx,dz);
+    if(l>0.8){ spd=1.4; b.vx=dx/l*spd; b.vz=dz/l*spd; b.yaw=Math.atan2(dx,dz); } else { b.vx=0; b.vz=0; }
+    if(spd>0){ const nx=clamp(b.x+b.vx*dt,-1400,1400), nz=clamp(b.z+b.vz*dt,-1400,1400); if(heightAt(nx,nz)>-0.25){ b.x=nx; b.z=nz; } }
+    b.g.position.set(b.x,heightAt(b.x,b.z)+(spd>0?Math.abs(Math.sin(worldT*9+b.seed))*0.05:0),b.z);
+    b.g.rotation.y=b.yaw; b.g.rotation.x=0; return;
+  }
   b.cool=(b.cool||0)-dt;
   let tgt=null, td=6.0, tw=null;
   b.aggroT=(b.aggroT||0)-dt; if(b.aggroT<=0) b.aggroBy=null;
@@ -5900,6 +5925,7 @@ function updateAnimals(dt){
   for(const r of rabbits) updateRabbit(r,dt);
   for(const f of foxes) updateFox(f,dt);
   for(const w of wolves) updateWolf(w,dt);
+  updatePets(dt);
   updateBirds(dt);
   for(const f of fish){
     f.s+=f.dir*f.spd*dt*0.62;
@@ -5910,6 +5936,123 @@ function updateAnimals(dt){
     f.g.position.set(f.s,-0.16+f.jumpY,riverZ(f.s)+f.off);
     f.g.rotation.y=f.dir>0?0:Math.PI;
     f.g.rotation.z=f.jumpV>0?-0.7*f.dir:0;
+  }
+}
+
+/* ---------- domestication: tame wild animals with berries, keep them at your fire, breed them, use them ---------- */
+const PET_DEF={
+  deer:{label:'deer',pet:'deer',ic:'🦌',raw:4,hide:1,names:['Dapple','Fawn','Doe','Hart','Bramble']},
+  boar:{label:'boar',pet:'pig',ic:'🐗',raw:6,hide:1,names:['Trotter','Snout','Truffle','Bristle','Mudpie']},
+  rabbit:{label:'rabbit',pet:'rabbit',ic:'🐇',raw:2,hide:0,names:['Fluff','Hop','Clover','Pip','Thistle']},
+  fox:{label:'fox',pet:'fox',ic:'🦊',raw:2,hide:1,names:['Rusty','Ember','Sly','Tails','Copper']},
+  wolf:{label:'wolf',pet:'dog',ic:'🐕',raw:3,hide:1,names:['Bark','Fang','Ash','Wags','Wolfy']},
+};
+const PET_KINDS=['deer','boar','rabbit','fox','wolf'];
+const BEASTS=[deer,boars,rabbits,foxes,wolves];
+/* what a tame adult gives the camp every so often: pigs root up truffles, rabbits shed fiber */
+const PET_PROD={boar:{item:'truffle',every:85},rabbit:{item:'fiber',every:70}};
+let petProdT={boar:45,rabbit:35}, petBreedT={deer:95,boar:70,rabbit:55,fox:110,wolf:110}, killArm=null;
+function petsAll(){ let out=[]; for(const arr of BEASTS) out=out.concat(arr); return out; }
+function wildNear(r){ let best=null,bd=r; for(const a of petsAll()){ if(!a.alive||a.tame) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){ bd=d; best=a; } } return best; }
+function petNear(r){ let best=null,bd=r; for(const a of petsAll()){ if(!a.alive||!a.tame||a.young) continue; const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<bd){ bd=d; best=a; } } return best; }
+function tamedCount(kind){ let n=0; for(const a of petsAll()) if(a.alive&&a.tame&&(!kind||a.kind===kind)) n++; return n; }
+function spawnKind(kind,x,z){ return kind==='deer'?spawnDeer(x,z):kind==='boar'?spawnBoar(x,z):kind==='rabbit'?spawnRabbit(x,z):kind==='fox'?spawnFox(x,z):spawnWolf(x,z); }
+function petSetup(a,name,hx,hz){
+  const pd=PET_DEF[a.kind]||PET_DEF.deer;
+  a.tame=true; a.trust=3; a.calmT=1e9; a.fleeT=0; a.cool=10; a.atk=0; a.aggroT=0; a.aggroBy=null; a.warned=false;
+  a.name=name||a.name||pd.names[Math.floor(Math.random()*pd.names.length)];
+  a.home={x:(hx!=null?hx:HOME_FIRE.x+(Math.random()-0.5)*7), z:(hz!=null?hz:HOME_FIRE.z+(Math.random()-0.5)*7)};
+  a.prodT=45+Math.random()*45;
+  if(a.young){ a.grow=a.grow||0; a.g.scale.setScalar(0.45+0.55*Math.min(1,a.grow)); } else { a.grow=1; a.g.scale.setScalar(1); }
+  return a;
+}
+function offerBerries(a){
+  if(!a||!a.alive||a.tame) return;
+  if((pack.berries||0)<=0){ flash('No berries to offer — pick some from a bush (E).'); return; }
+  const pd=PET_DEF[a.kind]||PET_DEF.deer;
+  pack.berries--; a.trust=(a.trust||0)+1; a.calmT=35; a.fleeT=0; a.cool=10; a.atk=0; a.aggroT=0; a.aggroBy=null;
+  updatePack(); SFX.eat();
+  if(a.trust>=3) tameAnimal(a);
+  else flash(pd.ic+' The '+pd.label+' sniffs the berries and stays close — trust '+a.trust+'/3',3200);
+}
+function tameAnimal(a){
+  const pd=PET_DEF[a.kind]||PET_DEF.deer;
+  petSetup(a);
+  flash(pd.ic+' The '+pd.label+' is tame now — '+a.name+' will live at your fire',4200);
+  chronicle('You tamed a '+pd.label+' — '+a.name+'.'); SFX.craft();
+}
+function petBorn(kind,x,z){
+  const pd=PET_DEF[kind]||PET_DEF.deer;
+  const a=spawnKind(kind,x,z); a.young=true; a.grow=0; petSetup(a,null,x,z); a.g.scale.setScalar(0.45);
+  flash(pd.ic+' A '+pd.pet+' is born at your camp — '+a.name+'!',4200); chronicle('A tame '+pd.pet+' was born at the camp ('+a.name+').');
+  return a;
+}
+function promptSlaughter(a){
+  if(!a||!a.alive||!a.tame) return;
+  if(killArm&&killArm.ref===a&&worldT<killArm.until){ killArm=null; slaughterPet(a); return; }
+  killArm={ref:a,until:worldT+4};
+  flash(PET_DEF[a.kind].ic+' Press E again to slaughter '+a.name+' the '+PET_DEF[a.kind].pet+' — it cannot be undone.',3400);
+}
+function slaughterPet(a){
+  if(!a||!a.alive||!a.tame) return;
+  const pd=PET_DEF[a.kind]||PET_DEF.deer; a.alive=false; a.g.visible=false; a.tame=false;
+  pack.raw+=pd.raw; pack.hide+=pd.hide; addSkill('hunting',1);
+  flash(pd.ic+' You slaughter '+a.name+' the '+pd.pet+' · +'+pd.raw+' raw meat'+(pd.hide?' · +1 hide':''),3600);
+  chronicle('You slaughtered '+a.name+' the '+pd.pet+'.'); updatePack();
+}
+function resetPets(){
+  for(const a of petsAll()){ a.tame=false; a.young=false; a.grow=1; a.g.scale.setScalar(1); a.name=null; a.trust=0; a.calmT=0; a.aggroBy=null; a.aggroT=0; }
+  petProdT={boar:45,rabbit:35}; petBreedT={deer:95,boar:70,rabbit:55,fox:110,wolf:110}; killArm=null;
+}
+function restorePets(list){
+  resetPets();
+  for(const p of (list||[])){
+    if(!p||!PET_DEF[p.k]) continue;
+    let a=petsAll().find(x=>x.kind===p.k&&x.alive&&!x.tame);
+    if(!a) a=spawnKind(p.k,p.x||CAMP.x,p.z||CAMP.z);
+    a.x=p.x||CAMP.x; a.z=p.z||CAMP.z; a.young=!!p.y; a.grow=p.g||1; petSetup(a,p.n);
+    if(!a.young){ a.young=false; a.grow=1; a.g.scale.setScalar(1); }
+    a.g.position.set(a.x,heightAt(a.x,a.z),a.z);
+  }
+}
+function updatePets(dt){
+  const all=petsAll();
+  for(const a of all){
+    if(!a.alive||!a.tame) continue;
+    if(a.young){
+      a.grow=Math.min(1,(a.grow||0)+dt/150); a.g.scale.setScalar(0.45+0.55*a.grow);
+      if(a.grow>=1){ a.young=false; a.g.scale.setScalar(1); a.prodT=30+Math.random()*30; flash('🐾 '+a.name+' has grown up.',3200); chronicle(a.name+' grew up.'); }
+    }
+  }
+  /* the tame adults at the fire give something back */
+  for(const k in PET_PROD){
+    const P2=PET_PROD[k]; petProdT[k]=(petProdT[k]==null?40:petProdT[k])-dt;
+    if(petProdT[k]>0) continue; petProdT[k]=P2.every*(0.85+Math.random()*0.3);
+    const adult=all.find(a=>a.alive&&a.tame&&a.kind===k&&!a.young&&Math.hypot(a.x-HOME_FIRE.x,a.z-HOME_FIRE.z)<18);
+    if(!adult) continue;
+    store[P2.item]=(store[P2.item]||0)+1;
+    if(k==='boar') flash('🐗 '+adult.name+' has rooted up a truffle and carried it to the camp store (+1 truffle).',3600);
+    else flash('🐇 '+adult.name+' shed a soft tuft — +1 fiber in the camp store.',3600);
+  }
+  /* two tame adults of the same kind at the fire breed */
+  for(const k of PET_KINDS){
+    petBreedT[k]=(petBreedT[k]==null?80:petBreedT[k])-dt;
+    if(petBreedT[k]>0) continue; petBreedT[k]=95+Math.random()*70;
+    const camp=all.filter(a=>a.alive&&a.tame&&a.kind===k&&!a.young&&Math.hypot(a.x-HOME_FIRE.x,a.z-HOME_FIRE.z)<18);
+    if(camp.length<2||tamedCount()>=9) continue;
+    const m=camp[0];
+    petBorn(k,m.x+(Math.random()-0.5)*2.2,m.z+(Math.random()-0.5)*2.2);
+  }
+  /* a dog keeps wolves off the camp */
+  for(const w of wolves){
+    if(!w.alive||!w.tame) continue;
+    let tgt=null,td=12;
+    for(const o of wolves){ if(!o.alive||o.tame) continue; const d=Math.hypot(o.x-HOME_FIRE.x,o.z-HOME_FIRE.z); if(d<td){ td=d; tgt=o; } }
+    if(!tgt) continue;
+    const dx=tgt.x-w.x, dz=tgt.z-w.z, l=Math.hypot(dx,dz)||1;
+    if(l>1.7){ w.x+=dx/l*5.5*dt; w.z+=dz/l*5.5*dt; w.yaw=Math.atan2(dx,dz); }
+    else { w.atk=(w.atk||0)-dt; if(w.atk<=0){ w.atk=1.2; hurtAnimal(tgt,1,w); if(!w.barkT||worldT>w.barkT){ w.barkT=worldT+6; flash('🐕 '+w.name+' barks and drives a wolf away from the camp!',3200); } } }
+    w.g.position.set(w.x,heightAt(w.x,w.z),w.z); w.g.rotation.y=w.yaw;
   }
 }
 
@@ -6080,7 +6223,7 @@ function saveGame(){
       pack:Object.assign({},pack),store:Object.assign({},store),
       tools:{axe:tools.axe,spear:tools.spear,torch:tools.torch,skin:tools.skin?{water:tools.skin.water,max:tools.skin.max}:null,dur:{axe:+tools.dur.axe.toFixed(1),spear:+tools.dur.spear.toFixed(1),torch:+tools.dur.torch.toFixed(1)}},
       respawns,goals:goalsDone.slice(),weather,muted:audioMuted,
-      fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(3)},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1),germFever:+germFever.toFixed(1),gfk:germFeverKind,gk:gkSave(),imm:+germImmune.toFixed(0),nausea:+nauseaT.toFixed(1)},tales:Object.keys(talesHeard),skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),fungi:Object.keys(fungiFound),bugs:Object.keys(bugsFound),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
+      fresh:{p:packFresh,s:storeFresh,rot:+packRot.toFixed(3)},ail:{poison:+ailments.poison.toFixed(1),fever:+ailments.fever.toFixed(1),germFever:+germFever.toFixed(1),gfk:germFeverKind,gk:gkSave(),imm:+germImmune.toFixed(0),nausea:+nauseaT.toFixed(1)},tales:Object.keys(talesHeard),pets:petsAll().filter(a=>a.alive&&a.tame).map(a=>({k:a.kind,x:+a.x.toFixed(1),z:+a.z.toFixed(1),y:a.young?1:0,g:+(a.grow||0).toFixed(2),n:a.name})),skills:JSON.parse(JSON.stringify(skills)),bp:Object.keys(blueprints),fungi:Object.keys(fungiFound),bugs:Object.keys(bugsFound),racks:RACKS.map(r=>({x:+r.x.toFixed(2),z:+r.z.toFixed(2),q:r.queue})),snares:SNARES.map(s=>({x:+s.x.toFixed(2),z:+s.z.toFixed(2)})),composts:COMPOSTS.map(c=>({x:+c.x.toFixed(2),z:+c.z.toFixed(2),q:c.queue,r:c.ready})),pois:Object.keys(poiFound),
       plots:plots.map(pl=>({x:+pl.x.toFixed(2),z:+pl.z.toFixed(2),crop:pl.crop,plantedAt:pl.plantedAt,grow:+pl.grow.toFixed(3),growAt:+(pl.growAt||0).toFixed(2),ripe:pl.ripe,moist:+pl.moist.toFixed(2),left:pl.left||0,re:pl.re||0,fert:!!pl.fert,home:!!pl.home})),
       fires:fires.map(f=>({x:+f.x.toFixed(2),z:+f.z.toFixed(2),fuel:+f.fuel.toFixed(1),home:!!f.home})),
       huts:huts.map(h=>({x:+h.x.toFixed(2),z:+h.z.toFixed(2),ry:+h.g.rotation.y.toFixed(3),home:!!h.home})),
@@ -6121,6 +6264,7 @@ function loadGame(){
   blueprints={}; for(const b of (d.bp||[])) blueprints[b]=true;
   fungiFound={}; for(const fk of (d.fungi||[])) fungiFound[fk]=true; bugsFound={}; for(const bk of (d.bugs||[])) bugsFound[bk]=true; clearBugs();
   poiFound={}; for(const id2 of (d.pois||[])) poiFound[id2]=true;
+  restorePets(d.pets);
   wet=0; fishStock=1;
   sitting=false; dead=false; deathCause='';
   for(const sp of (d.plots||[])){
@@ -6164,7 +6308,7 @@ function loadGame(){
     if(sb.tool&&sb.tool.k){ giveMemberTool(m,sb.tool.k,sb.tool.tier||1); m.tool.dur=sb.tool.dur!=null?sb.tool.dur:100; }
     m.wet=sb.wet||0; m.germFever=sb.gf||0; m.germImmune=sb.gi||0; m.coughT=null; m.relief=null; m.needT=0; m.holdU=0; m.holdS=0; m.warming=false; m.resting=false; m.toolAsk=0;
     m.task=null; m.carryN=0; m.carryWood=0; m.carryHide=0; m.workT=0; m.att=0; m.moving=false; m.h.sit=m.down>0; m.h.g.rotation.set(0,0,0); }
-  goalsDone=GOALS.map((g,i)=>(d.goals&&d.goals[i])||g.done());
+  goalsDone=GOALS.map((g,i)=>{ const oi=(d.goals&&d.goals.length===8&&i>=4)?i-1:i; return (d.goals&&d.goals[oi])||g.done(); });
   for(const pp of POIS) pp.found=!!poiFound[pp.id];
   lastSeason=seasonIdx();
   paused=false; pauseEl.classList.add('hidden');
@@ -6720,6 +6864,9 @@ window.__ancient={
   setGerms:(n)=>{ gk=gkZero(); gkStageOn={}; gkTickT={}; gk.belly=clamp(n||0,0,100); gkSync(); germWetOn=gk.belly>=GERM.wet; chestCoughOn=gk.chest>=GKC.cough; woundAngryOn=gk.wound>=GKW.angry; return V.germs; },
   setGermKinds:(b,c,w,sk,ma,wo,extra)=>{ gk=gkZero(); gk.belly=clamp(b||0,0,100); gk.chest=clamp(c||0,0,100); gk.wound=clamp(w||0,0,100); gk.skin=clamp(sk||0,0,100); gk.marsh=clamp(ma||0,0,100); gk.worm=clamp(wo||0,0,100); if(extra) for(const k in extra){ if(k in gk) gk[k]=clamp(+extra[k]||0,0,100); } gkStageOn={}; gkTickT={}; gkSync(); germWetOn=gk.belly>=GERM.wet; chestCoughOn=gk.chest>=GKC.cough; woundAngryOn=gk.wound>=GKW.angry; skinItchOn=gk.skin>=GKSK.itch; marshChillOn=gk.marsh>=GKM.bite; return Object.assign({},gk); },
   germs:()=>Object.assign({total:+V.germs.toFixed(1),feverKind:germFeverKind},gk),
+  pets:()=>petsAll().filter(a=>a.alive&&a.tame).map(a=>({k:a.kind,name:a.name,x:+a.x.toFixed(1),z:+a.z.toFixed(1),young:!!a.young,grow:+(a.grow||0).toFixed(2),scale:+a.g.scale.x.toFixed(2)})),
+  offer:()=>{ const a=wildNear(3.4); if(!a) return null; offerBerries(a); return a.trust||0; },
+  slaughterPet:()=>{ const a=petNear(3.4); if(!a) return null; slaughterPet(a); return true; },
   setGermFever:(s)=>{ germFever=s||0; return germFever; },
   setNausea:(s)=>{ nauseaT=s||0; return nauseaT; },
   setBandGerms:(i,n)=>{ const m=band[i]; if(!m||!m.n) return null; m.n.germs=clamp(n||0,0,100); return m.n.germs; },
