@@ -275,3 +275,18 @@ so you can copy that single file anywhere and double-click it (no server, no oth
 
 - Saves live in the browser's localStorage (per-origin).
 - `window.__ancient` exposes read/inspect hooks used for testing.
+
+## Entry gate (one-time, shared with the hub)
+
+`index.html` (and the standalone `ancient-life-sandbox.html`, which is built from it) opens with a
+one-time entry gate: player name, birthdate, parent/guardian's Gmail when under 13, the Valley
+Policies tick → a 6-digit seal code shown on the slip → in. It reads/writes the same `localStorage`
+card as the hub (`sandbox-hub-card-v1` = `{accounts:{…}, session}`), so on GitHub Pages (one origin
+for the hub and every sandbox) entering on any of them signs you in everywhere; entering once is
+remembered forever in that browser. `window.__gate.status()` is `'passed'` or `'pending'`,
+`window.__gate.state()` / `.cards()` expose the card, and `window.__gatePass()` is called on pass if
+the page defines it. The header block `<!-- sandbox-gate:start --> … <!-- sandbox-gate:end -->` sits
+right after `<meta charset>` so its capture-phase key blocker is registered before any game script —
+the game hears nothing while the gate is up. The gate was verified in the CDP harness (keys
+blocked while gated, pass → game starts, reload stays entered) and the top-level verify.py seeds a
+card (`enter()`) before its checks.
