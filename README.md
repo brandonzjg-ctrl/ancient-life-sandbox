@@ -97,10 +97,12 @@ Weather kinds live in `WXC` (dim/grey/fog/cloud/rain plus `snow`, `petal`, `leaf
 
 ## First-look video
 
-`first-look.mp4` (37 s, 1280×820, H.264, silent, ~7 MB; poster `first-look.jpg`) is the "new here?" tour linked from the title screen, notes.html and the hub. Eleven 3–4 s scenes over a caption strip, real game stills with a slow Ken Burns drift and 0.45 s crossfades, ending on a card with is.gd/ancientlife + QR.
+`first-look.mp4` (45 s, 1280×820, H.264, silent, ~8.8 MB; poster `first-look.jpg`) is the "new here?" tour linked from the title screen, notes.html and the hub. Thirteen 3–5 s scenes over a caption strip, real game stills with a slow Ken Burns drift and 0.45 s crossfades, ending on a card with is.gd/ancientlife + QR. Scenes 10–11 show the seasonal weather: a 2×2 collage of spring blossom wind / summer storm / autumn wind & leaves / winter snow, then snow → blizzard.
 
 - Stills came from the headless harness: `__ancient.tp/nearest/setTime`, `openCraft()`, `openInv()`, `toggleSit()`, calling `computePrompt().fn()` to take the berry prompt, and `offer()` for the deer. For the deer shot the animal is frozen (`cool=99; fleeT=0; grazeT=1e9; tx=x; tz=z`) and the camera yaw is offset so the player does not hide it.
 - Composition is PIL (1280×820: 1280×713 game still + 107 px caption band, `DejaVuSans` 26 px / gold kicker 15 px spaced) piped as rawvideo to ffmpeg (`libx264 -crf 22 -preset slow -pix_fmt yuv420p -movflags +faststart`).
+- Weather stills: stage the season with an absolute `worldT=(D-1)*200+8` (day 2 blossom, 6 storm/heat, 10 windy, 14 snow/blizzard), `lastSeason=seasonIdx()`, `weather=…`, `weatherTimer=99999`, `eventT=99999`, call `updateWeather` 200×, then clear the toast with `flashUntil=0; flashEl.style.opacity=0` and wait a frame. Petal/leaf closeups need `camPitch≈0.03`, snow `0.08`. Collage built in PIL from `14c_blossom_sky`, `15_summer_storm`, `16c_windy_sky`, `17b_snow_sky` → `14_seasons.png` (labels bottom-left).
+- Caption rule: one line must measure ≤1152 px at DejaVuSans 26 (band() wraps at 1280−128); scene 2 is the only deliberate 2-liner.
 - Regenerate: the generator lives in scratch `vid/make_video.py`; list of scenes/sources is in `/vid/stills/`.
 
 ## Pee and poop removed

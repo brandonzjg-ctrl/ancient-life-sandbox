@@ -5,6 +5,12 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### First-look video v2 — seasonal weather scenes (45 s)
+- Re-cut `first-look.mp4` (45.2 s, 1356 frames, ~8.8 MB): new scene **10 · FOUR SEASONS** — a 2×2 collage of SPRING · BLOSSOM WIND / SUMMER · STORM / AUTUMN · WIND & LEAVES / WINTER · SNOW — and **11 · SNOW & BLIZZARD** (snow → blizzard split). New poster frame `first-look.jpg` taken from the four-seasons collage.
+- Captions updated: title says "About forty-five seconds"; "1 · YOU WAKE" and the end card now say band of seven; all links retitled 37 s → 45 s (title button, notes.html, links.html, README).
+- Game look tweaks that came out of the captures: storm skies darker slate (`0x5d6a78` grey target, stronger blend), heat gets a warmer/golden tint and closer haze (fog 42–168), so both read on screen.
+- Verified: frame sweep of all 13 scenes — every caption fits the 107 px band and (except the deliberate 2-line scene 2) sits on one line; collage labels and weather read in tuned frames; video/Pages checks after push.
+
 ### Seasonal weather
 - New skies: **snow**, **blizzard**, **windy**, **heat**, **blossom** (with icons/names in `WX_ICON`/`WX_NAME`, saved/loaded fine).
 - `rollWeather` now rolls by season (Spring rain + blossom wind, Summer heat + storms, Autumn windy, Winter snow + blizzard), and a season change re-rolls the sky silently before the season flash.

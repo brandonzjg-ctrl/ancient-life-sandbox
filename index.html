@@ -466,7 +466,7 @@ body.touch #storybar{bottom:250px}
     </div>
     <div class="titlefoot">
       <a id="notesLink" class="btn notelink" href="notes.html">Notes &amp; controls →</a>
-      <a id="firstLookLink" class="btn notelink" href="first-look.mp4" target="_blank" rel="noopener">▶ Watch the first look (37 s)</a>
+      <a id="firstLookLink" class="btn notelink" href="first-look.mp4" target="_blank" rel="noopener">▶ Watch the first look (45 s)</a>
       <span class="muted">The notes live on their own page.</span>
       <span class="muted">Play online or share: <a href="https://is.gd/ancientlife" target="_blank" rel="noopener" style="color:#e8b36a;text-decoration:underline">is.gd/ancientlife</a> · <a href="https://tinyurl.com/ancientlifegame" target="_blank" rel="noopener" style="color:#e8b36a;text-decoration:underline">tinyurl.com/ancientlifegame</a></span>
     </div>
@@ -581,7 +581,7 @@ const WXC={ clear:{dim:0,grey:0,fog:[78,220],cloud:0.06,rain:0},
   snow:{dim:0.22,grey:0.52,fog:[26,104],cloud:0.95,rain:0,snow:1},
   blizzard:{dim:0.42,grey:0.7,fog:[8,30],cloud:1,rain:0,snow:2.4},
   windy:{dim:0.08,grey:0.1,fog:[70,215],cloud:0.3,rain:0,leaf:1},
-  heat:{dim:0,grey:0,fog:[64,205],cloud:0.02,rain:0},
+  heat:{dim:0,grey:0,fog:[42,168],cloud:0.02,rain:0},
   blossom:{dim:0.05,grey:0.12,fog:[70,215],cloud:0.32,rain:0,petal:1} };
 const WX_ICON={clear:'☀️',cloudy:'⛅',overcast:'☁️',rain:'🌧️',storm:'⛈️',fog:'🌫️',snow:'🌨️',blizzard:'❄️',windy:'🍂',heat:'🥵',blossom:'🌸'};
 const WX_NAME={clear:'Clear',cloudy:'Cloudy',overcast:'Overcast',rain:'Rain',storm:'Storm',fog:'Fog',snow:'Snow',blizzard:'Blizzard',windy:'Windy',heat:'Heat',blossom:'Blossom wind'};
@@ -4852,10 +4852,10 @@ function applyWeatherToSky(){
   const w=WXC[weather]||WXC.clear;
   hemi.groundColor.copy(_hemiGroundBase); sunLight.color.setHex(0xfff1d6);
   if(w.dim>0){ hemi.intensity*=1-w.dim*0.62; sunLight.intensity*=1-w.dim*0.75; }
-  if(w.grey>0){ _c2.setHex(0x8a97a3); scene.background.lerp(_c2,w.grey*0.55); scene.fog.color.lerp(_c2,w.grey*0.55); }
+  if(w.grey>0){ _c2.setHex(weather==='storm'?0x5d6a78:0x8a97a3); const gk=Math.min(0.85,w.grey*0.6); scene.background.lerp(_c2,gk); scene.fog.color.lerp(_c2,gk); }
   scene.fog.near=w.fog[0]; scene.fog.far=w.fog[1];
   if(w.snow){ const sk=Math.min(1,w.snow); scene.background.lerp(_snowCol,0.16*sk); scene.fog.color.lerp(_snowCol,0.2*sk); hemi.groundColor.lerp(_snowGround,0.45*sk); }
-  if(weather==='heat'){ scene.background.lerp(_heatCol,0.22); scene.fog.color.lerp(_heatCol,0.3); sunLight.color.lerp(_heatCol,0.5); hemi.groundColor.lerp(_heatCol,0.15); }
+  if(weather==='heat'){ scene.background.lerp(_heatCol,0.4); scene.fog.color.lerp(_heatCol,0.55); sunLight.color.lerp(_heatCol,0.5); hemi.groundColor.lerp(_heatCol,0.3); }
   if(w.dim>0.5) sunMesh.visible=false;
   if(weather==='storm'){ sunMesh.visible=false; moonMesh.visible=false; }
   updateCelestials();
