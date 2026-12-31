@@ -3,7 +3,7 @@
 **Play in your browser — short link:** <https://is.gd/ancientlife> (mirror <https://tinyurl.com/ancientlifegame>; all five sandboxes at <https://is.gd/sandboxes>; full address <https://brandonzjg-ctrl.github.io/ancient-life-sandbox/>, QR in `link-qr.png`) — or open `ancient-life-sandbox.html` (single file, works offline).
 
 A single-file Three.js sandbox of Neolithic life in the Yellow River valley, China.
-You wake with a band of six around a campfire and live off the land: gather, hunt,
+You wake with a band of seven around a campfire (Ai the healer among them) and live off the land: gather, hunt,
 farm, craft, keep a fire alive, found tribes, and explore an endless streaming world.
 
 ## Your first morning — the guide
@@ -65,6 +65,26 @@ A new **Germs** meter sits under Greens in the HUD. Raw meat (+22), raw fish (+1
 - Links: **https://is.gd/ancientlife** (primary) and https://tinyurl.com/ancientlifegame (mirror) both redirect to https://brandonzjg-ctrl.github.io/ancient-life-sandbox/. The title screen shows both.
 - A small `<script>` right before the game script (`window.__bootErr`) catches boot errors in the capture phase: no WebGL → "This device could not start the 3D view — WebGL is unavailable or blocked…" and Begin is disabled; any other boot error shows "The game could not start: …". `#bootmsg` is a fixed banner at the bottom of the overlay. The guard ignores errors once the overlay is hidden (a running game is never covered).
 - If your own browser will not open the link: try the mirror short link or the direct Pages URL; the page itself is one 512 KB HTML plus `three.min.js`.
+
+## Online multiplayer (LAN relay)
+
+`~/.local/share/ancient-mp/relay.py` (launcher `~/.local/bin/ancient-mp`) is a small Python process that does three things: serves this folder over HTTP on **:8765**, relays players over WebSocket on **:8766**, and proxies `/llm/v1/*` to the AI gateway with CORS headers (so Ai can talk to the LLM from any page origin).
+
+- Start it: `python3 ~/.local/share/ancient-mp/relay.py` (it prints `relay ready · http://<lan-ip>:8765/ · ws://<lan-ip>:8766`).
+- Players open `http://<lan-ip>:8765/`, press **Play online** on the title screen, and join the same room (default `valley`) — the server box is prefilled with `ws://<host>:8766`. In-game **Enter** opens the chat bar (`netChatOpen/netSendChat`), Esc closes it.
+- Client (`NET`, `netPeers`, `netJoin`, `netTick`, `netMsg`, `netChat`, `sayLine`, `updateSays`): joins with `{t:'join',room,name,x,z,tunic,sash,skin}`; sends `{t:'state',x,z,yaw,act,hp,gt}` at ~8 Hz; receives `welcome/join/leave/state/chat`. Peers render as `makeHumanoid` avatars with a blue `.tag.mp` name plate and `.say` speech bubbles; remote chat also pops above their head.
+- Clock: the lowest-numbered player in the room is the time authority; others snap `worldT` when their day fraction drifts > 0.05 (max once per 5 s). The world sim (animals, band, crops) stays per-client — presence, chat and time of day are what is shared.
+- Hooks: `__ancient.net()`, `__ancient.mpJoin(server,room,name)`, `__ancient.mpLeave()`, `__ancient.chat(text)`. URL params: `?mp=host:port&room=r&name=n` auto-joins.
+- Relay test: two python `websockets` clients on `ws://127.0.0.1:8766` (join → welcome roster → state → chat → leave) and a harness run with a fake peer: peer joined, page chat reached the peer, peer chat + state reached the page (name plate "Bo friend", say bubble text, log line, peer removed on leave), `errs []`.
+
+## Ai the healer (band of seven) and smarter band
+
+- `BAND_DEFS` gains `{name:'Ai', role:'Healer', …}` (band of seven; title/guide/notes/README copy updated; old saves get Ai added in `loadGame` if missing).
+- Healer branch in `updateBand`: deliver carried herbs to the store; if the player (poison/fever/V.hp<55) or a band member (poison/fever/germFever/hp<7) is sick and `store.herb>0` → run over, consume the herb, cure (player: `cureAilments()`, `subGK('wound',10)`, `subGK('skin',8)`, +10 hp; member: poison/fever 0, germs −30, +6 hp); if no herb, pick one from the nearest `herb` node (`healerHerbNode`); keep `store.herb` at 3; night/rest → fire; otherwise follow the player ("at your side").
+- Talk: `computePrompt` gives Ai a priority-3.5 "Talk to Ai · Healer" even when you carry gifts; `talkMember` routes Healer → `aiOpen(m)` → `#aichat` modal (`aiSubmit`, `aiAsk`). `aiSystemPrompt()` describes the persona + day/season/weather/vitals/store context; `aiLLM()` POSTs `${base}/chat/completions` (model from `/models`, default `muse-glimmer-1.5-30b-basalt`, 16 s timeout, reply clamped to 260 chars); `aiScripted()` is the intent-matched fallback; `aiProbe()` caches `AI.base` from candidates `?ai=…`, `location.origin+'/llm/v1'`, `http://127.0.0.1:8765/llm/v1` (shared in-flight promise `AI.probeP`). `#aiNote` shows which answered.
+- Verified: probe → `http://127.0.0.1:8765/llm/v1`; `aiAsk('Ai, who are you…')` → `source:'llm'` with an in-character reply; chat UI bubbles (`· thought through the gateway`); with the gateway unreachable → scripted (`her own wits`).
+- Smarter six: `memberAmbient`/`memberLine` speech bubbles every ~16–40 s when the player is within 6.5 m (`sayLine`, `updateSays`); `bandHelpChop` sends the nearest free gatherer to a tree you strike; hunters now also fight a wolf within 6 m of themselves; non-hunters (and collectors) run for the fire when a wolf is within 9 m; members under 8 hp rest at the fire first (`memberNeedErrand`).
+- Verified: band length 7 with Ai Healer; 100 s sim → Ai gathers herbs (store.herb 2) and stands at your side; ambient line from Hua; gatherer takes the struck tree ("I will help with the tree."); Hua "running from the wolf!"; weak gatherer "too weak — resting by the fire"; hunter "fighting the wolf!" (wolf hp 20→18); errs [].
 
 ## First-look video
 

@@ -5,6 +5,14 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-30
 
+### Online multiplayer + Ai the healer (band of seven) and a smarter band
+- **Relay** `~/.local/share/ancient-mp/relay.py` (+ `~/.local/bin/ancient-mp`): serves the game over HTTP on 8765, relays WebSocket rooms on 8766, and proxies `/llm/v1/*` to the AI gateway with CORS.
+- **Play online** (title button + `#mp` modal: server / room / name; `#mpHud` roster + chat log; `#chatbar` on Enter; Esc closes). Peers render as blue-named avatars (`netPeers`, `.tag.mp`), their chat floats above their head (`.say`), room clock follows the lowest-id player. URL `?mp=host:port&room=&name=` auto-joins. Hooks `net()`, `mpJoin()`, `mpLeave()`, `chat()`.
+- **Ai the healer** — seventh band member (role Healer): follows you, picks herbs from herb nodes, keeps the store stocked, treats your fever/poison/wounds and band members' illnesses with herbs. Press E → "Talk to Ai · Healer" opens a chat window; replies come from the local AI gateway (`/llm/v1/chat/completions`, context-aware system prompt, `aiProbe` caching, 16 s timeout) or from `aiScripted` when no gateway is reachable. `#aiNote` says which.
+- **Smarter band**: speech bubbles as you pass (contextual lines — hunger, cold, wolves, night fire, greetings), gatherers come to help when you chop a tree, hunters fight wolves that come at them, children/gatherers run to the fire from a wolf, badly hurt members rest before working.
+- Copy: band of six → band of seven in the title, guide, notes, README; old saves get Ai added on load.
+- Verified headless: band 7 (Ai Healer); Ai gathers herbs (store.herb 0→2) and stands at your side; prompt "Talk to Ai · Healer" even with berries in the pack; aiAsk → `source:'llm'` in-character reply through `http://127.0.0.1:8765/llm/v1`; scripted fallback; fake WS peer: join/roster/chat both ways/state/leave with name plate + say bubble + log; help-chop, wolf flee, hunter self-defence, weak-rest all trigger; `errs []`.
+
 ### First-look video (37 s) for new players
 - `first-look.mp4` (1280×820, 30 fps, H.264, 7.2 MB, silent) + poster `first-look.jpg`: eleven scenes with a caption strip under each — title, you wake, watch the bars, gather (berries prompt → +2 picked), drink at the river, chop & hunt, craft panel, night fire, tame a deer (trust 0/3 → 1/3), valley wide — then an end card with the link and QR (is.gd/ancientlife, brandonzjg-ctrl.github.io/ancient-life-sandbox, hub is.gd/sandboxes).
 - Built from real game stills captured in the headless harness (`__ancient.tp`, `nearest()`, `setTime`, `openCraft()`, `openInv()`, `toggleSit()`, `computePrompt().fn()`, `offer()`; deer shot freezes the animal with `cool=99; fleeT=0; grazeT=1e9; tx=x; tz=z` and offsets the camera so it is not hidden behind the player). Ken Burns + captions + crossfades rendered in PIL, piped to ffmpeg (`-crf 22 -preset slow`). Generator kept in scratch `vid/make_video.py`.

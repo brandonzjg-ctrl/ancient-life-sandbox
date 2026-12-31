@@ -185,6 +185,31 @@ body.touch #storybar{bottom:250px}
 .rrow.locked .rname{color:#9c8d76}
 .rrow.locked .rdesc{color:#7f735f}
 .vrow.thin{margin:2px 0}
+/* ---- online valley + Ai chat ---- */
+.mprow{display:flex;align-items:center;gap:8px;margin:6px 0}
+.mprow label{width:62px;flex:none;font-size:12px;color:#d8c7a8;text-align:right}
+.mprow input,#chatInput,#aiInput{flex:1 1 auto;min-width:0;background:#120d08;border:1px solid rgba(232,179,106,.35);border-radius:9px;color:#f1e6d4;font:13px system-ui,sans-serif;padding:8px 10px;outline:none;user-select:text;-webkit-user-select:text}
+.mprow input:focus,#chatInput:focus,#aiInput:focus{border-color:rgba(232,179,106,.85)}
+.mpbtns{display:flex;gap:8px;justify-content:center;margin:12px 0 4px;flex-wrap:wrap}
+#mpStatus{color:#e8b36a}
+#mpWho{font-size:12px;color:#cbb994}
+#mpHud{position:fixed;left:50%;top:56px;transform:translateX(-50%);width:min(440px,72vw);z-index:8;pointer-events:none;font-size:12px;color:#e9dcc5;text-shadow:0 1px 3px #000}
+#mpHud.hidden,#chatbar.hidden,#mp.hidden,#aichat.hidden{display:none}
+#mpTop{display:inline-block;background:rgba(18,12,7,.72);border:1px solid rgba(232,179,106,.3);border-radius:10px;padding:3px 10px}
+#mpLog{margin-top:4px;display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+#mpLog div{background:rgba(18,12,7,.62);border-radius:8px;padding:2px 8px;max-width:100%}
+#mpLog b{color:#e8b36a}
+#chatbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:6px;width:min(540px,82vw);z-index:30;background:rgba(18,12,7,.92);border:1px solid rgba(232,179,106,.4);border-radius:12px;padding:6px}
+#chatbar.hidden{display:none}
+.say{position:absolute;transform:translate(-50%,-100%);font-size:11.5px;padding:3px 8px;border-radius:9px;background:rgba(28,20,12,.86);border:1px solid rgba(232,179,106,.35);color:#f6ead6;white-space:nowrap;display:none;max-width:min(320px,60vw);overflow:hidden;text-overflow:ellipsis;z-index:5}
+.tag.mp b{color:#9fd0ff}
+#aiLog{height:min(300px,42vh);overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin:6px 0 10px;padding:6px;background:rgba(10,8,5,.55);border-radius:10px}
+.ab{max-width:86%;padding:7px 11px;border-radius:12px;font-size:13.5px;line-height:1.4;white-space:pre-wrap}
+.ab.me{align-self:flex-end;background:rgba(232,179,106,.18);border:1px solid rgba(232,179,106,.4)}
+.ab.ai{align-self:flex-start;background:rgba(38,28,16,.92);border:1px solid rgba(232,179,106,.25)}
+.ab small{display:block;margin-top:4px;font-size:10.5px;color:#a8987d}
+.aibar{display:flex;gap:8px;align-items:center}
+
 </style></head><body>
 <script>
 console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
@@ -260,6 +285,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 <div id="flash"></div>
 <div id="storybar" class="off"><div class="sear" id="storyWho"></div><div class="stitle" id="storyTitle"></div><div class="stxt" id="storyTxt"></div></div>
 <div id="tags"></div>
+<div id="mpHud" class="hidden"><div id="mpTop"></div><div id="mpLog"></div></div>
+<div id="chatbar" class="hidden"><input id="chatInput" type="text" maxlength="180" placeholder="Say something to the valley…  (Enter to send · Esc to close)" spellcheck="false" autocomplete="off"><button id="chatSend" class="btn">Send</button></div>
 <div id="alert"></div>
 <div id="vig"></div>
 
@@ -376,11 +403,43 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   </div>
 </div>
 
+
+<div id="mp" class="modal hidden">
+  <div class="card small">
+    <div class="eyebrow">Play together · same LAN or internet</div>
+    <h2 style="letter-spacing:.18em">PLAY ONLINE</h2>
+    <p class="lead">Join a shared valley: the other players show up in your camp as blue-named friends — you see them walk, work and talk. The relay runs on one machine (<code>python3 ~/.local/share/ancient-mp/relay.py</code>) and everyone opens <code>http://&lt;host&gt;:8765/</code> to get the game and the link in one place.</p>
+    <div class="mprow"><label for="mpServer">Server</label><input id="mpServer" type="text" placeholder="ws://192.168.1.141:8766" spellcheck="false" autocomplete="off"></div>
+    <div class="mprow"><label for="mpRoom">Room</label><input id="mpRoom" type="text" value="valley" spellcheck="false" autocomplete="off" maxlength="24"></div>
+    <div class="mprow"><label for="mpName">Name</label><input id="mpName" type="text" value="Friend" spellcheck="false" autocomplete="off" maxlength="16"></div>
+    <div class="mpbtns">
+      <button id="mpJoin" class="bigbtn">Join the valley</button>
+      <button id="mpLeave" class="btn">Leave</button>
+      <button id="mpClose" class="btn">Close</button>
+    </div>
+    <p class="foot" id="mpStatus">Not connected.</p>
+    <p class="foot" id="mpWho"></p>
+    <p class="foot">In the valley press <b>Enter</b> to chat. <b>Esc</b> closes the chat bar.</p>
+  </div>
+</div>
+
+<div id="aichat" class="modal hidden">
+  <div class="card small">
+    <div class="crowhead">
+      <div><div class="eyebrow">Ai · Healer of the band</div><h2 style="letter-spacing:.14em">TALK WITH AI</h2></div>
+      <button id="aiClose" class="btn">Close (Esc)</button>
+    </div>
+    <div id="aiLog"></div>
+    <div class="aibar"><input id="aiInput" type="text" maxlength="240" placeholder="Ask Ai anything… " spellcheck="false" autocomplete="off"><button id="aiSend" class="bigbtn">Say</button></div>
+    <p class="foot" id="aiNote">Ai thinks with the local AI gateway when it can reach it, and with a healer's own wits when it cannot.</p>
+  </div>
+</div>
+
 <div id="guide" class="modal hidden">
   <div class="card guidecard">
     <div class="eyebrow">Your first morning</div>
     <h2 style="letter-spacing:.1em">THE BASICS</h2>
-    <p class="lead">You wake by the fire in the <b>Yellow River valley, China</b>, 8,000 years ago, with your band of six around you. Keep yourself fed, watered, warm and rested — the valley gives everything if you go out and take it.</p>
+    <p class="lead">You wake by the fire in the <b>Yellow River valley, China</b>, 8,000 years ago, with your band of seven around you. Keep yourself fed, watered, warm and rested — the valley gives everything if you go out and take it.</p>
     <div class="gkeys">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>walk · hold <b>Shift</b> to run · drag the mouse to look around</span>
       <span><kbd>E</kbd></span><span>interact — pick things up, drink at the river, talk to your band, cook at the fire, sleep in a hut, put goods in the camp store</span>
@@ -394,7 +453,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       <li><b>Watch the left column.</b> Health, food, water, warmth, rest, greens and germs — when a bar turns red, deal with it before it makes you ill.</li>
       <li><b>Drink at the river with E</b>, and eat berries, fruit and cooked food with R. <b>Twenty kinds of germs</b>, each with its own source: raw meat and fish, bad water, coughs, wounds, mosquitoes, raw blood, mushrooms, smoke, flies, ticks, leeches, chaff, fruit, crowding. Cooking, drying, herbs, salves and a fire keep them down.</li>
       <li><b>Keep the fire burning</b> — add wood with E, cook on it, sit by it with X to rest and warm up, and sleep in a hut at night.</li>
-      <li><b>Your band of six</b> gathers, hunts and keeps the fire, and eats from the camp store. Talk to them with E, give them gifts, and put what you gather into the store so the whole camp shares it.</li>
+      <li><b>Your band of seven</b> gathers, hunts and keeps the fire. Talk to them with E — Ai the healer answers — give gifts, and stock the camp store so the whole camp shares it.</li>
       <li><b>Other fires are other tribes.</b> At any burning campfire that is not your own, E founds a tribe of two or three settlers. Walk to their fire or their basket and E trades goods — and knowledge: their lore of crafts, mushrooms and old tales for goods, and yours for theirs.</li>
       <li><b>When you die you wake again in China</b>, with your band around you — every life starts the same way.</li>
     </ul>
@@ -412,6 +471,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       <button id="continueBtn" class="bigbtn" style="display:none;background:linear-gradient(180deg,#7fb06a,#4a8a4a)">▶ Continue</button>
       <button id="beginBtn" class="bigbtn">Enter the valley</button>
       <button id="newWorldBtn" class="bigbtn alt">New World</button>
+      <button id="mpBtn" class="bigbtn alt">Play online</button>
     </div>
     <div class="titlefoot">
       <a id="notesLink" class="btn notelink" href="notes.html">Notes &amp; controls →</a>
@@ -452,7 +512,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 'use strict';
 /* =========================================================================
    ANCIENT LIFE — a sandbox of Neolithic life in the Yellow River valley.
-   You respawn in a group (your band of six) and every life starts in China.
+   You respawn in a group (your band of seven, Ai the healer among them) and every life starts in China.
    ========================================================================= */
 const _errs=[]; addEventListener('error',e=>_errs.push(String(e.message||e.error||e)));
 
@@ -3299,7 +3359,7 @@ let spearMesh=null, axeMesh=null, torchMesh=null;
   torchMesh.position.set(0,-0.56,0.05); torchMesh.visible=false; playerH.armL.add(torchMesh);
 })();
 
-/* ---------- band of six ---------- */
+/* ---------- band of seven (the six + Ai the healer) ---------- */
 const BAND_DEFS=[
   {name:'He', role:'Gatherer', sub:'berry', tunic:0x5f8f54, sash:0x2f4f2a, skin:0xc9976b, hair:0x14100d},
   {name:'Cao', role:'Gatherer', sub:'node', tunic:0x86894f, sash:0x4a4020, skin:0xc9976b, hair:0x14100d},
@@ -3307,6 +3367,7 @@ const BAND_DEFS=[
   {name:'Shi', role:'Hunter', tunic:0x7a4a3a, sash:0x3a2418, skin:0xc9976b, hair:0x14100d},
   {name:'Lao', role:'Firekeeper', tunic:0xb0a48c, sash:0x6a5a3a, skin:0xb98a60, hair:0xbfb8aa, beard:true},
   {name:'Hua', role:'Child', tunic:0xc9a24a, sash:0x8a5a20, skin:0xd2a077, hair:0x14100d, child:true},
+  {name:'Ai', role:'Healer', tunic:0x4c6e8a, sash:0x2a3f55, skin:0xd2a67c, hair:0x1a1310},
 ];
 const band=[];
 const bandSeatAngle=i=>0.55+i*TAU/Math.max(6,band.length);
@@ -4129,7 +4190,9 @@ function computePrompt(){
   for(const m of band){
     if(m.down>0) continue;
     const g=hasGift();
-    if(m.role==='Child'){
+    if(m.role==='Healer'){
+      add(m.x,m.z,2.7,3.5,'Talk to Ai · Healer',()=>talkMember(m));
+    } else if(m.role==='Child'){
       if(g) add(m.x,m.z,2.7,3,'Give Hua something · Your child',()=>openGift(m));
       else add(m.x,m.z,2.7,3,(m.stay?'Hua · stay here — follow me':'Hua · follow me — stay here')+' · Your child',()=>{ m.stay=!m.stay; m.task=null; m.h.sit=false; flash(m.stay?'Hua sits down to play by the huts.':'Hua follows you again.'); });
     } else if(g) add(m.x,m.z,2.7,3,'Give '+m.name+' something · '+m.role,()=>openGift(m));
@@ -4219,6 +4282,7 @@ function updatePrompt(){
 function interact(){ if(storeOpen){ closeStore(); return; } if(invOpen){ closeInv(); return; } if(giftOpen){ closeGift(); return; } if(dead||!started) return; const c=computePrompt(); if(!c){ flash('Nothing to interact with here.'); return; } c.fn(); }
 
 function talkMember(m){
+  if(m.role==='Healer'){ aiOpen(m); return; }
   let line='';
   if(m.role==='Gatherer') line = m.sub==='berry' ? 'Berries for the camp store — the bushes by the wood are heavy this year.' : 'Reeds for fiber, deadwood for the fire, stones for tools. I pile it all in the camp store.';
   else if(m.role==='Hunter') line = m.carryN>0 ? 'Venison tonight! I bring the meat back to the camp store.' : 'A deer trail follows the river. Craft a spear (C) and mind the boar — he charges when you come close.';
@@ -4689,6 +4753,7 @@ function strike(){
       SFX.chop(); const tier=tools.axe; let got=1; if(tools.axe>=2&&Math.random()<0.4) got++; best.woodLeft-=got; if(best.woodLeft<0) best.woodLeft=0; pack.wood+=got; addSkill('foraging',0.3);
       if(best.woodLeft<=0){ best.alive=false; best.hide(); best.regrowAt=worldT+150*seasonFx().bush; SFX.fall(); flash('🪓 The tree falls with a crash · +'+got+' wood — a new tree takes root in time'); }
       else flash('🪓 Chop! +'+got+' wood ('+best.woodLeft+' more in the '+best.type+')');
+      bandHelpChop(best);
       wearTool('axe',tier>=2?1.5:2.2);
       updatePack(); return;
     }
@@ -4917,7 +4982,7 @@ function closeGuide(){
   if(!guideOpen) return;
   guideOpen=false; guideEl.classList.add('hidden'); markGuideSeen();
 }
-function uiBlocking(){ return craftOpen||storeOpen||invOpen||fungiOpen||guideOpen||tradeOpen||dead; }
+function uiBlocking(){ return craftOpen||storeOpen||invOpen||fungiOpen||guideOpen||tradeOpen||dead||mpPanelOpen||aiChatOpen; }
 function pushOut(x,z,r){
   for(const o of obstacles){
     if(o.tree&&!o.tree.alive) continue;
@@ -5260,6 +5325,7 @@ function updateBand(dt){
     /* everyone in the band lives by the same rules you do */
     tickMemberNeeds(m,dt);
     if(m.down>0){ const gy=groundH(m.x,m.z); m.h.g.position.set(m.x,gy+0.28,m.z); m.h.g.rotation.set(-Math.PI/2,m.yaw,0); continue; }
+    memberAmbient(m,dt);
     if(regroupT>0){ goSit(m,i,dt,HOME_FIRE,2.6); m.activity='gathered around you'; applyMember(m,dt); continue; }
     if(memberNeedErrand(m,i,dt,night)) continue;
     /* ---- defend the player from predators ---- */
@@ -5267,12 +5333,18 @@ function updateBand(dt){
       let threat=null, td3=11;
       for(const a of boars){ if(!a.alive||a.tame) continue; const dp=D(a.x,a.z,P.x,P.z); if(dp<td3&&(a.aggroBy===P||dp<7)){ td3=dp; threat=a; } }
       if(!threat) for(const a of wolves){ if(!a.alive||a.tame) continue; const dp=D(a.x,a.z,P.x,P.z); if(dp<td3&&(a.aggroBy===P||dp<7)){ td3=dp; threat=a; } }
+      if(!threat) for(const a of wolves){ if(!a.alive||a.tame) continue; const dm0=Math.hypot(a.x-m.x,a.z-m.z); if(dm0<6){ threat=a; td3=dm0; } }
       if(threat&&D(m.x,m.z,threat.x,threat.z)<30){
         const d0=D(threat.x,threat.z,m.x,m.z), kn=threat.kind==='boar'?'boar':'wolf';
         if(d0>1.9){ walk(m,threat.x,threat.z,4.6,dt,1.7); m.activity='rushing to help you!'; }
         else { m.yaw=Math.atan2(threat.x-m.x,threat.z-m.z); m.activity='fighting the '+kn+'!'; m.att-=dt; if(m.att<=0){ m.att=1.0; m.attackT=0.22; const spear=m.tool&&m.tool.k==='spear'; if(spear) memberWearTool(m,4); hurtAnimal(threat,spear?2:1,m); } }
         applyMember(m,dt); continue;
       }
+    }
+    if(m.role!=='Hunter'&&m.role!=='Healer'){
+      let wf=null,wd=9;
+      for(const a of wolves){ if(!a.alive||a.tame) continue; const dd=Math.hypot(a.x-m.x,a.z-m.z); if(dd<wd){ wd=dd; wf=a; } }
+      if(wf){ walk(m,HOME_FIRE.x,HOME_FIRE.z,4.0,dt,2.4); m.activity='running from the wolf!'; if(worldT>(m.sayAt||0)){ sayLine(m,'Wolf!',3); m.sayAt=worldT+7; } applyMember(m,dt); continue; }
     }
     /* ---- firekeeper ---- */
     if(m.role==='Firekeeper'){
@@ -5298,6 +5370,42 @@ function updateBand(dt){
     }
     /* ---- night: gather round the fire ---- */
     if(night){ m.task=null; m.carryN=0; m.carry=null; goSit(m,i,dt,HOME_FIRE,2.8); m.activity=m.role==='Child'?'sleepy by the fire':'telling stories around the fire'; applyMember(m,dt); continue; }
+    /* ---- Ai the healer: her own mind — she plans what the band needs next ---- */
+    if(m.role==='Healer'){
+      if(m.carryN>0){
+        walk(m,STORE.x+0.9,STORE.z+1.3,2.8,dt,0.4); m.activity='bringing herbs to the camp store';
+        if(D(m.x,m.z,STORE.x,STORE.z)<2.7){ store.herb=(store.herb||0)+m.carryN; chronicle(m.name+' brought '+m.carryN+' herb'+(m.carryN>1?'s':'')+' to the camp store.'); sayLine(m,'Herbs for the store.',3.2); m.carryN=0; m.carry=null; }
+        applyMember(m,dt); continue;
+      }
+      let sick=null,sx=0,sz=0;
+      if(!dead&&(ailments.poison>0||ailments.fever>0||V.hp<55)){ sick='you'; sx=P.x; sz=P.z; }
+      if(!sick) for(const b of band){ if(b===m||b.down>0) continue; if(b.n.poison>0||b.n.fever>0||(b.germFever||0)>0||b.hp<7){ sick=b; sx=b.x; sz=b.z; break; } }
+      if(sick&&(store.herb||0)>0){
+        if(D(m.x,m.z,sx,sz)>1.9){ walk(m,sx+0.9,sz+0.6,3.2,dt,1.5); m.activity=sick==='you'?'bringing you an herb':'bringing '+sick.name+' an herb'; }
+        else {
+          m.yaw=Math.atan2(sx-m.x,sz-m.z); store.herb--; m.h.sit=false;
+          if(sick==='you'){ const had=cureAilments(); subGK('wound',10); subGK('skin',8); V.hp=Math.min(100,V.hp+10); flash('🌿 Ai presses a chewed herb on you — '+(had?'the fever and poison pass.':'you feel steadier. +10 health')); sayLine(m,'Bitter root. Chew it, breathe — you will mend.',4.4); }
+          else { sick.n.poison=0; sick.n.fever=0; sick.n.germs=Math.max(0,(sick.n.germs||0)-30); sick.hp=Math.min(MHP,sick.hp+6); flash('🌿 Ai treats '+sick.name+' with an herb — they will mend.'); sayLine(m,'Hold still, '+sick.name+'. This pulls the fever out.',4.4); }
+          m.activity='tending '+(sick==='you'?'you':sick.name);
+        }
+        applyMember(m,dt); continue;
+      }
+      if((store.herb||0)<3||sick){
+        const nd=healerHerbNode(m);
+        if(nd){
+          walk(m,nd.x+0.8,nd.z+0.1,2.9,dt,0.4); m.activity='picking herbs';
+          if(D(m.x,m.z,nd.x,nd.z)<1.7){ m.workT=(m.workT||0)+dt; if(m.workT>0.85){ m.workT=0; pickNode(nd); m.carry='herb'; m.carryN=1; } }
+          applyMember(m,dt); continue;
+        }
+      }
+      if(night){ goSit(m,i,dt,HOME_FIRE,2.9); m.activity='telling stories around the fire'; applyMember(m,dt); continue; }
+      if(m.n.rest<20){ goSit(m,i,dt,HOME_FIRE,2.9); m.activity='resting by the fire'; applyMember(m,dt); continue; }
+      const dP=D(m.x,m.z,P.x,P.z);
+      if(dP>7.5){ walk(m,P.x+1.3,P.z+0.9,3.1,dt,1.6); m.activity='following you'; }
+      else if(dP>2.4){ walk(m,P.x+1.3,P.z+0.9,2.2,dt,1.6); m.h.sit=false; m.activity='at your side'; }
+      else { m.h.sit=false; m.yaw=Math.atan2(P.x-m.x,P.z-m.z); m.activity='at your side'; }
+      applyMember(m,dt); continue;
+    }
     /* ---- gatherer ---- */
     if(m.role==='Gatherer'){
       if(m.carryN>0){
@@ -5551,6 +5659,7 @@ function memberTakeTool(m,k){
 function memberNeedErrand(m,i,dt,night){
   const n=m.n; if(!n) return false;
   const sd=D(m.x,m.z,STORE.x,STORE.z);
+  if(m.hp<8){ goSit(m,i,dt,HOME_FIRE,2.9); m.activity='too weak — resting by the fire'; applyMember(m,dt); return true; }
   /* 2. illness: herbs from the camp store, or the fire to sweat it out */
   if(n.poison>0||n.fever>0){
     if((store.herb||0)>0){
@@ -5911,7 +6020,7 @@ function updateWorldPulse(dt){
 
 /* ---------- tags ---------- */
 function updateTags(){
-  for(const m of band.concat(strangers)){
+  for(const m of band.concat(strangers,netPeers)){
     const el=m.tagEl; if(!el) continue;
     const gy=groundH(m.x,m.z);
     _v3.set(m.x,gy+(m.h.sit?1.35:1.9),m.z).project(camera);
@@ -5926,6 +6035,8 @@ function updateTags(){
 
 /* ---------- input ---------- */
 addEventListener('keydown',e=>{
+  if(netKeyTyping(e)) return;
+  if(mpKeyGuard(e)) return;
   keys[e.code]=true;
   if(AC&&AC.state==='suspended'&&!paused) AC.resume();
   if(e.repeat) return;
@@ -6114,6 +6225,7 @@ function loadGame(){
     if(sb.tool&&sb.tool.k){ giveMemberTool(m,sb.tool.k,sb.tool.tier||1); m.tool.dur=sb.tool.dur!=null?sb.tool.dur:100; }
     m.wet=sb.wet||0; m.germFever=sb.gf||0; m.germImmune=sb.gi||0; m.coughT=null; m.needT=0; m.warming=false; m.resting=false; m.toolAsk=0;
     m.task=null; m.carryN=0; m.carryWood=0; m.carryHide=0; m.workT=0; m.att=0; m.moving=false; m.h.sit=m.down>0; m.h.g.rotation.set(0,0,0); }
+  if(!band.some(function(bm){ return bm.name==='Ai'; })){ const aiDef=BAND_DEFS.find(function(b){ return b.name==='Ai'; }); if(aiDef){ const am=addBandMember(aiDef); am.x=HOME_FIRE.x+2.3; am.z=HOME_FIRE.z+1.3; am.moving=false; am.h.sit=true; } }
   goalsDone=GOALS.map((g,i)=>{ if(d.goals&&d.goals.length===8){ if(i===4) return false; return !!d.goals[i>4?i-1:i]||g.done(); } return (d.goals&&d.goals[i])||g.done(); });
   for(const pp of POIS) pp.found=!!poiFound[pp.id];
   lastSeason=seasonIdx();
@@ -6143,7 +6255,7 @@ function begin(){
   ensureSpawnHut();
   storyT=0; storyNext=0; storyLast=-1; if($('storybar')) $('storybar').classList.add('off');
   chronicle('You wake among your band in the Yellow River valley, China.');
-  chronicle('Your band of six shares the camp. Gather, hunt, keep the fire.');
+  chronicle('Your band of seven shares the camp. Gather, hunt, keep the fire.');
   flash('🌅 Day 1 — you wake in China with your band around you.',4200);
   updateHUD(); updatePack();
   if(!guideSeen()) openGuide();
@@ -6183,8 +6295,9 @@ function frame(now){
   if(dt>0.08) dt=0.08; if(dt<0) dt=0;
   if(started&&!paused) updateWorld(dt);
   else if(!started){ updateSky(); updateCamera(); }
+  netTick(dt);
   renderer.render(scene,camera);
-  updateTags(); updateFlash();
+  updateTags(); updateSays(); updateFlash();
 }
 /* Chrome throttles rAF when the window is unfocused or occluded — the world
    used to freeze (crops stopped growing, weather stuck). Timers keep firing,
@@ -6645,8 +6758,373 @@ drawMap();
 requestAnimationFrame(frame);
 
 /* ---------- hooks ---------- */
+
+/* global URLSearchParams, WebSocket, AbortController */
+/* ==========================================================================
+   ONLINE VALLEY — presence + chat through a tiny LAN relay (relay.py)
+   and AI — Ai the healer: her own mind, and a voice through the AI gateway
+   ========================================================================== */
+var mpPanelOpen=false, aiChatOpen=false;
+var NET={ws:null,id:null,room:null,name:null,server:null,status:'offline',peers:new Map(),lastSend:0,lastPx:0,lastPz:0,chat:[],clockTick:0};
+var netPeers=[];
+var AI={base:null,model:'muse-glimmer-1.5-30b-basalt',probed:false,probing:false,probedAt:0,hist:[],ui:[],busy:false};
+var aiChatTarget=null;
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+function pickOne(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+/* ---------- speech bubbles above heads ---------- */
+function sayLine(who,text,dur){
+  if(!who||!text) return;
+  if(!who.sayEl){ who.sayEl=document.createElement('div'); who.sayEl.className='say'; tagsEl.appendChild(who.sayEl); }
+  who.sayEl.textContent=String(text).slice(0,120); who.sayAt=worldT+(dur||4.2); who.sayEl.style.display='block';
+}
+function updateSays(){
+  for(const who of band.concat(strangers,netPeers,[P])){
+    if(!who||!who.sayEl) continue;
+    if(worldT>=who.sayAt){ who.sayEl.style.display='none'; continue; }
+    const gy=groundH(who.x,who.z);
+    _v3.set(who.x, gy+(who.h&&who.h.sit?1.7:2.25), who.z).project(camera);
+    if(_v3.z>1||Math.abs(_v3.x)>1.15||Math.abs(_v3.y)>1.2){ who.sayEl.style.display='none'; continue; }
+    who.sayEl.style.display='block';
+    who.sayEl.style.left=((_v3.x+1)/2*innerWidth).toFixed(1)+'px';
+    who.sayEl.style.top=((1-_v3.y)/2*innerHeight-16).toFixed(1)+'px';
+  }
+}
+
+/* ---------- online: connection ---------- */
+function netSavedCfg(){ try{ return JSON.parse(localStorage.getItem('ancient-mp')||'null')||{}; }catch(e){ return {}; } }
+function netSaveCfg(c){ try{ localStorage.setItem('ancient-mp',JSON.stringify(c)); }catch(e){} }
+function netDefaultServer(){
+  const q=new URLSearchParams(location.search); const p=q.get('mp'); if(p) return p.indexOf('://')>=0?p:('ws://'+p);
+  const h=location.hostname||'127.0.0.1'; return (location.protocol==='https:'?'wss://':'ws://')+h+':8766';
+}
+function netCount(){ return netPeers.length+(NET.status==='online'?1:0); }
+function netUi(){
+  const el=$('mpStatus'), who=$('mpWho'), top=$('mpTop'), hud=$('mpHud');
+  if(el){
+    el.className='foot'+(NET.status==='online'?'':'');
+    el.textContent = NET.status==='online' ? ('Connected as '+NET.name+' · room "'+NET.room+'" · '+netCount()+' here')
+      : NET.status==='connecting' ? ('Connecting to '+NET.server+' …')
+      : NET.status==='error' ? 'Could not connect — is the relay running?  python3 ~/.local/share/ancient-mp/relay.py'
+      : 'Not connected.';
+  }
+  if(who) who.textContent = netPeers.length ? ('Here now: '+netPeers.map(function(p){return p.name;}).join(', ')) : (NET.status==='online'?'You are the only one here — tell a friend the room name.':'');
+  if(top) top.innerHTML='Online · room <b>'+esc(NET.room||'')+'</b> · '+netCount()+' here';
+  if(hud){ if(NET.status==='online'&&started) hud.classList.remove('hidden'); else hud.classList.add('hidden'); }
+}
+function mpOpen(){
+  mpPanelOpen=true; $('mp').classList.remove('hidden');
+  const c=netSavedCfg();
+  if(!$('mpServer').value) $('mpServer').value=c.server||netDefaultServer();
+  if(c.room&&$('mpRoom').value==='valley') $('mpRoom').value=c.room;
+  if(c.name) $('mpName').value=c.name; else if($('mpName').value==='Friend') $('mpName').value='Friend'+Math.floor(100+Math.random()*900);
+  netUi();
+}
+function mpClose(){ mpPanelOpen=false; $('mp').classList.add('hidden'); }
+function netLeave(silent){
+  if(NET.ws){ try{ NET.ws.onclose=null; NET.ws.close(); }catch(e){} }
+  NET.ws=null; NET.status='offline'; NET.id=null; netClearPeers();
+  if(!silent){ NET.room=null; netUi(); }
+}
+function netJoin(server,room,name){
+  server=(server||($('mpServer')?$('mpServer').value:'')||netDefaultServer()).trim();
+  room=((room||$('mpRoom').value||'valley').trim()||'valley').slice(0,24);
+  name=((name||$('mpName').value||'Friend').trim()||'Friend').slice(0,16);
+  netSaveCfg({server:server,room:room,name:name});
+  netLeave(true);
+  if(!started){ try{ if(continueInfo()) loadGame(); else begin(); }catch(e){} }
+  NET.server=server; NET.room=room; NET.name=name; NET.status='connecting';
+  let ws; try{ ws=new WebSocket(server); }catch(e){ NET.status='error'; netUi(); return false; }
+  NET.ws=ws;
+  ws.onopen=function(){ ws.send(JSON.stringify({t:'join',room:room,name:name,x:+P.x.toFixed(2),z:+P.z.toFixed(2),tunic:0xd9cdb3,sash:0x2c5a84,skin:0xc9976b})); };
+  ws.onmessage=function(ev){ let m; try{ m=JSON.parse(ev.data); }catch(e){ return; } netMsg(m); };
+  ws.onclose=function(){ if(NET.ws===ws){ const was=NET.status; NET.ws=null; NET.status='offline'; netClearPeers(); if(was==='online') netSystem('The relay closed the connection.'); netUi(); } };
+  ws.onerror=function(){ if(NET.ws===ws&&NET.status!=='online'){ NET.status='error'; netUi(); } };
+  netUi();
+  return true;
+}
+function netAddPeer(p){
+  if(!p||p.id===NET.id) return null;
+  let pr=NET.peers.get(p.id);
+  if(!pr){
+    const h=makeHumanoid({tunic:p.tunic||0x7d7fa8,sash:p.sash||0x3a3a55,skin:p.skin||0xc9976b,hair:0x17120e,legs:0x4a3f33});
+    h.sit=false; scene.add(h.g);
+    const el=document.createElement('div'); el.className='tag mp'; el.style.display='none'; el.innerHTML='<b>'+esc(p.name||'Friend')+'</b> <small>friend</small>'; tagsEl.appendChild(el);
+    pr={id:p.id,name:p.name||'Friend',x:+p.x||0,z:+p.z||0,tx:+p.x||0,tz:+p.z||0,yaw:0,tyaw:0,act:'',hp:null,h:h,tagEl:el,phase:0,moving:false,last:performance.now(),down:0,sayEl:null,sayAt:0};
+    NET.peers.set(p.id,pr); netPeers.push(pr);
+  } else if(p.name){ pr.name=p.name; if(pr.tagEl) pr.tagEl.innerHTML='<b>'+esc(p.name)+'</b> <small>friend</small>'; }
+  return pr;
+}
+function netRemovePeer(id){
+  const pr=NET.peers.get(id); if(!pr) return;
+  NET.peers.delete(id); const i=netPeers.indexOf(pr); if(i>=0) netPeers.splice(i,1);
+  scene.remove(pr.h.g);
+  if(pr.tagEl&&pr.tagEl.parentNode) pr.tagEl.parentNode.removeChild(pr.tagEl);
+  if(pr.sayEl&&pr.sayEl.parentNode) pr.sayEl.parentNode.removeChild(pr.sayEl);
+}
+function netClearPeers(){ for(const id of Array.from(NET.peers.keys())) netRemovePeer(id); }
+function netSystem(text){ NET.chat.push({sys:true,text:text,at:performance.now()}); if(NET.chat.length>40) NET.chat.shift(); netLogRender(); }
+function netLogRender(){
+  const box=$('mpLog'); if(!box) return;
+  const now=performance.now(); const keep=NET.chat.filter(function(c){ return now-c.at<22000; }).slice(-3);
+  box.innerHTML=keep.map(function(c){ return c.sys ? '<div style="opacity:.75">'+esc(c.text)+'</div>' : '<div><b>'+(c.me?'you':esc(c.name))+'</b> '+esc(c.text)+'</div>'; }).join('');
+}
+function netChat(name,text,id){
+  NET.chat.push({name:name||'?',text:text,at:performance.now(),me:(id===NET.id)});
+  if(NET.chat.length>40) NET.chat.shift();
+  const pr=id&&NET.peers.get(id); if(pr) sayLine(pr,text,5.2);
+  else if(id===NET.id) sayLine(P,text,4.2);
+  netLogRender();
+}
+function netSendChat(text){
+  const t=String(text||'').replace(/\s+/g,' ').trim().slice(0,180); if(!t) return false;
+  if(NET.status!=='online'||!NET.ws||NET.ws.readyState!==1){ flash('🌐 You are not online — press Enter to open Play online.'); return false; }
+  try{ NET.ws.send(JSON.stringify({t:'chat',text:t})); }catch(e){ return false; }
+  netChat(NET.name,t,NET.id); return true;
+}
+function netMsg(m){
+  if(m.t==='welcome'){
+    NET.id=m.id; NET.status='online'; netClearPeers();
+    for(const p of (m.players||[])) if(p.id!==NET.id) netAddPeer(p);
+    netSystem('You joined "'+NET.room+'". '+(netPeers.length?netPeers.length+' other'+(netPeers.length>1?'s are':' is')+' here.':'You are alone — share the room name.'));
+    netUi();
+  } else if(m.t==='join'){
+    netAddPeer(m); netSystem((m.name||'Someone')+' joined the valley.'); netUi();
+    const pr=NET.peers.get(m.id); if(pr) sayLine(pr,'Here I am!',3.2);
+  } else if(m.t==='leave'){
+    const pr=NET.peers.get(m.id); if(pr){ netSystem(pr.name+' left.'); netRemovePeer(m.id); } netUi();
+  } else if(m.t==='state'){
+    const pr=NET.peers.get(m.id); if(!pr) return;
+    pr.tx=+m.x||0; pr.tz=+m.z||0; pr.tyaw=+m.yaw||0; pr.act=m.act||''; pr.hp=m.hp; pr.last=performance.now(); pr.gt=m.gt;
+    if(m.gt!=null&&NET.id&&(+NET.id)>(+m.id)){
+      const diff=Math.abs(((m.gt-gameT+1.5)%1)-0.5);
+      if(diff>0.05&&performance.now()-NET.clockTick>5000){ worldT+=(((m.gt-gameT)%1)+1)%1*DAY_LEN; NET.clockTick=performance.now(); }
+    }
+  } else if(m.t==='chat'){
+    netChat(m.name||'?',m.text||'',m.id);
+  }
+}
+function netTick(dt){
+  const now=performance.now();
+  if(NET.ws&&NET.ws.readyState===1&&now-NET.lastSend>130){
+    NET.lastSend=now;
+    const mv=Math.hypot(P.x-NET.lastPx,P.z-NET.lastPz)>0.015; NET.lastPx=P.x; NET.lastPz=P.z;
+    try{ NET.ws.send(JSON.stringify({t:'state',x:+P.x.toFixed(2),z:+P.z.toFixed(2),yaw:+P.yaw.toFixed(2),act:sitting?'sitting':(mv?'walking':'standing'),hp:Math.round(V.hp),gt:+gameT.toFixed(4)})); }catch(e){}
+  }
+  for(const pr of netPeers){
+    const dx=pr.tx-pr.x, dz=pr.tz-pr.z; const d=Math.hypot(dx,dz);
+    pr.moving=d>0.08;
+    if(pr.moving){ const k=Math.min(1,dt*7); pr.x+=dx*k; pr.z+=dz*k; pr.phase+=dt*8.5; }
+    let dy=pr.tyaw-pr.yaw; while(dy>Math.PI) dy-=TAU; while(dy<-Math.PI) dy+=TAU; pr.yaw+=dy*Math.min(1,dt*7);
+    const gy=groundH(pr.x,pr.z);
+    pr.h.g.position.set(pr.x,gy+(pr.moving?Math.abs(Math.sin(pr.phase))*0.05:0),pr.z);
+    pr.h.g.rotation.y=pr.yaw;
+    const sw=pr.moving?Math.sin(pr.phase)*0.6:0;
+    pr.h.legL.rotation.x=sw; pr.h.legR.rotation.x=-sw; pr.h.armL.rotation.x=-sw*0.6; pr.h.armR.rotation.x=sw*0.6;
+    if(now-pr.last>20000) netRemovePeer(pr.id);
+  }
+}
+function netChatOpen(){
+  if(NET.status!=='online'){ mpOpen(); return; }
+  $('chatbar').classList.remove('hidden'); setTimeout(function(){ try{ $('chatInput').focus(); }catch(e){} },10);
+}
+function netChatClose(){ $('chatbar').classList.add('hidden'); try{ $('chatInput').blur(); }catch(e){} }
+function netKeyTyping(e){ const t=e.target; return !!(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT')); }
+function mpKeyGuard(e){
+  if(e.code==='Enter'&&started&&!dead&&!paused&&!guideOpen&&!tradeOpen){
+    if(aiChatOpen||mpPanelOpen) return false;
+    if(NET.status==='online'){ netChatOpen(); } else { mpOpen(); }
+    return true;
+  }
+  return false;
+}
+
+/* ---------- AI: the gateway, the prompt, the fallback ---------- */
+function aiCandidates(){
+  const out=[]; const q=new URLSearchParams(location.search);
+  if(q.get('ai')) out.push(String(q.get('ai')).replace(/\/+$/,''));
+  if(location.protocol==='http:'||location.protocol==='https:'){ out.push(location.origin+'/llm/v1'); out.push('http://127.0.0.1:8765/llm/v1'); }
+  return out;
+}
+function aiFetch(url,opts,ms){
+  const ctl=new AbortController(); const to=setTimeout(function(){ ctl.abort(); },ms);
+  return fetch(url,Object.assign({},opts,{signal:ctl.signal})).then(function(r){ clearTimeout(to); return r; },function(e){ clearTimeout(to); throw e; });
+}
+function aiProbe(){
+  if(AI.base) return Promise.resolve(AI.base);
+  if(AI.probeP) return AI.probeP;
+  if(AI.probed&&Date.now()-AI.probedAt<30000) return Promise.resolve(null);
+  const cands=aiCandidates(); let i=0;
+  function next(){
+    if(i>=cands.length){ AI.probed=true; AI.probedAt=Date.now(); return null; }
+    const b=cands[i++];
+    return aiFetch(b+'/models',{cache:'no-store'},1800).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      const ids=(j&&j.data||[]).map(function(x){ return x&&x.id; }).filter(Boolean);
+      if(ids.length){ AI.base=b; if(ids.indexOf(AI.model)<0){ const m=ids.find(function(x){ return /muse|glimmer|qwen|llama|deepseek/i.test(x); }); if(m) AI.model=m; } AI.probed=true; AI.probedAt=Date.now(); return b; }
+      return next();
+    }).catch(function(){ return next(); });
+  }
+  AI.probeP=next().then(function(b){ AI.probeP=null; return b; },function(){ AI.probeP=null; return null; });
+  return AI.probeP;
+}
+function aiContextLine(){
+  const ph=isNight()?'night':(gameT<0.45?'morning':'afternoon');
+  return 'Day '+day+', '+seasonName()+', '+ph+', '+((typeof WX_NAME!=='undefined'&&WX_NAME[weather])||weather)+'. Player health '+Math.round(V.hp)+'%, '+(V.hunger<35?'hungry':'fed')+'. Store: '+(store.berries||0)+' berries, '+(store.raw||0)+' raw meat, '+(store.herb||0)+' herbs, fire fuel '+Math.round(HOME_FIRE.fuel)+'.';
+}
+function aiSystemPrompt(){
+  return 'You are Ai, the healer of a small band of Neolithic people living by the Yellow River in China, about 8000 years ago. You speak plainly and warmly, in first person, in one or two short sentences (under 45 words). You know only the ancient world: fire, herbs, roots, berries, deer, boar, wolves, flint, clay, river water, seasons, weather, stories, the band (He and Cao gather, Yan and Shi hunt, old Lao keeps the fire, little Hua is the player\'s child) and the player, whom you travel beside. Never mention modern technology or that you are a computer or an AI; if asked what you are, say you are Ai the healer, thinking beside the fire. Do not use emoji. Context: '+aiContextLine();
+}
+function aiLLM(){
+  return aiProbe().then(function(base){
+    if(!base) return null;
+    const msgs=[{role:'system',content:aiSystemPrompt()}].concat(AI.hist.slice(-8));
+    return aiFetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:AI.model,messages:msgs,max_tokens:170,temperature:0.85})},16000).then(function(r){
+      if(!r.ok) return null;
+      return r.json().then(function(j){
+        const ch=(j.choices||[])[0]||{}; let out=(ch.message&&ch.message.content)||'';
+        out=String(out).replace(/\s+/g,' ').replace(/^["\'\u201c\u201d\s]+|["\'\u201c\u201d\s]+$/g,'').trim();
+        if(!out) return null;
+        if(out.length>260) out=out.slice(0,258)+'…';
+        return {text:out,source:'llm'};
+      });
+    }).catch(function(){ return null; });
+  });
+}
+function aiScripted(text){
+  const t=String(text||'').toLowerCase();
+  const has=function(){ for(let i=0;i<arguments.length;i++){ if(t.indexOf(arguments[i])>=0) return true; } return false; };
+  const hungry=V.hunger<35, hurt=V.hp<50;
+  if(has('hello','hi ','hey','greetings','good morning','good evening')) return pickOne(['Hello, friend. The fire is warm — sit a moment.','Good to see you upright. What does the day ask of you?','Ha! There you are. I was just counting the herbs.']);
+  if(has('who are you','your name','what are you','who is ai')) return 'Ai the healer — I keep the herbs, mend cuts and fevers, and think my own thoughts beside the fire.';
+  if(has('what should i do','what now','what do i do','advice','what next')) return pickOne([
+    hungry?'Eat first — berries and cooked food are in the store. Then bring wood to the fire before dark.':(hurt?'Sit by the fire and let your hurts heal before you go far.':'Gather wood and berries while the light holds, check the store, and keep the fire fed before night.'),
+    'Look to the fire first, then food, then water at the river. The valley is patient with careful people.']);
+  if(has('eat','food','hungry','berries')) return 'Berries in the store, roots by the path. Cook the meat on the fire — raw meat brings belly sickness.';
+  if(has('fire','wood','cold')) return 'Keep wood on the fire. At night its heat is the only wall between us and the dark.';
+  if(has('water','thirst','drink','river')) return 'The river runs cold and sweet by the bank — drink with E. A waterskin lets you carry it.';
+  if(has('wolf','wolves')) return 'Wolves come round the camp at night. Stay by the fire, keep a spear close, and stay near the band.';
+  if(has('boar')) return 'A boar charges when you come near. A spear and a quick side-step are better than a bold charge.';
+  if(has('tame','animal','deer','pig','dog','rabbit')) return 'Offer berries to a wild animal three times and it will follow you home — a pig, a dog, a rabbit.';
+  if(has('hurt','wound','sick','ill','fever','poison','heal','medicine','herb')) return hurt? 'Come here — I have a chewed herb that pulls fevers out. Rest by the fire after.' : 'Find me if a fever or a wound takes you; I keep herbs in the store.';
+  if(has('story','tale','sing')) return 'When the fire is low and the band is gathered, Lao tells the old tales. Sit with us tonight.';
+  if(has('thank')) return 'No thanks needed. The band eats together, and mends together.';
+  if(has('bye','goodbye','farewell','later')) return 'Go carefully. Mind the tree line when the sun goes down.';
+  if(has('craft','tool','axe','spear','build','hut')) return 'Press C at the workshop: axe, spear, torch, waterskin — all made from wood, stone and fiber.';
+  if(has('day','season','weather','time')) return 'We are in '+seasonName()+'. '+(isNight()?'The night is set in.':(weather==='rain'?'Rain is on us — find the fire.':'The day is holding fine.'));
+  if(has('visit','other tribe','trade','tribe')) return 'Other fires are other tribes. Walk to their fire with goods and trade.';
+  return pickOne(['The valley keeps no secrets from those who walk it. Ask me plainly.','I have been listening to the wind and counting roots. What troubles you?','Come sit by the fire and tell me what you need.']);
+}
+function aiAsk(text){
+  const clean=String(text||'').trim().slice(0,400); if(!clean) return Promise.resolve({text:'',source:'none'});
+  AI.hist.push({role:'user',content:clean}); if(AI.hist.length>10) AI.hist=AI.hist.slice(-10);
+  return aiLLM().then(function(res){
+    if(!res) res={text:aiScripted(clean),source:'scripted'};
+    AI.hist.push({role:'assistant',content:res.text});
+    return res;
+  });
+}
+function aiNote(){
+  const el=$('aiNote'); if(!el) return;
+  el.textContent=AI.base?('Ai is thinking through the local AI gateway ('+AI.model+') · '+AI.base):'No AI gateway reachable — Ai answers from a healer\'s own wits.';
+}
+function aiRender(){
+  const box=$('aiLog'); if(!box) return;
+  box.innerHTML=AI.ui.map(function(u){ return '<div class="ab '+(u.who==='me'?'me':'ai')+'">'+esc(u.text)+(u.src?'<small>'+esc(u.src)+'</small>':'')+'</div>'; }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+function aiOpen(m){
+  aiChatTarget=m||null; aiChatOpen=true; $('aichat').classList.remove('hidden');
+  if(!AI.ui.length) AI.ui.push({who:'ai',text:'You found me. Sit — what is on your mind, '+(m&&m.name==='Ai'?'friend':'friend')+'?'});
+  aiRender(); aiNote();
+  aiProbe().then(aiNote);
+  setTimeout(function(){ try{ $('aiInput').focus(); }catch(e){} },40);
+}
+function aiClose(){ aiChatOpen=false; $('aichat').classList.add('hidden'); try{ $('aiInput').blur(); }catch(e){} }
+function aiSubmit(){
+  const inp=$('aiInput'); const text=(inp.value||'').trim(); if(!text||AI.busy) return;
+  inp.value=''; AI.ui.push({who:'me',text:text}); AI.ui.push({who:'ai',text:'…'}); AI.busy=true; aiRender();
+  aiAsk(text).then(function(res){
+    AI.ui.pop(); AI.ui.push({who:'ai',text:res.text,src:(res.source==='llm'?'· thought through the gateway':'· her own wits')});
+    while(AI.ui.length>16) AI.ui.shift();
+    AI.busy=false; aiRender(); aiNote();
+    const who=aiChatTarget||band.find(function(m){ return m.name==='Ai'; });
+    if(who&&res.source==='llm') sayLine(who,res.text.slice(0,90),5.5);
+  });
+}
+
+/* ---------- Ai the healer: her own mind (ambient + daily lines) ---------- */
+function healerHerbNode(m){
+  let best=null,bd=40;
+  for(const set of NODE_SETS){
+    for(const nd of set.arr){
+      if(!nd.avail||nd.kind!=='herb') continue;
+      if(band.some(function(o){ return o!==m&&o.task&&o.task.ref===nd; })) continue;
+      const d=D(nd.x,nd.z,m.x,m.z); if(d<bd){ bd=d; best=nd; }
+    }
+  }
+  return best;
+}
+function memberLine(m){
+  const n=m.n||{};
+  if(m.name==='Ai') return pickOne(['The herbs by the river are strong this year.','Rest if you are hurt — I have bitter root in my pouch.','I have been watching the birds. Rain by evening, I think.','Ask me anything, friend. I will answer.']);
+  if(m.hp<8) return 'I am weak… I need the fire.';
+  if(n.hunger<30) return 'My belly is empty — is there food in the store?';
+  if(n.warmth<35) return 'The cold bites. The fire wants feeding.';
+  if(isNight()) return pickOne(['The fire holds the dark back.','Sit, listen — the night is long and the tales are good.','Do not wander far in the dark.']);
+  if(HOME_FIRE.fuel<20) return 'The fire is burning low — someone should feed it.';
+  if(V.hp<40) return 'You are hurt — sit by the fire and rest.';
+  if(V.hunger<25) return 'You look hungry. There are berries in the store.';
+  if(m.role==='Hunter') return pickOne(['Deer tracks by the river.','A boar has been at the roots again.']);
+  if(m.role==='Gatherer') return pickOne(['The bushes are heavy today.','Wood for the fire, reeds for fiber.']);
+  if(m.role==='Firekeeper') return pickOne(['I keep the fire fed.','Dry wood burns cleanest.']);
+  if(m.role==='Child') return pickOne(['Look at the birds!','Will you teach me to fish?']);
+  return 'The valley is good to us today.';
+}
+function memberAmbient(m,dt){
+  if(m.down>0||worldT<(m.sayAt||0)) return;
+  const d=Math.hypot(P.x-m.x,P.z-m.z); if(d>6.5) return;
+  if(Math.random()>dt*0.14) return;
+  m.sayAt=worldT+16+Math.random()*26;
+  sayLine(m,memberLine(m),4.4);
+}
+function bandHelpChop(tr){
+  let best=null,bd=9;
+  for(const m of band){
+    if(m.role!=='Gatherer'||m.down>0||m.task||m.carryN>0) continue;
+    const d=D(m.x,m.z,tr.x,tr.z); if(d<bd){ bd=d; best=m; }
+  }
+  if(best){ best.task={type:'tree',ref:tr}; sayLine(best,pickOne(['I will help with the tree.','Two axes are better than one.']),3.4); }
+}
+
+/* ---------- listeners ---------- */
+$('mpBtn').addEventListener('click',function(){ mpOpen(); });
+$('mpClose').addEventListener('click',mpClose);
+$('mpJoin').addEventListener('click',function(){ mpClose(); netJoin(); });
+$('mpLeave').addEventListener('click',function(){ netLeave(); netUi(); });
+['mpServer','mpRoom','mpName'].forEach(function(id){ $(id).addEventListener('keydown',function(e){ if(e.code==='Enter'){ e.preventDefault(); mpClose(); netJoin(); } }); });
+$('chatInput').addEventListener('keydown',function(e){
+  if(e.code==='Enter'){ e.preventDefault(); const v=$('chatInput').value; $('chatInput').value=''; netSendChat(v); netChatClose(); }
+  else if(e.code==='Escape'){ e.preventDefault(); netChatClose(); }
+});
+$('chatSend').addEventListener('click',function(){ const v=$('chatInput').value; $('chatInput').value=''; netSendChat(v); netChatClose(); });
+$('aiSend').addEventListener('click',aiSubmit);
+$('aiClose').addEventListener('click',aiClose);
+$('aiInput').addEventListener('keydown',function(e){ if(e.code==='Enter'){ e.preventDefault(); aiSubmit(); } else if(e.code==='Escape'){ e.preventDefault(); aiClose(); } });
+(function(){
+  const q=new URLSearchParams(location.search);
+  if(q.get('mp')) setTimeout(function(){ netJoin(q.get('mp'), q.get('room')||undefined, q.get('name')||undefined); },400);
+})();
+
 window.__ancient={
   errs:()=>_errs.slice(),
+  net:()=>({status:NET.status,room:NET.room,id:NET.id,name:NET.name,server:NET.server,peers:netPeers.map(p=>({id:p.id,name:p.name,x:+p.x.toFixed(1),z:+p.z.toFixed(1),act:p.act}))}),
+  mpJoin:(server,room,name)=>netJoin(server,room,name),
+  mpLeave:()=>{ netLeave(); return true; },
+  chat:(t)=>netSendChat(t),
+  aiOpen:()=>{ aiOpen(band.find(m=>m.name==='Ai')); return true; },
+  aiAsk:(t)=>aiAsk(t),
+  aiInfo:()=>({base:AI.base,model:AI.model,probed:AI.probed,hist:AI.hist.length,ui:AI.ui.length,open:aiChatOpen,last:AI.hist.length?AI.hist[AI.hist.length-1]:null}),
   paused:()=>paused,
   goals:()=>({active:activeGoal(), done:goalsDone.slice(), list:GOALS.map(g=>g.t), progress:activeGoal()>=0?GOALS[activeGoal()].lbl():'all done'}),
   togglePause:(v)=>togglePause(v),
