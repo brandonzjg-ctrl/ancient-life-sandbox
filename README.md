@@ -6,11 +6,17 @@ A single-file Three.js sandbox of Neolithic life in the Yellow River valley, Chi
 You wake with a band of seven around a campfire (Ai the healer among them) and live off the land: gather, hunt,
 farm, craft, keep a fire alive, found tribes, and explore an endless streaming world.
 
-## No guide card — the notes page is the guide
+## Your first morning — the guide
 
-Entering the valley (or loading a save) goes straight into the game: the old first-morning **THE BASICS** modal (`#guide`) is gone. Its CSS (`.card.guidecard`, `.gkeys`, `.gtips`), `openGuide()` / `closeGuide()` / `guideSeen()`, the `ancient-guide-seen` storage key, `guideOpen` (removed from `uiBlocking()` and the keydown paths) and the pause menu's **How to play · the basics** button were removed on 2026-12-30.
+The first time you enter the valley (a new game, or an existing save the first time this version loads it) a **guide card** opens over the fire with the basics in one screen:
 
-The basics live on the notes page (`notes.html`, linked from the title card as **Notes & controls →** and from the pause menu): the keys, the left column, food/water/germs, the fire, the band of seven, and death/respawn. `__ancient.guide` / `closeGuide` / `guideSeen` no longer exist.
+- the keys: **WASD** walk, hold **Shift** to run, drag the mouse to look; **E** interact; **F** strike; **C** craft; **I** pack; **R** eat; **T** sip; **X** sit; **Y** crop; **G** field guide; **P** pause
+- the left column: health, food, water, warmth, rest, greens and **germs** — red means deal with it
+- food and water: drink at the river with E, eat with R; raw meat, raw fish, river water and spoiled food add germs, cooking and drying take them down
+- the fire (wood with E, cook, X to rest, huts to sleep at night) and the band of six (talk, gift, stock the camp store)
+- dying wakes you again in China with your band around you
+
+`Enter` / `Esc` / `E` or the **Take your first steps** button closes it. Dismissing it sets `localStorage['ancient-guide-seen'] = '1'`, so it opens only once per browser; the pause menu has a **How to play · the basics** button that reopens it, and `__ancient.guide()` / `__ancient.closeGuide()` / `__ancient.guideSeen()` are available for probes. At the 1236×730 game window the card is 605 px tall and fits without scrolling.
 
 ## Trading with the tribes
 
