@@ -375,3 +375,13 @@ and a prompt **"CPR NAME — chest compressions (0/8)"** (E, 0.3 s apart): 8 com
 CPR they come round at the end of the 24 s timer, weak. While an arrested member is within 4.6 m the monitor traces
 them. Hooks: `__ancient.heart()`, `__ancient.cpr(name)`; `resetHeart()` on begin/newWorld/loadGame/respawn.
 
+## Iron — ore in the hills, smelting and iron tools
+
+**Iron ore** (`ironOre`, ⛰️) sits in rust-brown boulders on high ground: `makeNodeSet({kind:'ironore', store:'ironOre', n:14, … ok: h>6 …})`
+— 14 in the home valley, 22% as many per generated chunk, respawn 150 s. Prompt "Mine iron ore (+1)"; `pickupNode` refuses a
+stone axe (needs flint tier or better). Carrying ore discovers the **Iron smelting** blueprint (`smelting`), which unlocks
+**Smelt Iron** (2 ore + 2 wood at a lit fire → 1 iron), the **Iron Axe** (tier 3, needs a Flint Axe: chop gives 2 wood + 40%
+for another; wear 1.1/chop) and the **Iron Spear** (tier 3, needs a Flint Spear: 5 damage a thrust; wear 1.6). `TIER_NAME`
+gained the tier-3 names, `wearTool` steps 3 → 2 → 1 → gone, and the goal list has a new "Mine iron ore in the hills and smelt
+iron at a lit fire" step before the silk goal. Trade values: ore 3, iron 12.
+

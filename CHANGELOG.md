@@ -4,6 +4,16 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-31
 
+### Iron — ore in the hills, smelting and iron tools
+- **Iron ore** (`ironOre`, ⛰️): 14 rust-brown boulders (dodecahedron rock with reddish lumps) on high ground — `heightAt > 6`, off the river, at least 25 m from camp; chunk generation adds 22% as many to every new chunk; respawn 150 s. The prompt reads **"Mine iron ore (+1)"**. A stone axe cannot break it ("locked in hard rock — bring a flint axe"); a flint or iron axe can.
+- **Blueprint "Iron smelting"** — discovered as soon as you carry iron ore. Unlocks three recipes:
+  - **Smelt Iron** (`smelt`) — 2 iron ore + 2 wood at a lit fire → +1 iron (🔩).
+  - **Iron Axe** (tier III) — 2 iron + 1 wood + 1 fiber, requires a Flint Axe: every chop gives 2 wood plus a 40% chance of a third (flint gives 1–2); wears 1.1 per chop (flint 1.5, stone 2.2).
+  - **Iron Spear** (tier III) — 2 iron + 2 wood + 1 fiber, requires a Flint Spear: 5 damage a thrust (stone 2, flint 3) — two hits kill a boar; wears 1.6 per use (flint 2.2, stone 3).
+- `wearTool` now steps down a tier at a time: tier 3 → flint ("🔩 The iron axe head chipped — you are left with a flint axe."), flint → stone, stone → gone.
+- New goal (before the silk one): "Mine iron ore in the hills and smelt iron at a lit fire" — 0/2 → "ore mined · 1/2" → done. Iron ore and iron appear in the HUD pack, the inventory Materials list, the gift list, the store deposit list and trade value (ore 3, iron 12).
+- Verified headless: 14 home ore nodes (h 6.8–15.1) plus 19 chunk sets; prompt "Mine iron ore (+1)"; stone axe refused; flint axe → +1 ore, blueprint discovered on the next discovery tick; smelt 2 iron from 4 ore + 6 wood at a fire; Iron Axe and Iron Spear crafted ("Iron Axe", "Iron Spear"); iron axe 12 chops → gains [2,2,2,3,2,3,3,3,3,2,2,2], 1.1 wear each (flint axes chop 1–2); boar 9 hp → 4 → dead in two iron thrusts; wearTool 3→2→1; save/load keeps iron, tier and blueprint; 600-tick soak errs []. VLM: "large rust-brown boulder … E Mine iron ore (+1)".
+
 ### The heart — ECG monitor, rhythms and CPR
 - **ECG monitor** in the top-right corner, under the map (`#ecgpanel`, 198 px): a live 3.6 s trace (`#ecgcv`), the rhythm name (`♥ ECG · Sinus`) and bpm. Seven rhythms carried over from the voxel sandbox's ECG engine: **sinus, bradycardia, tachycardia, PVCs (bigeminy), VTach, VFib, asystole** — each with its own colour (the card border takes the rhythm colour too).
 - **Your heart rate** (`updateHeart`, every world tick): 64 at rest, ~84 walking, ~134 running (Shift); +18 fever, +14 poison, +26 when health < 25, +10 tired, +8 cold, −14 sitting; a wolf within 8 m or a boar hunting you within 10 m adds +24/+22; smoothed at 1.2/s. The rhythm follows: bpm ≥ 128 tachycardia, ≤ 54 bradycardia, health < 26 PVCs, health < 10 VT — each with a caption line under the trace.
