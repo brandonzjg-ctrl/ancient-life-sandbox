@@ -3392,6 +3392,8 @@ const CPOOL={
   fruit:{im:IM(new THREE.SphereGeometry(1,10,8),matc(0xffffff),220)},
 };
 for(const k in CPOOL) CPOOL[k].n=0;
+/* draw only the crop instances that exist — the pools are sized for the worst case (15000 grains!) and every unused slot was still being drawn */
+function trimCPools(){ for(const k in CPOOL){ const im=CPOOL[k].im; const c=Math.max(1,CPOOL[k].n); if(im.count!==c) im.count=c; } }
 /* per-slot part counts for each crop (a slot is one clump / hill of plants) */
 const CROP_PARTS={
   wheat:{stem:6,leaf:24,grain:60,awn:24},
@@ -3434,7 +3436,7 @@ function makePlot(x,z,crop){
     const disc=new THREE.Mesh(new THREE.CircleGeometry(1.42,20),new THREE.MeshLambertMaterial({color:0x3a7a8a,transparent:true,opacity:0.38}));
     disc.rotation.x=-Math.PI/2; disc.position.set(x,topY+0.012,z); disc.visible=false; scene.add(disc); p.waterDisc=disc;
   }
-  plots.push(p); return p;
+  plots.push(p); trimCPools(); return p;
 }
 makePlot(CAMP.x+11.4,CAMP.z-5.5,'millet').home=true;
 makePlot(CAMP.x+11.4,CAMP.z-2.6,'wheat').home=true;
@@ -3705,7 +3707,7 @@ function refreshPlot(p){
     lay(p,sl,sc,grow,ripe);
   }
   if(p.waterDisc) p.waterDisc.visible=p.plantedAt>=0&&p.crop==='rice';
-  for(const k in CPOOL){ const im=CPOOL[k].im; if(im.instanceColor) im.instanceColor.needsUpdate=true; }
+  for(const k in CPOOL){ const im=CPOOL[k].im; if(im.instanceColor) im.instanceColor.needsUpdate=true; } trimCPools();
 }
 function cycleCrop(){ const i=CROP_ORDER.indexOf(selCrop); selCrop=CROP_ORDER[(i+1)%CROP_ORDER.length]; flash('Selected crop: '+CROPS[selCrop].ic+' '+CROPS[selCrop].name+' ('+(pack[CROPS[selCrop].seed]||0)+' seeds)'); }
 function waterPlot(pl){ if(pl.waterCd>0){ flash('The soil is still wet.'); return; } pl.moist=1; pl.waterCd=10; SFX.water(); flash('💧 You water the plot — the soil drinks deep.'); }

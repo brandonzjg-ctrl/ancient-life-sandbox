@@ -4,6 +4,9 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-31
 
+### Performance — crop pools draw only what exists
+- The crop part pools (`CPOOL`) were allocated for the worst case (15000 grains, 3500 leaves…) and every unused slot was still drawn every frame even though it sat hidden at scale 0.0001. `trimCPools()` now sets each pool's `InstancedMesh.count` to the slots actually allocated (`CPOOL[k].n`), called at the end of `makePlot` and `refreshPlot`. Scene triangles at the fresh camp: 6.04M → 5.51M (−525k, ~9%), draw calls unchanged; planting, adding a plot and a 300-tick soak stay clean, errs [].
+
 ### Iron — ore in the hills, smelting and iron tools
 - **Iron ore** (`ironOre`, ⛰️): 14 rust-brown boulders (dodecahedron rock with reddish lumps) on high ground — `heightAt > 6`, off the river, at least 25 m from camp; chunk generation adds 22% as many to every new chunk; respawn 150 s. The prompt reads **"Mine iron ore (+1)"**. A stone axe cannot break it ("locked in hard rock — bring a flint axe"); a flint or iron axe can.
 - **Blueprint "Iron smelting"** — discovered as soon as you carry iron ore. Unlocks three recipes:
