@@ -213,7 +213,6 @@ canvas#c{position:fixed;inset:0;display:block;touch-action:none}
 #b-thirst{background:linear-gradient(90deg,#2d7fb5,#69bfe4)}
 #b-warmth{background:linear-gradient(90deg,#d8602f,#ffb24a)}
 #b-germs{background:linear-gradient(90deg,#6f4b9e,#b99be0)}
-#b-gas{background:linear-gradient(90deg,#6f8f2a,#d8d85a)}
 .gkleg{display:none;font-size:9px;letter-spacing:.03em;line-height:1.35;color:#c8a978;margin:-1px 0 5px 61px}
 .vrow.low .vic{animation:blink .7s infinite alternate}
 .vrow.low .vbar{box-shadow:0 0 0 1.5px rgba(255,90,60,.75)}
@@ -430,7 +429,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     <div class="vrow" id="vr-hunger"><span class="vic">Food</span><div class="vbar"><i id="b-hunger"></i></div></div>
     <div class="vrow" id="vr-thirst"><span class="vic">Water</span><div class="vbar"><i id="b-thirst"></i></div></div>
     <div class="vrow thin" id="vr-greens"><span class="vic">Greens</span><div class="vbar"><i id="b-greens"></i></div></div>
-    <div class="vrow thin" id="vr-gas" style="display:none"><span class="vic">Gas</span><div class="vbar"><i id="b-gas"></i></div></div>
     <div class="vrow" id="vr-warmth"><span class="vic">Warmth</span><div class="vbar"><i id="b-warmth"></i></div></div>
     <div class="vrow thin" id="vr-rest"><span class="vic">Rest</span><div class="vbar"><i id="b-rest"></i></div></div>
     <div class="vrow thin" id="vr-germs"><span class="vic">Germs</span><div class="vbar"><i id="b-germs"></i></div></div>
@@ -480,7 +478,6 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   <button class="btn" id="btnUse"><b>E</b> Use</button>
   <button class="btn" id="btnSit"><b>X</b> Sit</button>
   <button class="btn" id="btnGuide"><b>G</b> Field guide</button>
-  <button class="btn" id="btnFart"><b>B</b> Fart</button>
 </div>
 
 <div id="stick" aria-label="Move">
@@ -4607,7 +4604,6 @@ function setBar(id,v,rowId,lo,crit){ const el=$(id); el.style.width=clamp(v,0,10
 function updateHUD(){
   datelineEl.textContent='Day '+day+' · '+seasonName()+' · '+phaseName()+' · '+(WX_NAME[weather]||weather)+(tribes.length>1?' · '+tribes.length+' tribes':'');
   setBar('b-hp',V.hp,'vr-hp',28,16); setBar('b-hunger',V.hunger,'vr-hunger',20,10); setBar('b-thirst',V.thirst,'vr-thirst',20,10); setBar('b-warmth',V.warmth,'vr-warmth',24,12); setBar('b-greens',V.greens,'vr-greens',18,8); setBar('b-rest',V.rest,'vr-rest',18,8);
-  { const gr=$('vr-gas'); if(gr){ const show=gas>0.5||buttFire>0; gr.style.display=show?'':'none'; if(show) $('b-gas').style.width=clamp(gas,0,100).toFixed(1)+'%'; gr.classList.toggle('low',gas>=70||buttFire>0); } }
   /* germs: one bar split by kind — belly violet, chest blue, wound red, skin amber, marsh magenta, worms green — with a legend under it */
   { const gt=gkSum(), gs=gt>100?100/gt:1;
     $('b-germs').style.width=clamp(gt,0,100).toFixed(1)+'%';
@@ -5523,29 +5519,6 @@ const SFX={
   death(){ tone(220,0.8,'sawtooth',0.07,60); },
   respawn(){ tone(392,0.15,'sine',0.06); tone(523,0.2,'sine',0.06,0,0.12); tone(659,0.3,'sine',0.05,0,0.24); },
   thunder(){ noiseBurst(2.2,'lowpass',300,0.22); },
-  fart(){
-    if(!AC||audioMuted) return;
-    try{
-      const t=AC.currentTime+0.01;
-      const dur=0.26+Math.random()*0.6, f0=112+Math.random()*52, f1=50+Math.random()*30, flut=18+Math.random()*24;
-      const o=AC.createOscillator(); o.type=Math.random()<0.55?'sawtooth':'square';
-      o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur*0.92);
-      const sh=AC.createWaveShaper(); const cv=new Float32Array(256), dr=2+Math.random()*1.6;
-      for(let i=0;i<256;i++){ const x=i/128-1; cv[i]=Math.tanh(x*dr); } sh.curve=cv;
-      const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=5; lp.frequency.setValueAtTime(360+Math.random()*260,t); lp.frequency.exponentialRampToValueAtTime(150,t+dur);
-      const g=AC.createGain(); g.gain.value=0;
-      const N=128, env=new Float32Array(N), stut=Math.random()<0.4?0.3+Math.random()*0.28:0;
-      for(let i=0;i<N;i++){ const x=i/(N-1); let e=(1-x)*(0.6+0.4*Math.sin(x*dur*flut*6.2832)); if(stut&&x>stut&&x<stut+0.14) e*=0.22; if(x<0.07) e*=x/0.07; env[i]=Math.max(0,e)*0.5; }
-      g.gain.setValueCurveAtTime(env,t,dur);
-      o.connect(sh); sh.connect(lp); lp.connect(g); g.connect(masterG); o.start(t); o.stop(t+dur+0.02);
-      const s=AC.createBufferSource(); s.buffer=noiseBuffer(0.5);
-      const nf=AC.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=480+Math.random()*460; nf.Q.value=1.2;
-      const ng=AC.createGain(); ng.gain.setValueAtTime(0.0001,t); ng.gain.exponentialRampToValueAtTime(0.12,t+0.035); ng.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-      s.connect(nf); nf.connect(ng); ng.connect(masterG); s.start(t); s.stop(t+dur+0.02);
-    }catch(e){}
-  },
-  ignite(){ noiseBurst(0.7,'lowpass',1400,0.16); tone(140,0.5,'sawtooth',0.06,70); },
-  sizzle(){ noiseBurst(0.5,'highpass',2200,0.1); },
   howl(){
     if(!AC||audioMuted) return;
     try{
@@ -5944,67 +5917,9 @@ function updateHeart(dt){
 }
 drawEcg();
 
-/* ---------- farts, gas, and a butt that can catch fire ---------- */
-let gas=0, buttFire=0, fartCd=0;
-const GAS_GEO=new THREE.SphereGeometry(0.11,6,5);
-const GAS_MAT=new THREE.MeshBasicMaterial({color:0xb9d24a,transparent:true,opacity:0.5,depthWrite:false});
-const buttFlames=new THREE.Group(); buttFlames.visible=false; scene.add(buttFlames);
-[[0,0.34,0.15,0.58,0],[0.17,0.5,0.12,0.44,1],[-0.14,0.46,0.1,0.36,2]].forEach(c=>{ const m=new THREE.Mesh(new THREE.ConeGeometry(c[2],c[3],5),FLAME_MATS[c[4]]); m.position.set(c[0],c[1],0); buttFlames.add(m); });
-function gasPuffFx(x,y,z,yaw){
-  for(let k=0;k<9;k++){
-    const m=new THREE.Mesh(GAS_GEO,GAS_MAT);
-    const a=yaw+Math.PI+(Math.random()-0.5)*0.9, sp=0.3+Math.random()*0.6;
-    m.position.set(x+(Math.random()-0.5)*0.2,y+(Math.random()-0.5)*0.15,z+(Math.random()-0.5)*0.2);
-    m.scale.setScalar(0.6+Math.random()*0.9); scene.add(m);
-    puffs.push({m,vx:Math.sin(a)*sp,vy:0.15+Math.random()*0.3,vz:Math.cos(a)*sp,t:0,life:1.0+Math.random()*0.9,g:0.05});
-  }
-}
-function igniteButt(cause){
-  gas=0; buttFire=6.5;
-  buttFlames.visible=true;
-  buttFlames.position.set(P.x-Math.sin(P.yaw)*0.32, P.y+0.6, P.z-Math.cos(P.yaw)*0.32);
-  for(const f of fires){ if(f.fuel>0&&Math.hypot(P.x-f.x,P.z-f.z)<5){ f.fuel=Math.min(130,f.fuel+8); break; } }
-  SFX.ignite();
-  flash('🔥 YOUR BUTT IS ON FIRE — run for the river, or press B to drop and roll!',3800);
-  chronicle('🔥 Your own gas caught fire — '+cause+'.');
-  return 'fire';
-}
-function fart(force){
-  if(dead||!started) return 'none';
-  if(buttFire>0){ buttFire=0; gas=0; buttFlames.visible=false; SFX.sizzle(); flash('🧯 You drop and roll in the dust — the flames smother out.',2600); return 'out'; }
-  if(!force&&fartCd>0) return 'cd';
-  fartCd=0.18;
-  SFX.fart();
-  gasPuffFx(P.x-Math.sin(P.yaw)*0.35, P.y+0.78, P.z-Math.cos(P.yaw)*0.35, P.yaw);
-  gas=Math.min(100, gas+12+Math.random()*8);
-  if(playerNearFire(5)&&gas>=28) return igniteButt('the campfire caught it');
-  if(gas>=100) return igniteButt('it reached 100% gas');
-  flash('💨 Pfft — '+Math.round(gas)+'% gas.'+(gas>=60?' Your guts are rumbling.':''),1700);
-  return 'pfft';
-}
-function updateFarts(dt){
-  if(fartCd>0) fartCd=Math.max(0,fartCd-dt);
-  if(gas>0&&!dead) gas=Math.max(0, gas-dt*(buttFire>0?15:2.0));
-  if(buttFire>0&&!dead){
-    if(waterNear()){ buttFire=0; gas=0; buttFlames.visible=false; SFX.sizzle(); flash('💦 You stagger into the water — the fire hisses out.',2600); }
-    else {
-      buttFire=Math.max(0, buttFire-dt);
-      V.hp-=2.5*dt; V.warmth=Math.min(100, V.warmth+12*dt);
-      if(V.hp<=0){ buttFire=0; gas=0; buttFlames.visible=false; die('burn'); }
-      else if(buttFire<=0){ gas=0; buttFlames.visible=false; flash('🔥 The flames burn out on their own — your backside is singed.',2600); }
-    }
-  }
-  if(buttFire>0&&!dead){
-    buttFlames.visible=true;
-    buttFlames.position.set(P.x-Math.sin(P.yaw)*0.32, P.y+0.6, P.z-Math.cos(P.yaw)*0.32);
-    buttFlames.rotation.y=P.yaw;
-    const ch=buttFlames.children;
-    for(let i=0;i<ch.length;i++){ const m=ch[i]; m.scale.y=0.85+0.3*Math.sin(worldT*17+i*2.1)+0.12*Math.sin(worldT*31+i*1.3); m.scale.x=0.9+0.18*Math.sin(worldT*13+i); }
-  } else if(buttFlames.visible) buttFlames.visible=false;
-}
 /* ---------- vitals / death / respawn ---------- */
 let warnHunger=false, warnThirst=false, warnWarmth=false, critHunger=false, critThirst=false, critWarmth=false, critHp=false, warnRest=false, warnGreens=false;
-const CAUSE_TEXT={hunger:'Hunger took you.',thirst:'Thirst took you.',cold:'The cold took you.',poison:'Food poisoning took you.',boar:'A boar gored you.',wolf:'A wolf pack took you.',accident:'You were found lying in your own mess.',burn:'Your own gas caught fire — you burned to death.'};
+const CAUSE_TEXT={hunger:'Hunger took you.',thirst:'Thirst took you.',cold:'The cold took you.',poison:'Food poisoning took you.',boar:'A boar gored you.',wolf:'A wolf pack took you.',accident:'You were found lying in your own mess.'};
 function damagePlayer(dmg,cause){ if(dead) return; V.hp-=dmg; const wd=cause==='wolf'?18:14; addWound(wd); flash((cause==='wolf'?'🐺 A wolf bites you! −':'💥 A boar rams you! −')+dmg+' health — the bite is dirty (+'+wd+' wound germs)',2200); if(V.hp<=0) die(cause); }
 function die(cause){
   if(dead) return;
@@ -6055,7 +5970,6 @@ function newWorld(){
   for(const w of [...strangers]){ scene.remove(w.h.g); if(w.tagEl&&w.tagEl.parentNode) w.tagEl.parentNode.removeChild(w.tagEl); }
   strangers.length=0; nextWanderAt=55; glowT=0; sitting=false; riding=null; resetPets();
   V.hp=100; V.hunger=100; V.thirst=100; V.warmth=100; V.germs=0; gk=gkZero(); gkStageOn={}; gkTickT={}; V.rest=100; V.greens=70;
-  gas=0; buttFire=0; fartCd=0; buttFlames.visible=false;
   for(const k in pack) pack[k]=0;
   Object.assign(pack,{wood:1,fiber:1,berries:2,seeds:3,wheatSeed:2,riceSeed:2,gourdSeed:1,beanSeed:2});
   for(const k in store) store[k]=0;
@@ -6085,7 +5999,6 @@ function respawn(){
   if(!dead){ flash('You are alive — no need to respawn.'); return; }
   respawns++;
   SFX.respawn();
-  gas=0; buttFire=0; fartCd=0; buttFlames.visible=false;
   resetHeart();
   dead=false; sitting=false; riding=null; V.hp=100; V.hunger=Math.max(V.hunger,75); V.thirst=Math.max(V.thirst,75); V.warmth=100; V.rest=Math.max(V.rest,70); V.greens=Math.max(V.greens,45); cureAilments(); germFever=0; germFeverKind='belly'; germImmune=0; V.germs=0; gk=gkZero(); gkStageOn={}; gkTickT={}; chestCoughOn=false; woundAngryOn=false; skinItchOn=false; marshChillOn=false; skinScrT=0; marshChillT=0; wormPassT=0; nauseaT=0; germGutOn=false; coughT=5; wet=Math.min(wet,30);
   warnHunger=warnThirst=warnWarmth=false; critHunger=critThirst=critWarmth=critHp=false; warnRest=warnGreens=false;
@@ -7102,7 +7015,6 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyY') cycleCrop();
   else if(e.code==='KeyG') toggleFungi();
   else if(e.code==='KeyM') toggleMute();
-  else if(e.code==='KeyB') fart();
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.code)>=0) e.preventDefault();
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; });
@@ -7138,7 +7050,6 @@ $('btnEat').addEventListener('click',()=>eat());
 $('btnDrink').addEventListener('click',()=>drink());
 $('btnCraft').addEventListener('click',()=>toggleCraft());
 $('btnSit').addEventListener('click',()=>toggleSit());
-$('btnFart').addEventListener('click',()=>{ if(!started||paused||dead||uiBlocking()) return; fart(); });
 $('btnUse').addEventListener('click',()=>{ if(!started||paused||dead||uiBlocking()||sitting) return; interact(); });
 $('btnGuide').addEventListener('click',()=>{ if(!started||paused||dead) return; if(uiBlocking()&&!fungiOpen) return; toggleFungi(); });
 function lockKbd(){
@@ -7210,7 +7121,6 @@ function loadGame(){
   tools.dur.spear=(d.tools&&d.tools.dur&&d.tools.dur.spear!=null)?d.tools.dur.spear:(tools.spear?100:0);
   tools.dur.torch=(d.tools&&d.tools.dur&&d.tools.dur.torch!=null)?d.tools.dur.torch:(tools.torch?100:0);
   respawns=d.respawns||0; if(d.weather&&WXC[d.weather]) weather=d.weather;
-  gas=0; buttFire=0; fartCd=0; buttFlames.visible=false;
   packFresh=(d.fresh&&d.fresh.p)?d.fresh.p:{}; storeFresh=(d.fresh&&d.fresh.s)?d.fresh.s:{}; _lastPack=Object.assign({},pack); _lastStore=Object.assign({},store); spoilWarned=false; packRot=(d.fresh&&d.fresh.rot)||0;
   ailments={poison:(d.ail&&d.ail.poison)||0,fever:(d.ail&&d.ail.fever)||0};
   germFever=(d.ail&&d.ail.germFever)||0; germFeverKind=(d.ail&&d.ail.gfk)||'belly'; { const gd=d.ail&&d.ail.gk; gk=gkZero(); if(gd){ for(const k of GKINDS) gk[k]=+gd[k]||0; } else gk.belly=+V.germs||0; } gkStageOn={}; gkTickT={}; gkSync(); germWetOn=gk.belly>=GERM.wet; germGutOn=gk.belly>=GERM.gut; chestCoughOn=gk.chest>=GKC.cough; woundAngryOn=gk.wound>=GKW.angry; germHeaveT=0; germDozeT=0; nauseaT=(d.ail&&d.ail.nausea)||0; germImmune=(d.ail&&d.ail.imm)||0; coughT=5;
@@ -7318,7 +7228,6 @@ function updateWorld(dt){
   updateTribes(dt); updateTribeStock(dt); updateStories(dt);
   updateVillagerCraft(dt);
   updatePuffs(dt);
-  updateFarts(dt);
   updateAnimals(dt);
   updateFires(dt);
   updateWorldPulse(dt);
@@ -8273,8 +8182,6 @@ window.__ancient={
   tribes:()=>tribes.map(t=>({name:t.name,mine:!!t.mine,members:t.members.length,fire:[+t.fire.x.toFixed(1),+t.fire.z.toFixed(1)],fuel:+t.fire.fuel.toFixed(0)})),
   foundTribe:(i)=>{ foundTribe(fires[i===undefined?fires.length-1:i]); return tribes.length; },
   fire:()=>({fuel:+HOME_FIRE.fuel.toFixed(1),x:HOME_FIRE.x,z:HOME_FIRE.z,fires:fires.map(f=>({x:+f.x.toFixed(1),z:+f.z.toFixed(1),fuel:+f.fuel.toFixed(1)}))}),
-  gas:()=>({gas:+gas.toFixed(1), buttFire:+buttFire.toFixed(2), burning:buttFire>0, puffs:puffs.length}),
-  fart:()=>{ const r=fart(true); return {res:r, gas:+gas.toFixed(1), buttFire:+buttFire.toFixed(2)}; },
   placeFire:(dx,dz)=>{ const f=placeFire(P.x+(dx||0),P.z+(dz||2),80); return !!f; },
   map:()=>({label:'CHINA · Yellow River valley',markerAlwaysChina:true,w:mapcv.width,h:mapcv.height}),
   world:()=>({camp:CAMP,store:STORE,weather,trees:trees.length,deer:deer.map(a=>({x:+a.x.toFixed(1),z:+a.z.toFixed(1),alive:a.alive,hp:a.hp})),boars:boars.map(a=>({x:+a.x.toFixed(1),z:+a.z.toFixed(1),alive:a.alive,hp:a.hp})),rabbits:rabbits.map(a=>({x:+a.x.toFixed(1),z:+a.z.toFixed(1),alive:a.alive,hp:a.hp})),foxes:foxes.map(a=>({x:+a.x.toFixed(1),z:+a.z.toFixed(1),alive:a.alive,hp:a.hp})),wolves:wolves.map(a=>({x:+a.x.toFixed(1),z:+a.z.toFixed(1),alive:a.alive,hp:a.hp}))}),
