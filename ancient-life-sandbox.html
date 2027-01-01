@@ -244,6 +244,11 @@ canvas#c{position:fixed;inset:0;display:block;touch-action:none}
 #mapcap{margin-top:6px;font-size:10.5px;letter-spacing:.1em;color:#cfb384;text-align:center}
 #mapcap b{color:#f2c47e}
 #mapsub{font-size:10px;color:#9c8d76;text-align:center;margin-top:1px}
+#ecgpanel{position:fixed;right:12px;top:192px;width:198px;z-index:6;padding:8px;border-color:rgba(120,200,160,.35)}
+#ecgtop{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:11px;letter-spacing:.06em;color:#8fe3b4;white-space:nowrap}
+#ecgbpm{font-size:10.5px;color:#cfe9d8;letter-spacing:0;flex:none}
+#ecgcv{width:178px;height:74px;display:block;margin-top:4px;border-radius:6px;background:rgba(4,12,8,.85)}
+#ecgstat{margin-top:3px;font-size:10px;line-height:1.35;color:#a99c86}
 #log{position:fixed;left:12px;bottom:12px;width:252px;font-size:11.5px;line-height:1.5;color:#e2d3ba;text-shadow:0 1px 3px rgba(0,0,0,.85);z-index:5;pointer-events:none}
 #prompt{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(26,19,11,.86);border:1px solid rgba(232,179,106,.55);border-radius:12px;padding:8px 14px;font-size:13.5px;cursor:pointer;z-index:8;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #prompt .key{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:6px;background:#e8b36a;color:#2a1c0c;font-weight:700;font-size:12px;padding:0 5px}
@@ -450,6 +455,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   <canvas id="mapcv" width="356" height="238"></canvas>
   <div id="mapcap">EVERY LIFE BEGINS IN <b>CHINA</b></div>
   <div id="mapsub">Yellow River valley · your band's home</div>
+</div>
+
+<div class="panel" id="ecgpanel">
+  <div id="ecgtop"><span id="ecgtitle">♥ ECG · Sinus</span><span id="ecgbpm">66 bpm</span></div>
+  <canvas id="ecgcv" width="356" height="148"></canvas>
+  <div id="ecgstat">Normal sinus rhythm — steady.</div>
 </div>
 
 <button id="btnFs" class="btn" style="position:fixed;top:12px;right:222px;z-index:7">Fullscreen</button>
@@ -4739,6 +4750,7 @@ function computePrompt(){
   if(dead||!started) return null;
   const C=[];
   const add=(x,z,r,pr,label,fn)=>{ const d=Math.hypot(P.x-x,P.z-z); if(d<=r) C.push({score:d-pr*0.6,label,fn}); };
+  for(const m of band){ if(m.arrest&&m.down>0) add(m.x,m.z,2.5,3.7,'CPR '+m.name+' — chest compressions ('+(m.arrest.prog||0)+'/'+CPR_NEED+')',()=>cprMember(m)); }
   for(const m of band){
     if(m.down>0) continue;
     const g=hasGift();
@@ -5627,6 +5639,7 @@ function pushOut(x,z,r){
 }
 function updatePlayer(dt){
   let mx=0,mz=0;
+  exert=0;
   if(!uiBlocking()&&!sitting){
     const f=keys['KeyW']||keys['ArrowUp'], b=keys['KeyS']||keys['ArrowDown'], l=keys['KeyA']||keys['ArrowLeft'], r=keys['KeyD']||keys['ArrowRight'];
     const fx=-Math.sin(camYaw), fz=-Math.cos(camYaw), rx=-fz, rz=fx;
@@ -5640,6 +5653,7 @@ function updatePlayer(dt){
     const h0=heightAt(P.x,P.z);
     const canRun=(keys['ShiftLeft']||keys['ShiftRight']||(joy.on&&joy.run))&&V.rest>15&&germFever<=0, tired=(V.rest<15||germFever>0)?0.78:1;
     const spd=5.0*(canRun?1.42:1)*tired*(h0<0?0.55:1)*(gkStageOn.foot?0.88:1)*mag*(riding?2.0:1);   /* raw feet slow you; a horse doubles your pace */
+    exert=canRun?2:1;
     let nx=P.x+mx*spd*dt, nz=P.z+mz*spd*dt;
     nx=clamp(nx,-1400,1400); nz=clamp(nz,-1400,1400);
     const o=pushOut(nx,nz,0.55); P.x=o.x; P.z=o.z;
@@ -5674,12 +5688,243 @@ function updateCamera(){
   }
 }
 
+/* ---------- the heart: ECG monitor, rhythms and CPR ----------
+   The monitor beside the map traces your own heart, and — when one lies close —
+   a band member's.  The rhythm follows the body: rest makes it slow, running,
+   fever or fear make it fast; a weak heart throws PVCs (health below 26), a
+   failing one runs VT (below 10).  When health runs out the heart stops
+   (VFib, then asystole) and a band member runs to you to do CPR — if they
+   reach you before the window closes you gasp back.  A member who collapses
+   can be given CPR by you: press E at their side, CPR_NEED compressions. */
+const ECG_N=180, ECG_DT=0.02, CPR_NEED=8;
+const ECG_RHYTHMS={
+  sinus:{label:'Sinus', name:'NORMAL SINUS RHYTHM', color:'#3dff9e'},
+  brady:{label:'Bradycardia', name:'SINUS BRADYCARDIA', color:'#5cc8ff'},
+  tachy:{label:'Tachycardia', name:'SINUS TACHYCARDIA', color:'#ffcc57'},
+  pvc:{label:'PVCs', name:'PREMATURE VENTRICULAR CONTRACTIONS', color:'#ffa24a'},
+  vt:{label:'VTach', name:'VENTRICULAR TACHYCARDIA', color:'#ff7448'},
+  vf:{label:'VFib', name:'VENTRICULAR FIBRILLATION', color:'#ff4d5e'},
+  asys:{label:'Asystole', name:'ASYSTOLE — FLATLINE', color:'#ff5b6b'},
+};
+const ECG_PVC_GAPS=[1,1,1,0.62,1.38];
+const ecgPanelEl=$('ecgpanel'), ecgCv=$('ecgcv'), ecgTitleEl=$('ecgtitle'), ecgBpmEl=$('ecgbpm'), ecgStatEl=$('ecgstat');
+const ecgCtx=ecgCv?ecgCv.getContext('2d'):null;
+const ecgBuf=new Float32Array(ECG_N);
+let ecgHead=0, ecgAcc=0;
+let heart={bpm:66, simT:0, rhythm:'', beats:[], nextR:0, pending:'normal', step:0, serial:0};
+let arrest=null, arrestSpent=false;   /* your cardiac arrest: {t,dur,prog,cd,cause,rescuer} */
+let exert=0;                          /* 0 standing, 1 walking, 2 running — set by updatePlayer */
+function ecgGauss(x,s){ return Math.exp(-(x*x)/(2*s*s)); }
+function ecgBeatWave(u,b){ switch(b.type){
+  case 'pvc': return b.amp*(-0.10*ecgGauss(u+0.058,0.022)+1.12*ecgGauss(u,0.036)-0.46*ecgGauss(u-0.065,0.034)-0.34*ecgGauss(u-0.245,0.065));
+  case 'vt': return b.v*b.amp*(0.08*ecgGauss(u+0.075,0.030)+1.06*ecgGauss(u,0.050)-0.58*ecgGauss(u-0.078,0.047)+0.34*ecgGauss(u-0.190,0.056));
+  default:{ const k=b.k; return b.amp*(0.125*ecgGauss(u+0.158*k,0.0235*k)-0.075*ecgGauss(u+0.030,0.008)+1.000*ecgGauss(u,0.0118)-0.235*ecgGauss(u-0.026,0.0105)+0.275*ecgGauss(u-0.195*k,0.050*k)); }
+} }
+function ecgVfibWave(t){ const ph=2*Math.PI*t; return 0.32*Math.sin(3.4*ph+1.15*Math.sin(0.31*ph))+0.21*Math.sin(4.9*ph+0.85*Math.sin(0.53*ph+1.4))+0.11*Math.sin(6.7*ph+1.7*Math.sin(0.23*ph+0.4)); }
+function ecgPatient(){   /* a collapsed band member beside you is traced instead of you */
+  if(arrest||dead) return null;
+  let best=null, bd=4.6;
+  for(const m of band){ if(!m.arrest) continue; const d=Math.hypot(m.x-P.x,m.z-P.z); if(d<bd){ bd=d; best=m; } }
+  return best;
+}
+function memberArrestRhythm(m){ return (m.arrest&&(m.arrest.t||0)<6)?'vf':'asys'; }
+function memberRhythmNow(m){
+  if(m.arrest) return memberArrestRhythm(m);
+  if(m.down>0) return 'brady';
+  const n=m.n||{};
+  if(m.germFever>0||(n.fever||0)>0) return 'tachy';
+  if(m.h.sit&&isNight()) return 'brady';
+  return 'sinus';
+}
+function memberBpmNow(m){
+  if(m.arrest) return 0;
+  if(m.down>0) return 44;
+  const n=m.n||{};
+  if(m.germFever>0||(n.fever||0)>0) return 118;
+  if(m.h.sit&&isNight()) return 52;
+  return 68;
+}
+function heartRateTarget(){
+  let t=64;
+  if(exert===2) t+=70; else if(exert===1) t+=20;
+  if(germFever>0||ailments.fever>0) t+=18;
+  if(ailments.poison>0) t+=14;
+  if(V.hp<25) t+=26;
+  if(V.rest<15) t+=10;
+  if(V.warmth<22) t+=8;
+  if(sitting) t-=14;
+  if(!dead){
+    for(const a of wolves){ if(a.alive&&!a.tame){ const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<8||(a.aggroBy===P&&d<10)){ t+=24; break; } } }
+    for(const a of boars){ if(a.alive&&!a.tame){ const d=Math.hypot(a.x-P.x,a.z-P.z); if(d<7||(a.aggroBy===P&&d<10)){ t+=22; break; } } }
+  }
+  return clamp(t,44,176);
+}
+function playerRhythmNow(){
+  if(arrest) return arrest.t<6?'vf':'asys';
+  if(dead) return 'asys';
+  if(V.hp<10) return 'vt';
+  if(V.hp<26) return 'pvc';
+  if(heart.bpm>=128) return 'tachy';
+  if(heart.bpm<=54) return 'brady';
+  return 'sinus';
+}
+function ecgRhythmNow(){
+  const m=ecgPatient();
+  if(m) return memberRhythmNow(m);
+  return playerRhythmNow();
+}
+function ecgBpmNow(){
+  const m=ecgPatient();
+  if(m) return memberBpmNow(m);
+  if(arrest||dead) return 0;
+  return heart.bpm;
+}
+function ecgScheduleBeats(upto){
+  const r=ecgRhythmNow();
+  if(r==='vf'||r==='asys') return;
+  const rate=ecgBpmNow(); if(rate<=0) return;
+  let guard=0;
+  while(heart.nextR<upto&&guard++<400){
+    const rrBase=60/rate;
+    let k=Math.sqrt(Math.min(1.5,Math.max(0.28,rrBase/0.83)));
+    k=Math.min(1.06,Math.max(0.72,k));
+    const type=(r==='vt')?'vt':((r==='pvc'&&heart.pending==='pvc')?'pvc':'normal');
+    const amp=type==='vt'?(0.72+Math.random()*0.55):(type==='pvc'?1:(0.96+Math.random()*0.08));
+    heart.serial++;
+    heart.beats.push({r:heart.nextR,type,amp,k,v:type==='vt'?((heart.serial%2)?0.94:1.05):1});
+    let gap;
+    if(r==='pvc'){ const gm=ECG_PVC_GAPS[heart.step%ECG_PVC_GAPS.length]; gap=rrBase*gm*(1+0.03*Math.sin(heart.nextR*2*Math.PI/4.4)); heart.pending=(gm===0.62)?'pvc':'normal'; heart.step++; }
+    else if(r==='vt'){ gap=rrBase*(1+(Math.random()-0.5)*0.05); }
+    else { gap=rrBase*(1+0.03*Math.sin(heart.nextR*2*Math.PI/4.4))*(1+(Math.random()-0.5)*0.012); }
+    heart.nextR+=gap;
+  }
+}
+function ecgValueAt(t){
+  const r=ecgRhythmNow();
+  if(r==='vf') return ecgVfibWave(t)+0.012*Math.sin(2*Math.PI*t/4.4);
+  if(r==='asys') return 0.008*Math.sin(2*Math.PI*t/3.1)+(Math.random()-0.5)*0.004;
+  let y=0.024*Math.sin(2*Math.PI*t/4.4)+0.008*Math.sin(2*Math.PI*t/1.7+1.0)+(Math.random()-0.5)*0.006;
+  for(let i=0;i<heart.beats.length;i++){ const b=heart.beats[i], u=t-b.r; if(u>-0.36&&u<0.80) y+=ecgBeatWave(u,b); }
+  return y;
+}
+function ecgStatText(r,m){
+  if(m){
+    if(m.arrest) return m.name+' has no pulse — '+((m.arrest.t||0)<6?'ventricular fibrillation':'asystole')+'. Press E at their side to do CPR.';
+    if(r==='tachy') return m.name+' — fever, fast but regular.';
+    if(r==='brady') return m.name+' — down, slow and weak.';
+    return m.name+' — steady.';
+  }
+  if(arrest) return arrest.rescuer.name+' is doing CPR — hold on…';
+  if(dead) return 'Flatline — asystole.';
+  switch(r){
+    case 'vt': return 'Ventricular tachycardia — stop, sit by the fire, eat and take herbs now.';
+    case 'pvc': return 'Irritable heart (PVCs) — rest, eat, drink; herbs and a fire help.';
+    case 'tachy': return 'Fast — exertion, fever or fear. It settles when you rest.';
+    case 'brady': return 'Slow — resting or cold.';
+    default: return 'Normal sinus rhythm — steady.';
+  }
+}
+function drawEcg(){
+  if(!ecgCtx||!ecgCv) return;
+  const w=ecgCv.width, h=ecgCv.height;
+  ecgCtx.clearRect(0,0,w,h);
+  ecgCtx.strokeStyle='rgba(120,200,160,.14)'; ecgCtx.lineWidth=1;
+  for(let x=0;x<=w;x+=26){ ecgCtx.beginPath(); ecgCtx.moveTo(x,0); ecgCtx.lineTo(x,h); ecgCtx.stroke(); }
+  for(let y=8;y<=h;y+=16){ ecgCtx.beginPath(); ecgCtx.moveTo(0,y); ecgCtx.lineTo(w,y); ecgCtx.stroke(); }
+  const r=ecgRhythmNow(), R=ECG_RHYTHMS[r]||ECG_RHYTHMS.sinus, m=ecgPatient();
+  ecgCtx.strokeStyle=R.color; ecgCtx.lineWidth=2; ecgCtx.beginPath();
+  for(let i=0;i<ECG_N;i++){ const v=ecgBuf[(ecgHead+i)%ECG_N]; const x=i/(ECG_N-1)*w, y=h/2-v*h*0.36; if(i) ecgCtx.lineTo(x,y); else ecgCtx.moveTo(x,y); }
+  ecgCtx.stroke();
+  ecgTitleEl.textContent='♥ ECG · '+(m?m.name+' · ':'')+R.label;
+  const bpm=Math.round(ecgBpmNow());
+  ecgBpmEl.textContent=bpm>0?(bpm+' bpm'):'no pulse';
+  ecgStatEl.textContent=ecgStatText(r,m);
+  ecgPanelEl.style.borderColor=R.color+'66';
+}
+function resetHeart(){
+  heart.bpm=66; heart.rhythm=''; heart.beats=[]; heart.nextR=0; heart.step=0; heart.pending='normal';
+  ecgHead=0; ecgAcc=0; ecgBuf.fill(0); arrest=null; arrestSpent=false; exert=0;
+  for(const m of band){ m.arrest=null; m.cprCd=0; }
+}
+function startArrest(cause){
+  let rescuer=null, best=1e9;
+  for(const m of band){
+    if(m.down>0||m.role==='Child'||m.arrest) continue;
+    const d=Math.hypot(m.x-P.x,m.z-P.z)-(m.role==='Healer'?5:0);
+    if(d<22&&d<best){ best=d; rescuer=m; }
+  }
+  if(!rescuer) return false;
+  arrest={t:0, dur:24, prog:0, cd:0, cause:cause||'exhaustion', rescuer};
+  return true;
+}
+function arrestText(){
+  const el=document.getElementById('cprProg'); if(el&&arrest) el.textContent='Compressions '+arrest.prog+' / '+CPR_NEED;
+}
+function reviveFromArrest(){
+  const who=arrest.rescuer; arrest=null; arrestSpent=true;
+  dead=false; deathCause=''; V.hp=Math.max(V.hp,26); V.rest=Math.max(V.rest,12);
+  deathEl.classList.add('hidden');
+  flash('♥ '+who.name+' brings you back — you gasp, and your heart beats again.',5200);
+  chronicle('❤ '+who.name+' did CPR and brought you back from a stopped heart.');
+  updateHUD();
+}
+function cprMember(m){
+  if(!m||!m.arrest||!(m.down>0)) return;
+  if(worldT<(m.arrest.cd||0)) return;
+  m.arrest.cd=worldT+0.3;
+  m.arrest.prog=(m.arrest.prog||0)+1;
+  if(m.arrest.prog>=CPR_NEED){
+    m.arrest=null; m.down=Math.min(m.down,1.2); m.hp=Math.round(MHP*0.45); m.germFever=0; m.germImmune=worldT+30;
+    memberRecover(m);
+    flash('♥ '+m.name+"'s heart starts again — they gasp and their eyes open!",4600);
+    chronicle('❤ '+m.name+' was brought back with CPR.');
+    sayLine(m,'I… I was gone. You brought me back.',4.2);
+    return;
+  }
+  flash('🫀 You press down hard on '+m.name+"'s chest — "+m.arrest.prog+' / '+CPR_NEED+'. Still no pulse.',2600);
+}
+function updateHeart(dt){
+  heart.bpm+=(heartRateTarget()-heart.bpm)*Math.min(1,dt*1.2);
+  ecgAcc+=dt; let guard=0;
+  while(ecgAcc>=ECG_DT&&guard++<24){
+    ecgAcc-=ECG_DT; heart.simT+=ECG_DT;
+    const r=ecgRhythmNow();
+    if(r!==heart.rhythm){ heart.rhythm=r; heart.beats=[]; heart.nextR=heart.simT+0.12; heart.step=0; heart.pending='normal'; }
+    ecgScheduleBeats(heart.simT+1.0);
+    ecgBuf[ecgHead]=ecgValueAt(heart.simT); ecgHead=(ecgHead+1)%ECG_N;
+    if(r==='vf'||r==='asys') heart.beats.length=0;
+    else if(heart.beats.length>16) heart.beats=heart.beats.filter(b=>b.r>heart.simT-0.9);
+  }
+  if(guard>=24) ecgAcc=0;
+  if(arrest){
+    arrest.t+=dt;
+    if(arrest.prog>=CPR_NEED){ reviveFromArrest(); }
+    else if(arrest.t>=arrest.dur){ const c=arrest.cause; arrest=null; arrestSpent=true; finishDeath(c); }
+  }
+  drawEcg();
+}
+drawEcg();
+
 /* ---------- vitals / death / respawn ---------- */
 let warnHunger=false, warnThirst=false, warnWarmth=false, critHunger=false, critThirst=false, critWarmth=false, critHp=false, warnRest=false, warnGreens=false;
 const CAUSE_TEXT={hunger:'Hunger took you.',thirst:'Thirst took you.',cold:'The cold took you.',poison:'Food poisoning took you.',boar:'A boar gored you.',wolf:'A wolf pack took you.',accident:'You were found lying in your own mess.'};
 function damagePlayer(dmg,cause){ if(dead) return; V.hp-=dmg; const wd=cause==='wolf'?18:14; addWound(wd); flash((cause==='wolf'?'🐺 A wolf bites you! −':'💥 A boar rams you! −')+dmg+' health — the bite is dirty (+'+wd+' wound germs)',2200); if(V.hp<=0) die(cause); }
 function die(cause){
   if(dead) return;
+  /* the heart stops first: a band member nearby may still bring you back with CPR */
+  if(!arrestSpent&&startArrest(cause)){
+    dead=true; deathCause=cause||'exhaustion'; V.hp=0; riding=null;
+    deathTitle.textContent='Your heart has stopped';
+    deathSub.textContent=arrest.rescuer.name+' is running to you — CPR…';
+    deathNote.innerHTML='Hold on. <span id="cprProg">Compressions 0 / '+CPR_NEED+'</span>';
+    deathEl.classList.remove('hidden');
+    promptEl.style.display='none'; curPrompt=null; closeCraft(); closeStore(); closeInv();
+    chronicle('💔 Your heart stopped — '+arrest.rescuer.name+' runs to you to do CPR.');
+    return;
+  }
+  finishDeath(cause);
+}
+function finishDeath(cause){
   dead=true; deathCause=cause||'exhaustion'; V.hp=0; SFX.death();
   const ct=CAUSE_TEXT[deathCause]||'Your body gave out.';
   deathTitle.textContent='You have died';
@@ -5732,6 +5977,7 @@ function newWorld(){
   restockAnimals();
   HOME_FIRE.fuel=110;
   deathEl.classList.add('hidden'); craftOpen=false; craftEl.classList.add('hidden');
+  resetHeart();
   flash('🌍 A new world — you are born in China with your band of '+band.length+'.',4600);
   chronicle('🌍 A new world begins in the Yellow River valley.');
   spawnDen(null);
@@ -5741,6 +5987,7 @@ function respawn(){
   if(!dead){ flash('You are alive — no need to respawn.'); return; }
   respawns++;
   SFX.respawn();
+  resetHeart();
   dead=false; sitting=false; riding=null; V.hp=100; V.hunger=Math.max(V.hunger,75); V.thirst=Math.max(V.thirst,75); V.warmth=100; V.rest=Math.max(V.rest,70); V.greens=Math.max(V.greens,45); cureAilments(); germFever=0; germFeverKind='belly'; germImmune=0; V.germs=0; gk=gkZero(); gkStageOn={}; gkTickT={}; chestCoughOn=false; woundAngryOn=false; skinItchOn=false; marshChillOn=false; skinScrT=0; marshChillT=0; wormPassT=0; nauseaT=0; germGutOn=false; coughT=5; wet=Math.min(wet,30);
   warnHunger=warnThirst=warnWarmth=false; critHunger=critThirst=critWarmth=critHp=false; warnRest=warnGreens=false;
   const target=0.27; let delta=((target-gameT)%1+1)%1; if(delta<0.02) delta+=1; worldT+=delta*DAY_LEN;
@@ -5760,6 +6007,7 @@ function respawn(){
   HOME_FIRE.fuel=Math.max(HOME_FIRE.fuel,80);
   ensureSpawnHut();
   regroupT=7;
+  deathTitle.textContent='You have died'; deathSub.textContent=''; deathNote.innerHTML='';
   deathEl.classList.add('hidden');
   flash('✦ You respawn with your band of '+band.length+' — CHINA · Yellow River valley',5200);
   chronicle('✦ You respawn in China with your band of '+band.length+'.');
@@ -5952,12 +6200,23 @@ function updateBand(dt){
   const night=isNight();
   for(let i=0;i<band.length;i++){
     const m=band[i]; m.moving=false;
+    if(arrest&&arrest.rescuer===m&&m.down<=0){   /* you are down — they run to your side and do CPR */
+      m.h.sit=false;
+      const tx=P.x+0.7, tz=P.z+0.42, dT=Math.hypot(tx-m.x,tz-m.z);
+      if(dT>1.3){ walk(m,tx,tz,4.9,dt,0.3); m.activity='running to do CPR on you!'; }
+      else { m.yaw=Math.atan2(P.x-m.x,P.z-m.z); m.activity='pumping your chest — CPR'; arrest.cd-=dt; if(arrest.cd<=0){ arrest.cd=0.4; arrest.prog++; arrestText(); } }
+      applyMember(m,dt); continue;
+    }
     if(m.role==='Child'&&m.growAt){ const k=childScale(m); if(k>=1) growUp(m); }
     if(m.down>0){
-      m.down-=dt; m.activity='down — resting';
+      m.down-=dt; m.activity=m.arrest?'down — heart stopped':'down — resting';
+      if(m.arrest) m.arrest.t=(m.arrest.t||0)+dt;
       const gy=groundH(m.x,m.z);
       m.h.g.position.set(m.x,gy+0.28,m.z); m.h.g.rotation.set(-Math.PI/2,m.yaw,0);
-      if(m.down<=0){ m.down=0; m.hp=MHP; m.x=CAMP.x+(i-2.5)*1.1; m.z=CAMP.z+3.8; m.h.g.rotation.set(0,0,0); m.h.sit=true; m.activity='back on their feet'; memberRecover(m); }
+      if(m.down<=0){
+        const noCpr=!!m.arrest; m.arrest=null; m.down=0; m.hp=noCpr?Math.round(MHP*0.55):MHP; m.x=CAMP.x+(i-2.5)*1.1; m.z=CAMP.z+3.8; m.h.g.rotation.set(0,0,0); m.h.sit=true; m.activity='back on their feet'; memberRecover(m);
+        if(noCpr){ flash('❤ '+m.name+' comes round on their own — weak, but alive.',3800); chronicle(m.name+' came round without CPR — weak.'); }
+      }
       continue;
     }
     /* everyone in the band lives by the same rules you do */
@@ -6124,7 +6383,7 @@ function updateBand(dt){
 function hurtMember(m,dmg,cause){
   if(m.down>0) return;
   m.hp=Math.max(0,m.hp-dmg);
-  if(m.hp<=0){ m.down=24; m.h.sit=false; m.task=null; m.carryN=0; m.carryWood=0; m.carryHide=0; const wolf=cause==='wolf'; flash((wolf?'🐺 '+m.name+' was bitten by a wolf':'🩸 '+m.name+' was gored by a boar')+' — the band will carry them back.',3600); chronicle(m.name+(wolf?' was bitten by a wolf.':' was gored by a boar.')); }
+  if(m.hp<=0){ m.down=24; m.h.sit=false; m.task=null; m.carryN=0; m.carryWood=0; m.carryHide=0; m.arrest={t:0,prog:0,cd:0}; const wolf=cause==='wolf'; flash((wolf?'🐺 '+m.name+' was bitten by a wolf':'🩸 '+m.name+' was gored by a boar')+' — the band will carry them back.',3600); chronicle(m.name+(wolf?' was bitten by a wolf.':' was gored by a boar.')); }
 }
 
 /* ---------- the band lives by the same rules you do ---------- */
@@ -6179,6 +6438,7 @@ function memberWearTool(m,amt){
 function collapseMember(m,cause){
   if(m.down>0) return;
   m.down=24; m.h.sit=false; m.task=null; m.carryN=0; m.carryWood=0; m.carryHide=0; m.warming=false; m.resting=false;
+  m.arrest={t:0,prog:0,cd:0};   /* the heart stops — CPR (E at their side) restarts it */
   const txt={hunger:'collapsed from hunger',thirst:'collapsed, parched with thirst',cold:'collapsed from the cold',poison:'collapsed, sick with food poisoning',germfever:'collapsed, burning with a germ fever',accident:'collapsed, worn down'}[cause]||'collapsed, worn out';
   flash('🩸 '+m.name+' '+txt+' — the band carries them to the fire.',4400);
   chronicle(m.name+' '+txt+'.');
@@ -6910,6 +7170,7 @@ function loadGame(){
   lastSeason=seasonIdx();
   paused=false; pauseEl.classList.add('hidden');
   regroupT=0;
+  resetHeart();
   updateHUD(); updatePack();
   if(tradeOpen) closeTrade();
   flash('🌿 Welcome back — Day '+day+' in the Yellow River valley.',4200);
@@ -6934,6 +7195,7 @@ function begin(){
   ensureSpawnHut();
   spawnDen(null);
   storyT=0; storyNext=0; storyLast=-1; if($('storybar')) $('storybar').classList.add('off'); stopStoryVoice();
+  resetHeart();
   chronicle('You wake among your band in the Yellow River valley, China.');
   chronicle('Your band of seven shares the camp. Gather, hunt, keep the fire.');
   flash('🌅 Day 1 — you wake in China with your band around you.',4200);
@@ -6960,6 +7222,7 @@ function updateWorld(dt){
   updateAutomation(dt); updateEvents(dt); updateEcosystem(dt); updateSpoilage(dt); updateFruitTrees(); updateBugs(dt); updateDiscovery();
   chunkT-=dt; updateChunks();
   updateVitals(dt);
+  updateHeart(dt);
   updateDayNight();
   updatePrompt();
   updateCamera();
@@ -7800,6 +8063,8 @@ $('aiInput').addEventListener('keydown',function(e){ if(e.code==='Enter'){ e.pre
 
 window.__ancient={
   errs:()=>_errs.slice(),
+  heart:()=>{ const m=ecgPatient(); return {bpm:Math.round(heart.bpm), rhythm:ecgRhythmNow(), label:(ECG_RHYTHMS[ecgRhythmNow()]||{}).label||'', patient:m?m.name:null, arrest:arrest?{t:+arrest.t.toFixed(1), prog:arrest.prog, dur:arrest.dur, rescuer:arrest.rescuer.name, cause:arrest.cause}:null, spent:arrestSpent, dead, peak:+Math.max.apply(null,Array.from(ecgBuf)).toFixed(2), members:band.map(mm=>({name:mm.name, arrh:mm.arrest?{t:+(mm.arrest.t||0).toFixed(1), prog:mm.arrest.prog||0}:null, down:Math.round(mm.down), rhythm:mm.arrest?memberArrestRhythm(mm):memberRhythmNow(mm)}))}; },
+  cpr:(name)=>{ const m=(name?band.find(b=>b.name===name):null)||band.find(b=>b.arrest); if(!m) return null; cprMember(m); return m.arrest?(m.arrest.prog||0):'rosc'; },
   net:()=>({status:NET.status,room:NET.room,id:NET.id,name:NET.name,server:NET.server,peers:netPeers.map(p=>({id:p.id,name:p.name,x:+p.x.toFixed(1),z:+p.z.toFixed(1),act:p.act}))}),
   mpJoin:(server,room,name)=>netJoin(server,room,name),
   mpLeave:()=>{ netLeave(); return true; },

@@ -358,3 +358,20 @@ save/load round-trips blocked state and pup trust (1); the real day-95 save load
 `alive/band.length`, and WANDER_NAMES holds 42 names. Verified headless: grew the band 7→16 (9 travellers invited,
 `spawnWanderer()` then returns null), goal label "16/16 band"; 45 s `updateBand` sim with 16 members and a stocked
 store → no collapses, everyone ate (cooked 45→29), errs [].
+
+## The heart — ECG monitor, rhythms and CPR
+
+A small ECG monitor sits under the map (`#ecgpanel`, 198 px): a live trace, the rhythm name (`♥ ECG · Sinus`) and
+bpm, with a one-line caption. Seven rhythms (same waveform engine as the voxel sandbox's ECG): sinus, bradycardia,
+tachycardia, PVCs, VTach, VFib, asystole. `updateHeart(dt)` runs every world tick: your heart rate is 64 at rest,
+~84 walking, ~134 running, and shifts with fever, poison, cold, fear, low health and sitting; the rhythm is bpm ≥ 128
+tachycardia, ≤ 54 bradycardia, health < 26 PVCs, health < 10 VT.
+
+When health hits 0 `die(cause)` starts a **cardiac arrest** if a band member (not down, not the child) is within 22 m
+(Ai preferred): the death card reads "Your heart has stopped", the trace runs VFib → asystole, and that member runs to
+you and does chest compressions (8, 0.4 s apart, 24 s window). Success revives you at 26 health; otherwise the normal
+death screen (`finishDeath`) appears. A band member who collapses (`collapseMember` / `hurtMember`) gets `m.arrest`
+and a prompt **"CPR NAME — chest compressions (0/8)"** (E, 0.3 s apart): 8 compressions restart their heart; without
+CPR they come round at the end of the 24 s timer, weak. While an arrested member is within 4.6 m the monitor traces
+them. Hooks: `__ancient.heart()`, `__ancient.cpr(name)`; `resetHeart()` on begin/newWorld/loadGame/respawn.
+
