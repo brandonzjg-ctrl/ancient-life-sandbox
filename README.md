@@ -232,10 +232,19 @@ so you can copy that single file anywhere and double-click it (no server, no oth
 | I | pack / inventory |
 | R | eat · T drink from waterskin |
 | X | sit / stand |
+| B | fart — makes gas; by a fire or at 100% gas your butt catches fire (B again to drop and roll, or run into the river) |
 | Y | cycle crop for new farm patches |
 | P | pause / resume (Esc or Enter also resumes) |
 | H | toggle fullscreen |
 | Esc | close menus |
+
+**Farts, gas and a burning butt** — press **B** (or the Fart button on touch screens): a synthesized
+fart (Web Audio, a fresh one every time) and a puff of yellow-green gas from behind your backside;
+a **Gas** bar appears in the left column while it lasts (decays ~2%/s). Fart within 5 m of a lit
+campfire, or keep going until the gas reaches 100%, and **your butt catches fire**: your own gas
+ignites, the nearest fire flares up (+8 fuel), flames lick your backside, and you burn 2.5 health/s
+for up to 6.5 s. Put it out by running into the river, or press B again to drop and roll. Burning
+to death shows "Your own gas caught fire — you burned to death."
 
 ## What is in the game
 

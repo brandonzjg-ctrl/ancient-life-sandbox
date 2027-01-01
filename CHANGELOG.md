@@ -4,6 +4,12 @@ A record of what changed in the game (`index.html`). Newest first.
 
 ## 2026-12-31
 
+### Farts, gas and a burning butt
+- **B** (or the **Fart** touch button) fires a fart: `SFX.fart()` synthesizes one on the fly through the existing Web Audio graph (saw/square oscillator with an exponential pitch drop, tanh waveshaper, resonant lowpass, a flutter gain curve with a random stutter, plus a bandpass-noise rasp — random pitch, length and flutter every time) and `gasPuffFx()` throws 9 yellow-green puffs out behind the player through the shared `puffs` particle pool.
+- **Gas** (`gas` 0–100): each fart adds 12–20; it decays 2/s (15/s while burning). A new **Gas** HUD row (`#vr-gas` / `#b-gas`, hidden while gas is 0, `.low` at ≥70 or while burning) shows the level.
+- **Your butt can catch fire** (`buttFire` 6.5 s): a fart within 5 m of a lit campfire when gas ≥ 28 ignites, and reaching 100% gas ignites on its own. `igniteButt()` zeros the gas, flares the nearest fire (+8 fuel), plays `SFX.ignite()`, flashes "🔥 YOUR BUTT IS ON FIRE — run for the river, or press B to drop and roll!" and shows three flame cones (`buttFlames`) on the player's backside. While burning: −2.5 hp/s, +12 warmth/s. Out by: `waterNear()` (river/marsh — "the fire hisses out"), pressing B again ("you drop and roll in the dust"), the timer running out ("the flames burn out on their own"), or death — `CAUSE_TEXT.burn` = "Your own gas caught fire — you burned to death."
+- Resets: `newWorld()`, `respawn()` and `loadGame()` clear gas/buttFire. Not saved (ephemeral, like the puffs). Hooks: `__ancient.gas()`, `__ancient.fart()`. Verified in the headless harness: key B → gas 14.6, 9 puffs, flash; 6 farts in the open → 100% → ignite; 6×`updateFarts(0.5)` → hp −7.5, flames visible; roll → out; river → sizzle out; campfire → 2 farts ignite, fire 80→88; death by burn card; respawn/save/load/newWorld reset; 240-tick soak errs []. Rebuilt `ancient-life-sandbox.html` (game script byte-identical).
+
 ### Performance — crop pools draw only what exists
 - The crop part pools (`CPOOL`) were allocated for the worst case (15000 grains, 3500 leaves…) and every unused slot was still drawn every frame even though it sat hidden at scale 0.0001. `trimCPools()` now sets each pool's `InstancedMesh.count` to the slots actually allocated (`CPOOL[k].n`), called at the end of `makePlot` and `refreshPlot`. Scene triangles at the fresh camp: 6.04M → 5.51M (−525k, ~9%), draw calls unchanged; planting, adding a plot and a 300-tick soak stay clean, errs [].
 
